@@ -38,7 +38,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | Autenticação e autorização com **JWT** | OAuth2 com token opaco (`JdbcTokenStore`) + `check_token` | 006 |
 | Documentação **API-first** (openapi-generator, YAML) | springdoc gerado a partir do código | 005 |
 | Observabilidade Prometheus + Grafana, avaliar **OpenTelemetry** | endpoint prometheus exposto, Sleuth/Zipkin desligado | 007 |
-| Testes unitários, de integração e de carga (JUnit, Mockito, Selenium) | 440 testes unitários e de fluxo (JUnit 4 + Mockito/MockMvc) | 002 (unit/fluxo), BACKLOG (carga, Selenium) |
+| Testes unitários, de integração e de carga (JUnit, Mockito, Selenium) | 577 testes unitários e de fluxo (JUnit 4 + Mockito/MockMvc) | 002 (unit/fluxo), BACKLOG (carga, Selenium) |
 | Docker em dev; homologação; produção com **Kubernetes** | Docker só para MySQL/Mailpit; serviços rodam no host | 012 |
 | HTTPS, OWASP, cookies seguros, rotação de chaves, backup | HTTP local, segredos de demonstração por env var | 013 |
 | Frontend Angular ou Flutter | não existe | 014 |
@@ -50,7 +50,7 @@ Cada linha é escrita com a skill `spec` quando chegar a vez (número reservado)
 
 | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|
-| 002 | Testes de fluxo nas aplicações | Substituir os antigos smoke tests externos por testes de fluxo **dentro de cada serviço** (MockMvc + `RouterClient`/clients/gateways mockados, sem banco/rede), cobrindo os fluxos núcleo, usuários e vendas; incluir o SERVICE-DISCOVERY (hoje sem testes) | IMPL025 | — |
+| 002 | [Testes de fluxo nas aplicações](002-testes-de-fluxo-nas-aplicacoes.md) (**concluída**) | Substituir os antigos smoke tests externos por testes de fluxo **dentro de cada serviço** (MockMvc + `RouterClient`/clients/gateways mockados, sem banco/rede), cobrindo os fluxos núcleo, usuários e vendas; incluir o SERVICE-DISCOVERY (hoje sem testes) | IMPL025 | — |
 | 003 | [Compra em tempo real e integração bidirecional](003-compra-em-tempo-real-e-integracao-bidirecional.md) (**concluída**) | Checkout em etapas (reserva imediata → tipos → quantidade → confirmação → pagamento), tipos/preços do parceiro, expiração de 10 min, PIX assíncrono, estorno, eventos parceiro → plataforma (webhook via ROUTER, assinatura HMAC), reconciliação e credencial interna | IMPL009 | — (testes de fluxo próprios) |
 | 015 | [Contas do cliente final](015-contas-do-cliente-final.md) (**concluída**) | Criar conta (dados básicos, CEP, dados pessoais, termo de uso, validação por e-mail), login do cliente final e compra usando o usuário do token; fluxos "sem conta → criar conta" e "não logado → login" do diagrama de compra | IMPL005/015 | 003 |
 | 004 | Upgrade de stack | Avaliar e executar Java 11 + Spring Boot/Cloud compatíveis; plano para Zuul (→ Spring Cloud Gateway) e OAuth2 legado | IMPL002/003 | 002 |

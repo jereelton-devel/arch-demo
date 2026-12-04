@@ -21,6 +21,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 |---|---|---|---|
 | 000 | [Baseline da arquitetura](000-baseline-arquitetura.md) | concluida | código + diagramas |
 | 001 | [Reestruturação do repositório e registro de trabalho de IA](001-reestruturacao-e-registro-ia.md) | concluida | IMPL001 |
+| 002 | [Testes de fluxo nas aplicações](002-testes-de-fluxo-nas-aplicacoes.md) | concluida | IMPL025 |
 | 003 | [Compra em tempo real e integração bidirecional com parceiros](003-compra-em-tempo-real-e-integracao-bidirecional.md) | concluida | RF001/002/005/010, IMPL009/015 |
 | 015 | [Contas do cliente final](015-contas-do-cliente-final.md) | concluida | RF001/RF011, IMPL015 |
 

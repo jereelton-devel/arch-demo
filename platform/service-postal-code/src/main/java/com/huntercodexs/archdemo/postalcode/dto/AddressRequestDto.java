@@ -6,6 +6,7 @@ import lombok.*;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
 
 @Getter
 @Setter
@@ -23,10 +24,12 @@ public class AddressRequestDto {
     String rulesCode;
 
     @Schema(
-            description = "Postal code number (only numbers).",
+            description = "Postal code number (8 digits, optional \"-\": 12090002 or 12090-002).",
             example = "12090002",
             required = true)
     @NotNull @NotEmpty @NotBlank
+    /*spec 002, B6: the postal code goes into the ViaCEP URL: only 8 digits (optional "-") are accepted*/
+    @Pattern(regexp = "\\d{5}-?\\d{3}")
     String postalCode;
 
     @Schema(

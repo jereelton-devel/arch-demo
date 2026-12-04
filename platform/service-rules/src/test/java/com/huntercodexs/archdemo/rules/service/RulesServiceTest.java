@@ -9,9 +9,11 @@ import com.huntercodexs.archdemo.rules.dto.RulesResponseDto;
 import org.junit.Before;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyZeroInteractions;
 import static org.mockito.Mockito.when;
 
 public class RulesServiceTest {
@@ -58,8 +60,30 @@ public class RulesServiceTest {
         assertFalse(service.checkRules(request("SERVICE-POSTAL-CODE", "XYZ12345")).getStatus());
     }
 
+    /*spec 002, B7: a missing rule is "Rules NOK", not a NullPointerException answered as "Rules Exception: null"*/
     @Test
     public void unknownRules() {
-        assertFalse(service.checkRules(request("SERVICE-POSTAL-CODE", "WRONG")).getStatus());
+        RulesResponseDto response = service.checkRules(request("SERVICE-POSTAL-CODE", "WRONG"));
+        assertFalse(response.getStatus());
+        assertEquals("Rules NOK", response.getMessage());
+        verifyZeroInteractions(rulesSettingsRepository);
+    }
+
+    @Test
+    public void missingSettingsIsRulesNok() {
+        when(rulesRepository.findByServiceIdAndRulesCode("SERVICE-POSTAL-CODE", "XYZ12345"))
+                .thenReturn(new RulesEntity(1L, "SERVICE-POSTAL-CODE", "XYZ12345", 1, null, null));
+        RulesResponseDto response = service.checkRules(request("SERVICE-POSTAL-CODE", "XYZ12345"));
+        assertFalse(response.getStatus());
+        assertEquals("Rules NOK", response.getMessage());
+    }
+
+    @Test
+    public void unexpectedErrorDoesNotExposeItsMessage() {
+        when(rulesRepository.findByServiceIdAndRulesCode("SERVICE-POSTAL-CODE", "XYZ12345"))
+                .thenThrow(new IllegalStateException("could not execute query: jdbc:mysql://db/arch_demo_rules"));
+        RulesResponseDto response = service.checkRules(request("SERVICE-POSTAL-CODE", "XYZ12345"));
+        assertFalse(response.getStatus());
+        assertEquals("Rules Exception", response.getMessage());
     }
 }

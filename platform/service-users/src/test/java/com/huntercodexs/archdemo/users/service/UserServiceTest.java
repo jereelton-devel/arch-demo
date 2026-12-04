@@ -130,4 +130,27 @@ public class UserServiceTest {
         service.delete(2L);
         verify(credentialClient).delete(2L);
     }
+
+    /*spec 002, B5: the operator CRUD cannot change the email (login) of a self signed-up customer*/
+    @Test
+    public void updateCannotChangeTheEmailOfACustomerAccount() {
+        UserEntity customer = UserEntity.pendingCustomer(
+                com.huntercodexs.archdemo.users.domain.Cpf.of("52998224725"), "1.0", java.time.LocalDateTime.now());
+        customer.setId(2L);
+        customer.setEmail("maria@example.com");
+        customer.setName("Maria");
+        when(repository.findById(2L)).thenReturn(Optional.of(customer));
+        try {
+            service.update(2L, request("other@example.com"));
+            fail();
+        } catch (ApiException e) {
+            assertEquals(2010, e.getErrorCode());
+        }
+        verify(repository, never()).saveAndFlush(any(UserEntity.class));
+
+        when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(customer));
+        UserResponseDto updated = service.update(2L, request(" Maria@Example.com "));
+        assertEquals("maria@example.com", updated.getEmail());
+        assertEquals("Maria da Silva", updated.getName());
+    }
 }

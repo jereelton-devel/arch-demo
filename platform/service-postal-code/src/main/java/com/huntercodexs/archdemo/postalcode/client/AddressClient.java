@@ -19,6 +19,9 @@ public class AddressClient {
     @Value("${service.address-search.url}")
     String urlAddressSearch;
 
+    /*Answered to the client instead of the exception message (spec 002, B8: it exposed the URL and network details)*/
+    static final String UNAVAILABLE = "address search unavailable";
+
     private final RestTemplate restTemplate = new RestTemplate();
 
     public ResponseEntity<AddressResponseDto> addressSearch(String postalCode) {
@@ -28,8 +31,8 @@ public class AddressClient {
         try {
             return restTemplate.exchange(urlAddressSearch, HttpMethod.GET, httpEntity, AddressResponseDto.class);
         } catch (RuntimeException re) {
-            log.error("[EXCEPTION] " + re.getMessage());
-            throw new CodexsResponserException(CodexsResponserSettings.codexsResponserExpectedErrors.SERVICE_ERROR_ADDRESS_CLIENT, re.getMessage());
+            log.error("[EXCEPTION] Address search failed for postal code [" + postalCode + "]: " + re.getMessage());
+            throw new CodexsResponserException(CodexsResponserSettings.codexsResponserExpectedErrors.SERVICE_ERROR_ADDRESS_CLIENT, UNAVAILABLE);
         }
     }
 

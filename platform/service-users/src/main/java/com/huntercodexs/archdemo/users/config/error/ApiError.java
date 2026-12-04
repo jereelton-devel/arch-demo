@@ -21,6 +21,8 @@ public enum ApiError {
     ADDRESS_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, 2007, "Address rejected (check the postal code)"),
     SIGN_UP_SERVICE_FAILURE(HttpStatus.BAD_GATEWAY, 2008, "A service needed by the sign-up failed, try again later"),
     CUSTOMER_REQUIRED(HttpStatus.UNAUTHORIZED, 2009, "Customer login required"),
+    CUSTOMER_EMAIL_LOCKED(HttpStatus.UNPROCESSABLE_ENTITY, 2010,
+            "The email of a customer account is its login and cannot be changed here"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 2099, "Unknown error");
 
     private final HttpStatus httpStatus;

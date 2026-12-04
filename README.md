@@ -215,6 +215,7 @@ resources/support/scripts/stop-all.sh
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | `localhost`, `3708`, `root`, `root123` | MySQL de todos os serviços |
 | `EUREKA_USERNAME`, `EUREKA_PASSWORD` | `arch-demo`, `1234567890-1111-2222-3411111-000001` | Eureka e checagem de status |
 | `ROUTER_ACCESS_CODE` | `XYZ-123` | Access-Code usado pelos serviços quando a requisição original não traz um |
+| `ROUTER_SELF_URL` | `http://localhost:33001` | URL do próprio ROUTER usada na checagem de status dos serviços (nunca o `Host` da requisição) |
 | `ROUTER_URL` | `http://localhost:33001` | Router usado pelos serviços USERS, USER-ADDRESSES, MAILER e ORDER |
 | `JAVA_OPTS` | `-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC` | Opções da JVM de cada serviço nos scripts |
 | `CEP_RULES_CODE` | `XYZ12345` | rulesCode enviado pelo USER-ADDRESSES ao serviço de CEP |
@@ -322,7 +323,8 @@ Erros:
   PARTNER-INTEGRATION `8000–8099`, PARTNER-SIMULATOR `9000–9099`, AUTHORIZATOR `10000–10099` (só nas rotas
   internas). Próximo serviço: `11000–11099`. Conta do cliente (spec 015): `2003` termo, `2004` CPF repetido, `2005`
   token de validação inválido, `2006` conta já validada, `2007` endereço recusado, `2008` falha num serviço do
-  cadastro, `2009` sem cliente logado; `5021` pedido para outro usuário. Na compra (spec
+  cadastro, `2009` sem cliente logado, `2010` operador tentou trocar o e-mail (login) de um cliente; `5021` pedido
+  para outro usuário. POSTAL-CODE: CEP fora do formato (8 dígitos, `-` opcional) → 400 `409`. Na compra (spec
   003): `5013` reserva vencida (pedido cancelado), `5014` tipos incompletos, `5015` tipo/assento inválido, `5016`
   quantidade divergente, `5017` callback inválido, `5018` reserva perdida após o pagamento (estornado), `5019` pedido
   fora de `RESERVED`, `5020` alteração simultânea; `8010`/`8011` assinatura/timestamp do evento do parceiro.

@@ -1,0 +1,219 @@
+package com.huntercodexs.archdemo.invoice.controller;
+
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.huntercodexs.archdemo.invoice.config.archdemo.AliveController;
+import com.huntercodexs.archdemo.invoice.config.archdemo.AliveService;
+import com.huntercodexs.archdemo.invoice.config.error.ApiExceptionHandler;
+import com.huntercodexs.archdemo.invoice.database.model.InvoiceEntity;
+import com.huntercodexs.archdemo.invoice.database.repository.InvoiceRepository;
+import com.huntercodexs.archdemo.invoice.domain.OrderId;
+import com.huntercodexs.archdemo.invoice.issuer.InvoiceIssuer;
+import com.huntercodexs.archdemo.invoice.issuer.SimulatedInvoiceIssuer;
+import com.huntercodexs.archdemo.invoice.service.InvoiceService;
+import org.junit.Before;
+import org.junit.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.StringHttpMessageConverter;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+import static org.hamcrest.Matchers.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Spec 002 (R11 e R1): /invoices with the real InvoiceService and the simulated issuer (SIMULADOR) over an
+ * in-memory repository. Called by SERVICE-ORDER after the payment (repetition -> 7002, reused by the ORDER).
+ */
+public class InvoiceFlowTest {
+
+    private static final String PREFIX = "/huntercodexs/arch-demo/service-invoice/api";
+    private static final String INVOICES = PREFIX + "/invoices";
+    private static final String LOGIN = "arch-demo:secret";
+
+    private final Map<Long, InvoiceEntity> table = new TreeMap<>();
+    private InvoiceRepository repository;
+    private InvoiceIssuer issuer;
+    private MockMvc mvc;
+
+    @Before
+    public void setUp() {
+        repository = mock(InvoiceRepository.class);
+        when(repository.save(any(InvoiceEntity.class))).thenAnswer(i -> {
+            InvoiceEntity entity = i.getArgument(0);
+            if (entity.getId() == null) {
+                ReflectionTestUtils.setField(entity, "id", table.size() + 1L);
+            }
+            table.put(entity.getId(), entity);
+            return entity;
+        });
+        when(repository.existsByOrderId(any(OrderId.class)))
+                .thenAnswer(i -> table.values().stream().anyMatch(v -> v.getOrderId().equals(i.getArgument(0))));
+        when(repository.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(table.get(i.<Long>getArgument(0))));
+        when(repository.findAllByOrderByIdAsc()).thenAnswer(i -> new ArrayList<>(table.values()));
+        when(repository.findByOrderIdOrderByIdAsc(any(OrderId.class))).thenAnswer(i -> {
+            List<InvoiceEntity> found = new ArrayList<>();
+            table.values().stream().filter(v -> v.getOrderId().equals(i.getArgument(0))).forEach(found::add);
+            return found;
+        });
+        issuer = spy(new SimulatedInvoiceIssuer());
+
+        InvoiceService service = new InvoiceService();
+        ReflectionTestUtils.setField(service, "repository", repository);
+        ReflectionTestUtils.setField(service, "issuer", issuer);
+        InvoiceController controller = new InvoiceController();
+        ReflectionTestUtils.setField(controller, "service", service);
+
+        AliveService aliveService = new AliveService();
+        ReflectionTestUtils.setField(aliveService, "basicAuthService", LOGIN);
+        AliveController alive = new AliveController();
+        ReflectionTestUtils.setField(alive, "aliveService", aliveService);
+
+        mvc = MockMvcBuilders.standaloneSetup(controller, alive)
+                .addPlaceholderValue("api.prefix", PREFIX)
+                .setControllerAdvice(new ApiExceptionHandler())
+                .setMessageConverters(new StringHttpMessageConverter(), new MappingJackson2HttpMessageConverter(
+                        Jackson2ObjectMapperBuilder.json().featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build()))
+                .build();
+    }
+
+    private ResultActions issue(String json) throws Exception {
+        return mvc.perform(post(INVOICES).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private static String invoice(long orderId, String amount, String description) {
+        return "{\"orderId\":" + orderId + ",\"partnerId\":1,\"amount\":" + amount
+                + (description == null ? "" : ",\"description\":\"" + description + "\"") + "}";
+    }
+
+    private static ResultActions error(ResultActions result, int status, int code) throws Exception {
+        return result.andExpect(status().is(status)).andExpect(jsonPath("$.errorCode").value(code));
+    }
+
+    /* ---------- issue ---------- */
+
+    @Test
+    public void issueOnBehalfOfThePartner() throws Exception {
+        issue(invoice(10, "57.6", "Ingressos - O Ultimo Algoritmo"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.orderId").value(10))
+                .andExpect(jsonPath("$.partnerId").value(1))
+                .andExpect(jsonPath("$.amount").value(57.6))
+                .andExpect(jsonPath("$.description").value("Ingressos - O Ultimo Algoritmo"))
+                .andExpect(jsonPath("$.number", org.hamcrest.Matchers.startsWith("SIM-")))
+                .andExpect(jsonPath("$.verificationCode").isString())
+                .andExpect(jsonPath("$.issuedAt").isString());
+        assertTrue(table.get(1L).getNumber().value().matches("SIM-\\d{4}-[0-9A-F]{8}"));
+        assertTrue(table.get(1L).getVerificationCode().matches("[0-9A-F]{12}"));
+        assertEquals("57.60", table.get(1L).getAmount().amount().toPlainString());
+        assertEquals(0, table.get(1L).getIssuedAt().getNano());
+    }
+
+    @Test
+    public void defaultDescription() throws Exception {
+        issue(invoice(10, "32.00", null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido 10"));
+        issue(invoice(11, "32.00", "  "))
+                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido 11"));
+    }
+
+    @Test
+    public void oneInvoicePerOrder() throws Exception {
+        issue(invoice(10, "32.00", null)).andExpect(status().isCreated());
+        error(issue(invoice(10, "32.00", null)), 409, 7002)
+                .andExpect(jsonPath("$.message").value("The order already has an invoice"));
+        verify(issuer, times(1)).issue(any());
+        assertEquals(1, table.size());
+    }
+
+    @Test
+    public void concurrentIssueOfTheSameOrder() throws Exception {
+        when(repository.save(any(InvoiceEntity.class))).thenThrow(new DataIntegrityViolationException("uk_invoices_order"));
+        error(issue(invoice(10, "32.00", null)), 409, 7002);
+    }
+
+    @Test
+    public void issueValidation() throws Exception {
+        error(issue("{}"), 400, 7000)
+                .andExpect(jsonPath("$.message").value("Invalid data, please check the request [amount, orderId, partnerId]"));
+        error(issue(invoice(0, "32.00", null)), 400, 7000).andExpect(jsonPath("$.message", containsString("[orderId]")));
+        error(issue(invoice(10, "0.00", null)), 400, 7000).andExpect(jsonPath("$.message", containsString("[amount]")));
+        error(issue(invoice(10, "-1", null)), 400, 7000);
+        error(issue(invoice(10, "10.001", null)), 400, 7000).andExpect(jsonPath("$.message", containsString("[amount]")));
+        error(issue(invoice(10, "123456789.00", null)), 400, 7000);
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < 201; i++) {
+            longText.append('x');
+        }
+        error(issue(invoice(10, "32.00", longText.toString())), 400, 7000)
+                .andExpect(jsonPath("$.message", containsString("[description]")));
+        error(issue("{\"orderId\":\"x\"}"), 400, 7000);
+        verifyZeroInteractions(issuer);
+        assertTrue(table.isEmpty());
+    }
+
+    /* ---------- read ---------- */
+
+    @Test
+    public void listAllOrByOrderAndGetOne() throws Exception {
+        issue(invoice(10, "32.00", null)).andExpect(status().isCreated());
+        issue(invoice(11, "64.00", null)).andExpect(status().isCreated());
+
+        mvc.perform(get(INVOICES)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(get(INVOICES).param("orderId", "11"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].amount").value(64.0));
+        mvc.perform(get(INVOICES).param("orderId", "99")).andExpect(jsonPath("$", hasSize(0)));
+        /*current behavior: the value object refuses ids below 1*/
+        error(mvc.perform(get(INVOICES).param("orderId", "0")), 400, 7000)
+                .andExpect(jsonPath("$.message", containsString("invalid orderId: 0")));
+        error(mvc.perform(get(INVOICES).param("orderId", "x")), 400, 7000);
+
+        mvc.perform(get(INVOICES + "/2")).andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value(11));
+        error(mvc.perform(get(INVOICES + "/99")), 404, 7001).andExpect(jsonPath("$.message").value("Invoice not found"));
+        mvc.perform(get(INVOICES + "/abc")).andExpect(status().isNotFound());
+    }
+
+    /* ---------- generic errors and status check ---------- */
+
+    @Test
+    public void invoicesCannotBeChangedOrRemoved() throws Exception {
+        error(mvc.perform(delete(INVOICES + "/1")), 405, 405);
+        error(mvc.perform(put(INVOICES + "/1")), 405, 405);
+    }
+
+    @Test
+    public void unexpectedErrorIsUnknown() throws Exception {
+        when(repository.findById(anyLong())).thenThrow(new IllegalStateException("Communications link failure"));
+        error(mvc.perform(get(INVOICES + "/1")), 500, 7099).andExpect(jsonPath("$.message").value("Unknown error"));
+    }
+
+    @Test
+    public void statusCheck() throws Exception {
+        String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
+        for (String path : new String[]{"/invoices", "/invoices/1"}) {
+            mvc.perform(get(PREFIX + path + "/arch-demo-status").header("Authorization", credential))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("alive"));
+            mvc.perform(get(PREFIX + path + "/arch-demo-status"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(""));
+        }
+        verifyZeroInteractions(repository, issuer);
+    }
+}

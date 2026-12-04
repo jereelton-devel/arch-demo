@@ -37,3 +37,6 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Endpoint de demonstração no simulador para criar sessões | spec 003, fase 7: a pasta Bruno `14` cancela uma sessão; hoje repetir exige `down -v` |
 | Executor da collection Bruno no CI (bru CLI) | spec 003, fase 7: a verificação ponta a ponta foi manual (plataforma local) |
 | Mensagem única no login do cliente e limite de tentativas por IP | spec 015, fase 1: hoje o `invalid_grant` diz se o e-mail tem conta (necessário para o fluxo "sem conta → criar conta") |
+| Troca do e-mail do cliente final (com nova validação e atualização da credencial no AUTHORIZATOR) | spec 002, B5: hoje o CRUD do operador recusa (`2010`) e o perfil (`/accounts/me`) não altera o e-mail |
+| MAILER: gravar como `FAILED` também falhas que não sejam `MailException` (ex.: endereço inválido) | spec 002, fase 0: hoje respondem `4099` sem histórico |
+| Remover as verificações de e-mail (`user_email_verifications`) ao remover o usuário | spec 002, fase 0: hoje ficam órfãs (o token responde `2005`, sem efeito para o cliente) |

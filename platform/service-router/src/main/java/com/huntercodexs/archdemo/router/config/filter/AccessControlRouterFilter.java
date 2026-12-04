@@ -18,6 +18,7 @@ import org.springframework.web.util.UrlPathHelper;
 import javax.servlet.http.HttpServletRequest;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import static com.huntercodexs.archdemo.router.config.setup.RouterMessagesSetup.*;
 import static com.huntercodexs.archdemo.router.config.setup.RouterMessagesSetup.SERVICE_TOKEN_UNKNOWN_ERROR;
@@ -38,6 +39,11 @@ public class AccessControlRouterFilter extends ZuulFilter {
 
     @Value("${eureka.security.login}")
     private String basicAuthRequestCheckServiceStatus;
+
+    /*Base URL of the router itself for the service status check: never derived from the request (Host header),
+     *otherwise a client could make the router send the Eureka credential to any host*/
+    @Value("${router.status-check.base-url}")
+    private String statusCheckBaseUrl;
 
     @Autowired
     RestTemplate restTemplate;
@@ -74,11 +80,12 @@ public class AccessControlRouterFilter extends ZuulFilter {
         return path;
     }
 
+    /*Only the springdoc paths of a service (api-docs and the swagger-ui at the service root, never under /api)*/
+    private static final Pattern DOCUMENTATION_PATH =
+            Pattern.compile("^(/api-docs(/.*)?|/huntercodexs/arch-demo/[a-z0-9-]+/swagger-ui(/.*)?)$");
+
     static boolean isDocumentationPath(String path) {
-        return path.equals("/api-docs")
-                || path.startsWith("/api-docs/")
-                || path.endsWith("/swagger-ui")
-                || path.contains("/swagger-ui/");
+        return path != null && DOCUMENTATION_PATH.matcher(path).matches();
     }
 
     @Override
@@ -100,7 +107,6 @@ public class AccessControlRouterFilter extends ZuulFilter {
     public Object run() {
 
         RequestContext ctx = RequestContext.getCurrentContext();
-        String route = ctx.getRequest().getRequestURL().toString();
         String path = normalizedPath(ctx.getRequest());
 
         /*Path parameters (;), encoded separators or dot-segments: rejected before any other check*/
@@ -132,7 +138,7 @@ public class AccessControlRouterFilter extends ZuulFilter {
             return null;
         }
 
-        int statusService = checkServiceStatus(route);
+        int statusService = checkServiceStatus(statusCheckUrl(statusCheckBaseUrl, path));
 
         if (statusService != SERVICE_STATUS_OK.getCode()) {
             return invalidServiceStatus(ctx, statusService);
@@ -190,6 +196,12 @@ public class AccessControlRouterFilter extends ZuulFilter {
         ctx.setSendZuulResponse(true);
         return null;
 
+    }
+
+    /*Status check URL: configured router base URL + the normalized path (the request URL carries the Host header)*/
+    static String statusCheckUrl(String baseUrl, String path) {
+        String base = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        return base + path;
     }
 
     /**

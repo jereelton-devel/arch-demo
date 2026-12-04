@@ -59,6 +59,7 @@ public class UserService {
     @Transactional
     public UserResponseDto update(Long id, UserRequestDto request) {
         UserEntity entity = find(id);
+        ensureCustomerEmailIsKept(entity, request.getEmail());
         ensureEmailIsFree(request.getEmail(), id);
         UserMapper.copyToEntity(request, entity);
         entity.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC).withNano(0));
@@ -77,6 +78,17 @@ public class UserService {
 
     private UserEntity find(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
+    }
+
+    /**
+     * Spec 002, B5: the email of a self signed-up customer (has a CPF) is the login of its credential in
+     * SERVICE-AUTHORIZATOR and was verified by the account flow (spec 015); changing it here would leave the
+     * credential with the old email and skip the verification.
+     */
+    private static void ensureCustomerEmailIsKept(UserEntity user, String requestedEmail) {
+        if (user.getDocument() != null && !UserMapper.normalizeEmail(requestedEmail).equals(user.getEmail())) {
+            throw new ApiException(ApiError.CUSTOMER_EMAIL_LOCKED);
+        }
     }
 
     private void ensureEmailIsFree(String email, Long currentUserId) {

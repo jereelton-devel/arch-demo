@@ -11,7 +11,8 @@ usuários (dados pessoais, endereços com CEP, e-mail).
 
 - Produto e requisitos (RF001–RF020, IMPL001–IMPL043): `resources/planning/planning-0001.md`.
 - Diagramas: `resources/diagrams/` (`Platform-Architecture.png` = diagrama oficial, editável em
-  `Platform-Architecture.drawio.png`; `old/` = histórico, não usar).
+  `Platform-Architecture.drawio.png`; `old/` = histórico, não usar). Os diagramas são editados pelo usuário: mudanças
+  de arquitetura ainda não desenhadas ficam anotadas em `resources/diagrams/ATUALIZACOES-PENDENTES.md`.
 - Arquitetura implementada: `resources/specs/000-baseline-arquitetura.md`. Estado e próximos passos:
   `resources/specs/ESTADO-ATUAL.md` e `resources/specs/ROADMAP.md`.
 
@@ -85,6 +86,19 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Mockito, sem banco e sem rede (roda no CI com `./mvnw clean package`).
 - Por serviço: testes unitários de domínio/services/clients e **testes de fluxo** do contrato HTTP (MockMvc com
   `RouterClient`, clients, gateways e repositórios mockados), cobrindo o caminho feliz e os erros (`errorCode`).
+- Padrão do teste de fluxo (spec 002): um `<Recurso>FlowTest` por controller em `src/test/.../controller`;
+  `MockMvcBuilders.standaloneSetup(controller, aliveController)` com `addPlaceholderValue("api.prefix", ...)`, o
+  `ApiExceptionHandler` do serviço (POSTAL-CODE: `CodexsResponserRequestHandler`), `StringHttpMessageConverter` +
+  Jackson sem timestamps numéricos; **service e clients reais**, mockando só a borda (`RouterClient`, `RestTemplate`,
+  `JavaMailSender`, gateways/issuers, repositórios em memória). Campos `@Autowired` dos legados são preenchidos com
+  `ReflectionTestUtils.setField`, sem mudar código de produção.
+- Todo serviço atrás do ROUTER testa o status check (`.../arch-demo-status`: `alive` com o basic de
+  `eureka.security.login`, corpo vazio sem ele) com todos os controllers carregados (`StatusCheckFlowTest` ou dentro do
+  fluxo), para que nenhuma rota capture o path do status. ROUTER: `run()` completo com `RestTemplate` e tabela de
+  Access-Code mockados. DISCOVERY: contexto real do Eureka em porta aleatória (basic auth).
+- **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
+  com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
+  testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 004).
 - A collection Bruno (`resources/support/bruno/arch-demo`) é a ferramenta de verificação **manual** ponta a ponta com
   a plataforma no ar.
 
@@ -144,7 +158,8 @@ inteiro no diff indica que o CRLF foi perdido.
 2. Implemente em passos pequenos, com testes unitários e de fluxo no próprio serviço. Rode `./mvnw clean package`.
    Se tocar comportamento HTTP, valide também manualmente pela collection Bruno com a plataforma no ar.
 3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, README e a collection
-   (Bruno → `generate-collections.py`).
+   (Bruno → `generate-collections.py`). Se a mudança afetar o desenho da arquitetura (serviço, ator, seta, rota
+   interna, passo do ROUTER), anote-a em `resources/diagrams/ATUALIZACOES-PENDENTES.md`; não edite os diagramas.
 4. Melhorias encontradas fora do escopo vão para `resources/specs/BACKLOG.md`, não para o código.
 
 ## Estrutura do repositório

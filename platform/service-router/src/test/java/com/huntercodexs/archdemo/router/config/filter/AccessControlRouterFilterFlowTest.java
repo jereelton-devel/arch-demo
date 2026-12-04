@@ -48,6 +48,7 @@ public class AccessControlRouterFilterFlowTest {
         ReflectionTestUtils.setField(filter, "uriCheckToken", CHECK_TOKEN);
         ReflectionTestUtils.setField(filter, "urlAuthorizator", "http://localhost:33001");
         ReflectionTestUtils.setField(filter, "basicAuthRequestCheckServiceStatus", "user:pass");
+        ReflectionTestUtils.setField(filter, "statusCheckBaseUrl", "http://localhost:33001");
 
         when(restTemplate.exchange(endsWith("/arch-demo-status"), eq(HttpMethod.GET), any(HttpEntity.class),
                 eq(String.class))).thenReturn(ResponseEntity.ok("alive"));
@@ -172,5 +173,42 @@ public class AccessControlRouterFilterFlowTest {
         when(restTemplate.postForEntity(anyString(), any(HttpEntity.class), eq(JSONObject.class), eq("bad")))
                 .thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
         assertRejected(call("GET", ORDERS, "APP-WEB", "bad"), 401, 50002);
+    }
+
+    /*Spec 002, B1: the status check never goes to the host of the request (Host header) with the Eureka credential*/
+    @Test
+    public void statusCheckIgnoresTheHostHeaderOfTheRequest() {
+        token("customer-token", APP_CLIENT, "customer:42");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", ORDERS);
+        request.setServerName("attacker.example");
+        request.setServerPort(80);
+        request.addHeader("Host", "attacker.example");
+        request.addHeader("Access-Code", "APP-WEB");
+        request.addHeader("Authorization", "Bearer customer-token");
+        RequestContext ctx = RequestContext.getCurrentContext();
+        ctx.clear();
+        ctx.setRequest(request);
+        ctx.setResponse(new MockHttpServletResponse());
+        filter.run();
+
+        assertTrue(ctx.sendZuulResponse());
+        verify(restTemplate).exchange(eq("http://localhost:33001" + ORDERS + "/arch-demo-status"), eq(HttpMethod.GET),
+                any(HttpEntity.class), eq(String.class));
+        verify(restTemplate, never()).exchange(contains("attacker.example"), any(HttpMethod.class),
+                any(HttpEntity.class), eq(String.class));
+    }
+
+    /*Spec 002, B2: "swagger-ui" inside a service route is not a documentation shortcut (needs Access-Code/token)*/
+    @Test
+    public void swaggerUiInsideAnApiRouteIsNotADocumentationShortcut() {
+        RequestContext ctx = call("GET", ORDERS + "/swagger-ui/x", null, null);
+        assertRejected(ctx, 401, 50001);
+    }
+
+    @Test
+    public void documentationOfAServiceIsForwardedWithoutAccessCode() {
+        RequestContext ctx = call("GET", "/huntercodexs/arch-demo/service-order/swagger-ui/index.html", null, null);
+        assertTrue(ctx.sendZuulResponse());
+        verifyZeroInteractions(repository);
     }
 }

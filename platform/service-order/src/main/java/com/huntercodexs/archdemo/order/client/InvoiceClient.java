@@ -11,6 +11,7 @@ import com.huntercodexs.archdemo.order.dto.sales.InvoiceCallResponseDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
@@ -23,6 +24,8 @@ import org.springframework.web.client.RestClientException;
 public class InvoiceClient {
 
     static final String INVOICES_PATH = "/huntercodexs/arch-demo/service-invoice/api/invoices";
+
+    static final int ALREADY_ISSUED = 7002;
 
     @Autowired
     RouterClient routerClient;
@@ -38,10 +41,35 @@ public class InvoiceClient {
             }
             return InvoiceNumber.of(response.getNumber());
         } catch (HttpStatusCodeException e) {
+            if (isAlreadyIssued(e)) {
+                /*an earlier call issued it but the order was not updated (e.g. failure after the call): reuse it*/
+                return existingInvoice(orderId);
+            }
             log.error("SERVICE-INVOICE returned " + e.getStatusCode().value() + ": " + e.getResponseBodyAsString());
             throw new ApiException(ApiError.INVOICE_SERVICE_FAIL);
         } catch (RestClientException | IllegalArgumentException e) {
             log.error("SERVICE-INVOICE request failed: " + e.getMessage());
+            throw new ApiException(ApiError.INVOICE_SERVICE_FAIL);
+        }
+    }
+
+    /*SERVICE-INVOICE 409 7002: the order already has an invoice*/
+    static boolean isAlreadyIssued(HttpStatusCodeException e) {
+        return e.getStatusCode() == HttpStatus.CONFLICT
+                && e.getResponseBodyAsString().replace(" ", "").contains("\"errorCode\":" + ALREADY_ISSUED);
+    }
+
+    private InvoiceNumber existingInvoice(long orderId) {
+        try {
+            InvoiceCallResponseDto[] invoices = routerClient.exchange(HttpMethod.GET, INVOICES_PATH + "?orderId={orderId}",
+                    null, InvoiceCallResponseDto[].class, orderId).getBody();
+            if (invoices == null || invoices.length == 0 || invoices[0].getNumber() == null) {
+                throw new ApiException(ApiError.INVOICE_SERVICE_FAIL);
+            }
+            log.info("Order " + orderId + " already had invoice " + invoices[0].getNumber() + ": reused");
+            return InvoiceNumber.of(invoices[0].getNumber());
+        } catch (RestClientException | IllegalArgumentException e) {
+            log.error("SERVICE-INVOICE lookup of the existing invoice failed: " + e.getMessage());
             throw new ApiException(ApiError.INVOICE_SERVICE_FAIL);
         }
     }

@@ -11,6 +11,7 @@ import com.huntercodexs.archdemo.invoice.dto.InvoiceResponseDto;
 import com.huntercodexs.archdemo.invoice.issuer.InvoiceIssuer;
 import com.huntercodexs.archdemo.invoice.mapper.InvoiceMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -37,7 +38,12 @@ public class InvoiceService {
         }
         InvoiceEntity invoice = InvoiceEntity.issued(draft, issuer.issue(draft),
                 LocalDateTime.now(ZoneOffset.UTC).withNano(0));
-        return InvoiceMapper.toResponse(repository.save(invoice));
+        try {
+            return InvoiceMapper.toResponse(repository.save(invoice));
+        } catch (DataIntegrityViolationException e) {
+            /*concurrent issue for the same order (unique key uk_invoices_order): same answer as the check above*/
+            throw new ApiException(ApiError.INVOICE_ALREADY_ISSUED);
+        }
     }
 
     public InvoiceResponseDto get(Long id) {

@@ -9,6 +9,7 @@ import com.huntercodexs.archdemo.invoice.dto.InvoiceResponseDto;
 import com.huntercodexs.archdemo.invoice.issuer.SimulatedInvoiceIssuer;
 import org.junit.Before;
 import org.junit.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 
@@ -57,5 +58,17 @@ public class InvoiceServiceTest {
             assertEquals(7002, e.getErrorCode());
         }
         verify(repository, never()).save(any(InvoiceEntity.class));
+    }
+
+    /*spec 002, B4: two concurrent issues of the same order pass the check; the unique key answers 7002, not 500*/
+    @Test
+    public void concurrentInvoiceOfTheSameOrderIsRejectedAsAlreadyIssued() {
+        when(repository.save(any(InvoiceEntity.class))).thenThrow(new DataIntegrityViolationException("uk_invoices_order"));
+        try {
+            service.issue(request());
+            fail();
+        } catch (ApiException e) {
+            assertEquals(7002, e.getErrorCode());
+        }
     }
 }

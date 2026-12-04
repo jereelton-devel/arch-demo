@@ -33,21 +33,22 @@
 
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 440 testes, sem banco/rede (2026-12-03) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 577 testes, sem banco/rede (2026-12-04, spec 002 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–16 em ordem) | asserts verdes (2026-12-03: 94/94 nas pastas 01–13, 15 e 16; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`, não refeito após a spec 015) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–16 em ordem) | asserts verdes (2026-12-04, bancos recriados: 108/108 nas pastas 01–16; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
-(JUnit 4 + Mockito/MockMvc). Os serviços de vendas e integração (ORDER, PAYMENT, PARTNER-INTEGRATION, simulador) já
-têm testes de fluxo, assim como o ROUTER (filtro completo com `check_token` mockado) e as contas do USERS (spec 015);
-os demais ficam para a spec 002.
+(JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
+todo serviço atrás do ROUTER tem o status check testado, o ROUTER tem o `run()` completo testado e o DISCOVERY tem a
+segurança testada. Única exceção: os endpoints OAuth2 do AUTHORIZATOR (`/oauth/token`, `check_token`), cobertos por
+testes unitários e pela pasta Bruno 01 até a spec 004. Padrão dos testes: AGENTS.md, "Testes (política)".
 
 ## Limitações conhecidas
 
 - Sem mensageria: eventos são callbacks HTTP internos via ROUTER, idempotentes, com retentativa e reconciliação.
 - Adquirente (PAYMENT), emissor de nota (INVOICE) e sistema do parceiro (PARTNER-SIMULATOR) são simulados.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004.
-- SERVICE-DISCOVERY sem testes; testes de fluxo HTTP (MockMvc) faltam nos serviços núcleo e de usuários → spec 002.
+- Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 004.
 - Sem frontend do cliente final (o app é simulado pela collection) → spec 014. Login do cliente diferencia "e-mail sem
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,

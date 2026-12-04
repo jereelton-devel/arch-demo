@@ -40,5 +40,10 @@ public class AccessControlRouterFilterTest {
         assertTrue(AccessControlRouterFilter.isDocumentationPath("/huntercodexs/arch-demo/service-postal-code/swagger-ui/index.html"));
         assertFalse(AccessControlRouterFilter.isDocumentationPath("/huntercodexs/arch-demo/service-rules/api/check-rules"));
         assertFalse(AccessControlRouterFilter.isDocumentationPath("/huntercodexs/arch-demo/service-postal-code/api/address-api-docs"));
+        /*spec 002, B2: swagger-ui only at the service root*/
+        assertFalse(AccessControlRouterFilter.isDocumentationPath("/huntercodexs/arch-demo/service-users/api/users/swagger-ui"));
+        assertFalse(AccessControlRouterFilter.isDocumentationPath("/huntercodexs/arch-demo/service-order/api/orders/swagger-ui/x"));
+        assertFalse(AccessControlRouterFilter.isDocumentationPath("/x/swagger-ui/index.html"));
+        assertFalse(AccessControlRouterFilter.isDocumentationPath("/api-docsx"));
     }
 }

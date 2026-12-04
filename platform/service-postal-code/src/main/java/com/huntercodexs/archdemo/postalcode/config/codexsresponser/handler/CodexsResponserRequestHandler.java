@@ -7,10 +7,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
+
+import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class CodexsResponserRequestHandler extends CodexsResponserSettings {
@@ -91,8 +94,13 @@ public class CodexsResponserRequestHandler extends CodexsResponserSettings {
 
     }
 
+    /*field names of the binding result (parsing the exception message broke with constraint arguments, e.g. @Pattern)*/
     private String getCauseArgumentError(MethodArgumentNotValidException ex) {
-        return missingDataMessage.replace(replacementString, ex.getMessage()
-                .split("; default message")[1].replaceAll("]|\\[| ", ""));
+        String fields = ex.getBindingResult().getFieldErrors().stream()
+                .map(FieldError::getField)
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(","));
+        return missingDataMessage.replace(replacementString, fields);
     }
 }
