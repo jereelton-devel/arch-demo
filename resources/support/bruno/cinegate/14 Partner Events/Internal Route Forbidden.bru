@@ -1,0 +1,40 @@
+meta {
+  name: Internal Route Forbidden
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/internal/partner-events
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "eventId": "bru-forbidden",
+    "partnerId": {{partnerId}},
+    "type": "SEATS_CHANGED"
+  }
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("code = 50011", function () {
+    expect(res.body.code).to.equal(50011);
+  });
+}
+
+docs {
+  Rotas /internal/ so aceitam o Access-Code interno (SYS-INTERNAL): com XYZ-123 o ROUTER responde 403 (50011).
+}

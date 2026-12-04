@@ -1,4 +1,4 @@
--- SERVICE-ORDER (banco arch_demo_order)
+-- SERVICE-ORDER (banco cinegate_order)
 -- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas
 -- e as colunas novas em bancos existentes.
 -- userId (SERVICE-USERS), partnerId (SERVICE-PARTNER-INTEGRATION), paymentId (SERVICE-PAYMENT), showtimeId e

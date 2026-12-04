@@ -1,0 +1,38 @@
+meta {
+  name: Simulate PIX Refused
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{pixRefusedPaymentId}}/simulate-pix
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "approve": false
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = REFUSED", function () {
+    expect(res.body.status).to.equal("REFUSED");
+  });
+}
+
+docs {
+  Demonstracao: a adquirente simulada recusa o PIX na hora (antes da liquidacao automatica).
+}

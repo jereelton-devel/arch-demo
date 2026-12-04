@@ -1,4 +1,4 @@
--- SERVICE-USER-ADDRESSES (banco arch_demo_user_addresses)
+-- SERVICE-USER-ADDRESSES (banco cinegate_user_addresses)
 -- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
 -- userId referencia SERVICE-USERS sem chave estrangeira (cada servico tem seu proprio banco).
 

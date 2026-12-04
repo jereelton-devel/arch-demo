@@ -1,0 +1,28 @@
+package com.huntercodexs.cinegate.users.dto;
+
+import com.huntercodexs.cinegate.users.domain.AccountStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@Schema(name = "User Response")
+public class UserResponseDto {
+    private Long id;
+    private String name;
+    private String email;
+    private String phone;
+    private LocalDate birthDate;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    @Schema(description = "Account status (spec 015): ACTIVE, or PENDING_VERIFICATION after a self sign-up")
+    private AccountStatus status;
+}

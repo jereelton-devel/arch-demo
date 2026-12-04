@@ -40,14 +40,14 @@ CREATE TABLE `client_authorizator` (
 LOCK TABLES `client_authorizator` WRITE;
 /*!40000 ALTER TABLE `client_authorizator` DISABLE KEYS */;
 INSERT INTO `client_authorizator` VALUES
-(1,'arch_demo_client_1','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1','read-write',3600,7200),
-(2,'arch_demo_client_2','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNjY2NjY2NjY2NjY2','read',3600,7200),
+(1,'cinegate_client_1','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1','read-write',3600,7200),
+(2,'cinegate_client_2','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNjY2NjY2NjY2NjY2','read',3600,7200),
 -- Parceiro CINE-DEMO (acesso de parceiros): scope 'partner' = somente grant client_credentials
-(3,'arch_demo_partner_cine_demo','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNzc3Nzc3Nzc3Nzc3','partner',3600,0),
+(3,'cinegate_partner_cine_demo','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNzc3Nzc3Nzc3Nzc3','partner',3600,0),
 -- Conta de servico interna (spec 003): jobs e callbacks entre servicos; somente client_credentials, scope 'internal'
-(4,'arch_demo_internal','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','internal',3600,0),
+(4,'cinegate_internal','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','internal',3600,0),
 -- App do cliente final (spec 015): token anonimo (client_credentials) e login do cliente (password + refresh_token)
-(5,'arch_demo_customer_app','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtOTk5OTk5OTk5OTk5','customer',3600,7200);
+(5,'cinegate_customer_app','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtOTk5OTk5OTk5OTk5','customer',3600,7200);
 /*!40000 ALTER TABLE `client_authorizator` ENABLE KEYS */;
 UNLOCK TABLES;
 

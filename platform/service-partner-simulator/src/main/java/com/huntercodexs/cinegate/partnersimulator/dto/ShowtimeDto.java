@@ -1,0 +1,31 @@
+package com.huntercodexs.cinegate.partnersimulator.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Schema(name = "Showtime")
+public class ShowtimeDto {
+
+    private Long id;
+    private String movieTitle;
+    private String room;
+    private LocalDateTime startsAt;
+
+    @Schema(description = "Full price (INTEIRA) of one seat (BRL)", example = "32.00")
+    private BigDecimal price;
+
+    @Schema(example = "SCHEDULED", allowableValues = {"SCHEDULED", "CANCELED"})
+    private String status;
+
+    @Schema(description = "Ticket types offered in the showtime, with their prices")
+    private List<TicketTypeDto> ticketTypes;
+}

@@ -1,4 +1,4 @@
-# Arquitetura de dados — ARCH DEMO
+# Arquitetura de dados — CineGate
 
 Documento vivo de planejamento: como os bancos estão hoje, como acessá-los e para onde vão em um ambiente
 distribuído/clusterizado. Complementa [`requisitos-de-hardware.md`](requisitos-de-hardware.md) (tamanho das máquinas)
@@ -7,8 +7,8 @@ opções para microsserviços distribuídos e ambiente clusterizado). Atualize a
 
 ## Estado atual (2026-12-04)
 
-- **Banco por serviço (lógico):** 12 bancos `arch_demo_*` em um único MySQL 8 (container `arch-demo-mysql`, porta
-  3708). O SERVICE-DISCOVERY não tem banco. Criação em `resources/support/docker/mysql/init/00-arch-demo.sh`; DDL e
+- **Banco por serviço (lógico):** 12 bancos `cinegate_*` em um único MySQL 8 (container `cinegate-mysql`, porta
+  3708). O SERVICE-DISCOVERY não tem banco. Criação em `resources/support/docker/mysql/init/00-cinegate.sh`; DDL e
   seeds no `database.sql` de cada serviço.
 - **Sem acesso cruzado:** nenhuma consulta entre bancos, nenhuma chave estrangeira entre serviços (verificado em
   2026-12-04). Dado de outro serviço só pela API, via ROUTER.
@@ -29,8 +29,8 @@ opções para microsserviços distribuídos e ambiente clusterizado). Atualize a
 | Usuário / senha | `root` / `root123` (ou `DB_PASSWORD`) |
 
 ```bash
-docker exec -it arch-demo-mysql mysql -uroot -proot123                    # cliente dentro do container
-docker exec -it arch-demo-mysql mysql -uroot -proot123 arch_demo_order -e "SELECT id, status, total FROM orders;"
+docker exec -it cinegate-mysql mysql -uroot -proot123                    # cliente dentro do container
+docker exec -it cinegate-mysql mysql -uroot -proot123 cinegate_order -e "SELECT id, status, total FROM orders;"
 ```
 
 Interface gráfica (IntelliJ *Database*, DBeaver, Workbench): mesmos dados; se pedir, use `allowPublicKeyRetrieval=true`

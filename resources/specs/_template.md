@@ -22,7 +22,7 @@ Por que a mudança é necessária, qual problema resolve e o resultado esperado.
 
 ## Contratos
 
-- Endpoints (paths completos sob `/huntercodexs/arch-demo/<service>/api`), métodos, headers (`Access-Code`,
+- Endpoints (paths completos sob `/huntercodexs/cinegate/<service>/api`), métodos, headers (`Access-Code`,
   `Authorization: Bearer`), corpo de requisição/resposta e códigos de erro (`{"errorCode", "message"}`, faixa do
   serviço).
 - Rotas Zuul no SERVICE-ROUTER (`zuul.routes.*`), `allowedRoutes`/`partnerCode` se houver Access-Code novo.

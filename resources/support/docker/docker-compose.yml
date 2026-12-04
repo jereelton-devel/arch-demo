@@ -1,12 +1,12 @@
-# Infraestrutura local do ARCH DEMO (os servicos Java rodam no host - ver resources/support/scripts).
+# Infraestrutura local do CineGate (os servicos Java rodam no host - ver resources/support/scripts).
 # Uso (a partir da raiz): docker compose -f resources/support/docker/docker-compose.yml up -d
 # Reset dos bancos (recarrega os seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
-name: arch-demo
+name: cinegate
 
 services:
   mysql:
     image: mysql:8.0
-    container_name: arch-demo-mysql
+    container_name: cinegate-mysql
     # mysql-connector-java 5.1.46 (Spring Boot 2.0.1) nao suporta caching_sha2_password
     command: ["--default-authentication-plugin=mysql_native_password"]
     environment:
@@ -26,7 +26,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: arch-demo-mailpit
+    container_name: cinegate-mailpit
     ports:
       - "1025:1025"   # SMTP
       - "8025:8025"   # Web UI

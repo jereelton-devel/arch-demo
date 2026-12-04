@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.discovery</groupId>
+	<groupId>com.huntercodexs.cinegate.discovery</groupId>
 	<artifactId>SERVICE-DISCOVERY</artifactId>
 	<name>SERVICE-DISCOVERY</name>
 	<description>SERVICE-DISCOVERY</description>

@@ -1,0 +1,38 @@
+meta {
+  name: Pay Without Card Token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode = 5000", function () {
+    expect(res.body.errorCode).to.equal(5000);
+  });
+}
+
+docs {
+  CREDIT_CARD exige cardToken: o SERVICE-PAYMENT recusa (6003) e o ORDER responde 400 (errorCode 5000). O pedido continua CONFIRMED.
+}

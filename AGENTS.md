@@ -1,4 +1,4 @@
-# AGENTS.md — ARCH DEMO
+# AGENTS.md — CineGate
 
 Guia canônico para agentes de IA (Claude Code, Codex, Copilot, Cursor etc.) e humanos que trabalham neste repositório.
 `CLAUDE.md` importa este arquivo; mantenha as regras gerais **aqui**.
@@ -25,18 +25,18 @@ Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` d
 | Serviço | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|
 | SERVICE-DISCOVERY | 33000 | — | Eureka Server (basic auth) |
-| SERVICE-ROUTER | 33001 | `arch_demo_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
-| SERVICE-AUTHORIZATOR | aleatória | `arch_demo_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
-| SERVICE-RULES | aleatória | `arch_demo_rules` | Regras (`/check-rules`) |
-| SERVICE-POSTAL-CODE | aleatória | `arch_demo_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
-| SERVICE-USERS | aleatória | `arch_demo_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
-| SERVICE-USER-ADDRESSES | aleatória | `arch_demo_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
-| SERVICE-MAILER | aleatória | `arch_demo_mailer` | E-mail via SMTP (Mailpit local) + histórico |
-| SERVICE-PARTNER-INTEGRATION | aleatória | `arch_demo_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
-| SERVICE-ORDER | aleatória | `arch_demo_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
-| SERVICE-PAYMENT | aleatória | `arch_demo_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| SERVICE-INVOICE | aleatória | `arch_demo_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
-| SERVICE-PARTNER-SIMULATOR | 33010 | `arch_demo_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
+| SERVICE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
+| SERVICE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
+| SERVICE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
+| SERVICE-POSTAL-CODE | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
+| SERVICE-USERS | aleatória | `cinegate_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| SERVICE-USER-ADDRESSES | aleatória | `cinegate_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
+| SERVICE-MAILER | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit local) + histórico |
+| SERVICE-PARTNER-INTEGRATION | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
+| SERVICE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
+| SERVICE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| SERVICE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| SERVICE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
 Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
 `Authorization: Bearer` e `Access-Code` (ver `RouterClient` nos serviços novos e `rules/RulesService` no POSTAL-CODE).
@@ -52,7 +52,7 @@ diretamente.
 
 Isolamento futuro do tráfego B2B = um gateway dedicado a parceiros, e não expor o serviço.
 
-Cliente final (spec 015): app com client OAuth2 `arch_demo_customer_app` (scope `customer`: `client_credentials` =
+Cliente final (spec 015): app com client OAuth2 `cinegate_customer_app` (scope `customer`: `client_credentials` =
 token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`) e Access-Code `APP-WEB`
 (`customerAccess=1`). O ROUTER exige que o token seja do client do Access-Code (`50014`), injeta `X-Customer-Id`
 (rejeita o header vindo do cliente, `50012`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`). O USERS é
@@ -124,21 +124,25 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Jackson sem timestamps numéricos; **service e clients reais**, mockando só a borda (`RouterClient`, `RestTemplate`,
   `JavaMailSender`, gateways/issuers, repositórios em memória). Campos `@Autowired` dos legados são preenchidos com
   `ReflectionTestUtils.setField`, sem mudar código de produção.
-- Todo serviço atrás do ROUTER testa o status check (`.../arch-demo-status`: `alive` com o basic de
+- Todo serviço atrás do ROUTER testa o status check (`.../cinegate-status`: `alive` com o basic de
   `eureka.security.login`, corpo vazio sem ele) com todos os controllers carregados (`StatusCheckFlowTest` ou dentro do
   fluxo), para que nenhuma rota capture o path do status. ROUTER: `run()` completo com `RestTemplate` e tabela de
   Access-Code mockados. DISCOVERY: contexto real do Eureka em porta aleatória (basic auth).
 - **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
   testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
-- A collection Bruno (`resources/support/bruno/arch-demo`) é a ferramenta de verificação **manual** ponta a ponta com
+- A collection Bruno (`resources/support/bruno/cinegate`) é a ferramenta de verificação **manual** ponta a ponta com
   a plataforma no ar.
 
 ## Convenções de código
 
-- Pacote base `com.huntercodexs.archdemo.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/arch-demo/<service-name>/api`.
-- Status check obrigatório: o ROUTER chama `{path}/arch-demo-status` com basic auth = `eureka.security.login` antes de
-  repassar. Serviços novos usam `@GetMapping("/**/arch-demo-status")` e ids restritos a dígitos (`{id:[0-9]+}`).
+- **Nome:** a plataforma se chama **CineGate** (identificador `cinegate`); até 2026-12-04 era ARCH DEMO (spec 019).
+  Registros históricos (specs concluídas, checkpoints) mantêm o nome antigo. Nenhum componente se chama "gate": o
+  SERVICE-ROUTER é o ROUTER (API Gateway da plataforma); um futuro gateway de parceiros terá nome próprio (ex.:
+  `service-partner-edge`).
+- Pacote base `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/cinegate/<service-name>/api`.
+- Status check obrigatório: o ROUTER chama `{path}/cinegate-status` com basic auth = `eureka.security.login` antes de
+  repassar. Serviços novos usam `@GetMapping("/**/cinegate-status")` e ids restritos a dígitos (`{id:[0-9]+}`).
 - **Serviços novos** (padrão de referência: `service-users`): `config/error` (`ApiError` com faixa de códigos própria,
   `ApiException`, `ApiExceptionHandler`), corpo de erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper
   estático, timestamps UTC truncados em segundos (colunas `datetime`).
@@ -148,7 +152,7 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
   `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
   cliente logado, `50014` token de outro client que não o do Access-Code.
-- **Conta de serviço interna:** jobs e callbacks entre serviços (sem usuário) usam o client OAuth2 `arch_demo_internal`
+- **Conta de serviço interna:** jobs e callbacks entre serviços (sem usuário) usam o client OAuth2 `cinegate_internal`
   (`client_credentials`) + Access-Code `SYS-INTERNAL` (`internalAccess=1`) via `InternalTokenProvider`. O
   `RouterClient.exchange` repassa o token do usuário e cai na conta interna se não houver (ou se a requisição for de
   cliente final, com `X-Customer-Id`); `exchangeInternal` usa sempre a interna. Rotas `.../internal/...` só aceitam Access-Code interno.
@@ -171,7 +175,7 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 - Um banco por serviço, sem FK entre serviços e sem consulta a banco de outro serviço (o código precisa continuar
   funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Jobs
   `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
-  banco em `resources/support/docker/mysql/init/00-arch-demo.sh`.
+  banco em `resources/support/docker/mysql/init/00-cinegate.sh`.
 - Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:root123}`.
 - Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
 - Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul, módulo no POM raiz, `env.sh`, seed,

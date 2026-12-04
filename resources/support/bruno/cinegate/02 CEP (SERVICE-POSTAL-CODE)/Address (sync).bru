@@ -1,0 +1,37 @@
+meta {
+  name: Address (sync)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-postal-code/api/address
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "rulesCode": "{{rulesCode}}",
+    "postalCode": "{{postalCode}}",
+    "webhook": ""
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Consulta de CEP (ViaCEP + cache local). Valida o rulesCode no SERVICE-RULES.
+}

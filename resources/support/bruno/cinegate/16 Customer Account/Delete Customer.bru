@@ -1,0 +1,29 @@
+meta {
+  name: Delete Customer
+  type: http
+  seq: 27
+}
+
+delete {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{customerId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  Limpeza pelo operador: remove o usuario e a credencial no AUTHORIZATOR.
+}

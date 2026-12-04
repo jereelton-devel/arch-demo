@@ -48,18 +48,18 @@ CREATE TABLE `access_control_router` (
 LOCK TABLES `access_control_router` WRITE;
 /*!40000 ALTER TABLE `access_control_router` DISABLE KEYS */;
 INSERT INTO `access_control_router` VALUES
-(1,'XYZ-123','YXJjaF9kZW1vX2NsaWVudF8xOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NQ==','password','http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,0,0,null),
-(2,'XYZ-456','YXJjaF9kZW1vX2NsaWVudF8yOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTY2NjY2NjY2NjY2Ng==','password','http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,0,0,null),
--- Parceiro CINE-DEMO (acesso de parceiros): client OAuth2 arch_demo_partner_cine_demo (client_credentials), so alcanca
+(1,'XYZ-123','Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1','password','http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,0,0,null),
+(2,'XYZ-456','Y2luZWdhdGVfY2xpZW50XzI6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNjY2NjY2NjY2NjY2','password','http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,0,0,null),
+-- Parceiro CINE-DEMO (acesso de parceiros): client OAuth2 cinegate_partner_cine_demo (client_credentials), so alcanca
 -- o SERVICE-PARTNER-INTEGRATION e e identificado pelo ROUTER (header X-Partner-Code = CINE-DEMO)
-(3,'PTN-CINE-DEMO','YXJjaF9kZW1vX3BhcnRuZXJfY2luZV9kZW1vOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTc3Nzc3Nzc3Nzc3Nw==','client_credentials','http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,'/huntercodexs/arch-demo/service-partner-integration/','CINE-DEMO',0,0,null),
--- Conta de servico interna (spec 003): client OAuth2 arch_demo_internal (client_credentials); unico tipo de
+(3,'PTN-CINE-DEMO','Y2luZWdhdGVfcGFydG5lcl9jaW5lX2RlbW86MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNzc3Nzc3Nzc3Nzc3','client_credentials','http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,'/huntercodexs/cinegate/service-partner-integration/','CINE-DEMO',0,0,null),
+-- Conta de servico interna (spec 003): client OAuth2 cinegate_internal (client_credentials); unico tipo de
 -- Access-Code aceito nas rotas /internal/ (callbacks e jobs entre servicos). Nunca recebe X-Partner-Code.
-(4,'SYS-INTERNAL','YXJjaF9kZW1vX2ludGVybmFsOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTg4ODg4ODg4ODg4OA==','client_credentials','http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,1,0,null),
--- App do cliente final (spec 015): client OAuth2 arch_demo_customer_app (password + refresh_token para o cliente logado,
+(4,'SYS-INTERNAL','Y2luZWdhdGVfaW50ZXJuYWw6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','client_credentials','http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,null,null,1,0,null),
+-- App do cliente final (spec 015): client OAuth2 cinegate_customer_app (password + refresh_token para o cliente logado,
 -- client_credentials para o token anonimo). O ROUTER injeta X-Customer-Id (token customer:{userId}); sem login, so as
 -- anonymousRoutes. Parceiros: so a listagem ($ = path exato) e as sessoes (* = um segmento), nunca as reservas.
-(5,'APP-WEB','YXJjaF9kZW1vX2N1c3RvbWVyX2FwcDoxMTExMTExMS0yMjIyLTMzMzMtNDQ0NC05OTk5OTk5OTk5OTk=','password','http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,'/huntercodexs/arch-demo/service-users/api/accounts/,/huntercodexs/arch-demo/service-partner-integration/api/partners$,/huntercodexs/arch-demo/service-partner-integration/api/partners/*/showtimes,/huntercodexs/arch-demo/service-order/api/orders',null,0,1,'/huntercodexs/arch-demo/service-users/api/accounts/terms,/huntercodexs/arch-demo/service-users/api/accounts/sign-up,/huntercodexs/arch-demo/service-users/api/accounts/verification,/huntercodexs/arch-demo/service-partner-integration/api/partners$,/huntercodexs/arch-demo/service-partner-integration/api/partners/*/showtimes');
+(5,'APP-WEB','Y2luZWdhdGVfY3VzdG9tZXJfYXBwOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTk5OTk5OTk5OTk5OQ==','password','http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token',1,null,null,null,'/huntercodexs/cinegate/service-users/api/accounts/,/huntercodexs/cinegate/service-partner-integration/api/partners$,/huntercodexs/cinegate/service-partner-integration/api/partners/*/showtimes,/huntercodexs/cinegate/service-order/api/orders',null,0,1,'/huntercodexs/cinegate/service-users/api/accounts/terms,/huntercodexs/cinegate/service-users/api/accounts/sign-up,/huntercodexs/cinegate/service-users/api/accounts/verification,/huntercodexs/cinegate/service-partner-integration/api/partners$,/huntercodexs/cinegate/service-partner-integration/api/partners/*/showtimes');
 /*!40000 ALTER TABLE `access_control_router` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -132,8 +132,20 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **L3 — "sem eventos/mensageria por enquanto"**: continua verdadeiro (os eventos do parceiro são webhooks HTTP
   com retentativa por job). Pode ficar.
 
+### Nome da plataforma (spec 019)
+
+- [ ] **N3 — Nome: ARCH DEMO → CineGate** em todo o diagrama (título, rótulos "ambiente ARCH-DEMO" etc.).
+- [ ] **N4 — Identificadores:** prefixo `/huntercodexs/arch-demo/...` → `/huntercodexs/cinegate/...`; status
+  `arch-demo-status` → `cinegate-status`; bancos `arch_demo_*` → `cinegate_*`; clients `arch_demo_*` → `cinegate_*`
+  (inclusive o `arch_demo_internal` citado no L1); containers `cinegate-mysql`/`cinegate-mailpit`.
+- [ ] **N5 — Imagens em `resources/midias`** com o nome antigo no conteúdo (não editadas): `cinegate-databases.png`
+  (arquivo renomeado de `arch-demo-databases.png`; a imagem ainda mostra os bancos `arch_demo_*`) e as imagens da
+  documentação original do README.
+- Regra ao redesenhar: nenhum componente se chama "gate"; o SERVICE-ROUTER continua "ROUTER" (API Gateway).
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-04 | Spec 019: itens N3–N5 (renomeação para CineGate); diagrama e imagens não alterados |
 | 2026-12-04 | Verificação do diagrama do commit `92432e8` contra as specs 003, 015 e 002 (fases 0 e 1): itens A1–L3 anotados; diagrama não alterado (pedido do usuário) |

@@ -1,0 +1,29 @@
+meta {
+  name: Delete Address
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses/{{addressId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  Remove o endereco criado.
+}

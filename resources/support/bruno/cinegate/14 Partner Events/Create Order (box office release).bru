@@ -1,0 +1,58 @@
+meta {
+  name: Create Order (box office release)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+  Idempotency-Key: {{orderKey}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{userId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{showtimeId}}",
+    "seats": [
+      "{{releaseSeat}}"
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("orderKey", "bru-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("releaseOrderId", res.body.id);
+    bru.setVar("releaseReservationCode", res.body.reservationCode);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+  test("total = null", function () {
+    expect(res.body.total).to.equal(null);
+  });
+}
+
+docs {
+  Pedido RESERVED cuja reserva sera liberada pelo parceiro na bilheteria.
+}

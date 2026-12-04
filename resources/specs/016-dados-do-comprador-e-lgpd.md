@@ -90,7 +90,7 @@ operação (a nota que ele emite). Nos demais casos, a plataforma responde só s
 
 ## Contratos
 
-Prefixos: `/huntercodexs/arch-demo/<service>/api`. Todos atrás do ROUTER com `Access-Code` + `Authorization: Bearer`.
+Prefixos: `/huntercodexs/cinegate/<service>/api`. Todos atrás do ROUTER com `Access-Code` + `Authorization: Bearer`.
 
 | Serviço | Método e path | Quem chama | Resposta / erros |
 |---|---|---|---|

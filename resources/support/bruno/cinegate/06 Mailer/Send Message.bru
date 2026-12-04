@@ -1,0 +1,43 @@
+meta {
+  name: Send Message
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-mailer/api/messages
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{userId}},
+    "subject": "Bem-vindo(a)!",
+    "body": "Seu cadastro foi realizado com sucesso."
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("messageId", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Envia um e-mail para o endereco cadastrado do usuario. Localmente o e-mail aparece no Mailpit (http://localhost:8025).
+}

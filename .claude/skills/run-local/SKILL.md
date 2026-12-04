@@ -1,9 +1,9 @@
 ---
 name: run-local
-description: Sobe, verifica ou diagnostica o ambiente local do ARCH DEMO (MySQL, Mailpit, Eureka, router, authorizator, rules, postal-code, users, user-addresses, mailer, partner-integration, order, payment, invoice, partner-simulator). Use quando o usuário pedir para rodar, testar manualmente, validar uma mudança HTTP, ou quando um serviço não registra/não responde.
+description: Sobe, verifica ou diagnostica o ambiente local do CineGate (MySQL, Mailpit, Eureka, router, authorizator, rules, postal-code, users, user-addresses, mailer, partner-integration, order, payment, invoice, partner-simulator). Use quando o usuário pedir para rodar, testar manualmente, validar uma mudança HTTP, ou quando um serviço não registra/não responde.
 ---
 
-# Rodar o ARCH DEMO localmente
+# Rodar o CineGate localmente
 
 Todos os comandos partem da raiz do repositório. Os scripts ficam em `resources/support/scripts/`, e a configuração
 fica em `env.sh`.
@@ -24,7 +24,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 ```
 - Automatizado: `./mvnw clean package`. Os testes unitários e de fluxo ficam dentro de cada serviço e rodam sem banco
   e sem rede. **Não há smoke tests externos.**
-- Manual, ponta a ponta: collection Bruno `resources/support/bruno/arch-demo` (ambiente `local`). Rode as pastas
+- Manual, ponta a ponta: collection Bruno `resources/support/bruno/cinegate` (ambiente `local`). Rode as pastas
   01–16 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX) e 14 (eventos do parceiro) esperam eventos
   assíncronos; a 14 cancela uma sessão do simulador, então repeti-la exige recriar os dados (`down -v`). A Postman é gerada a partir da Bruno por
   `python3 resources/support/scripts/generate-collections.py`.
@@ -33,7 +33,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 ## Diagnóstico
 - Serviço não sobe: `resources/support/.run/logs/<servico>.out` (procure `APPLICATION FAILED TO START` / `Caused by`).
 - `{"code":5000x,...}` vem do ROUTER (`RouterMessagesSetup` / `ServiceStatusMessagesSetup`):
-  - `50003 status service (not found)`: falta o endpoint `.../arch-demo-status` no serviço alvo.
+  - `50003 status service (not found)`: falta o endpoint `.../cinegate-status` no serviço alvo.
   - `50008`: path com `;`, `%2F` ou `..`.
   - `50009`: rota fora das `allowedRoutes` do Access-Code (ex.: `PTN-CINE-DEMO` fora da integração).
   - `50010`: o cliente enviou `X-Partner-Code`.
@@ -44,7 +44,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   em http://localhost:8025 e o log do USERS/MAILER.
 - `{"errorCode":...}` vem do serviço (ver o enum `ApiError` do serviço ou `CodexsResponserSettings` no POSTAL-CODE).
 - Logo após o start, o ROUTER pode levar ~15–30 s para enxergar instâncias novas (Ribbon/Eureka).
-- E-mails: http://localhost:8025. Banco: `docker exec arch-demo-mysql mysql -uroot -proot123 <banco>`.
+- E-mails: http://localhost:8025. Banco: `docker exec cinegate-mysql mysql -uroot -proot123 <banco>`.
 - Reset completo dos bancos: `docker compose -f resources/support/docker/docker-compose.yml down -v` e depois `up -d`.
   Os seeds vêm de `platform/<servico>/src/main/resources/database.sql`.
 

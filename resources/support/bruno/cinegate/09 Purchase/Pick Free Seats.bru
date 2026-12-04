@@ -1,0 +1,43 @@
+meta {
+  name: Pick Free Seats
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{showtimeId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const free = res.body.seats.filter(s => s.status === "AVAILABLE" && !/^[AB]/.test(s.code)).map(s => s.code);
+  const price = code => res.body.ticketTypes.filter(t => t.code === code)[0].price;
+  const buy = free.slice(-2);
+  bru.setVar("buySeats", JSON.stringify(buy));
+  bru.setVar("buyItems", JSON.stringify([{ seat: buy[0], ticketType: "INTEIRA" }, { seat: buy[1], ticketType: "MEIA_ESTUDANTE" }]));
+  bru.setVar("buyTotal", price("INTEIRA") + price("MEIA_ESTUDANTE"));
+  bru.setVar("refusedSeat", free[free.length - 3]);
+  bru.setVar("pixSeat", free[free.length - 4]);
+  bru.setVar("pixRefusedSeat", free[free.length - 5]);
+  bru.setVar("releaseSeat", free[free.length - 6]);
+  bru.setVar("boxOfficeSeat", free[free.length - 7]);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Mapa de assentos e tipos de ingresso da sessao (precos do parceiro). O script escolhe assentos livres para cada cenario (compra, recusa, PIX, eventos do parceiro): os vendidos ficam SOLD no simulador.
+}

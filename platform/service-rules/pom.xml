@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.rules</groupId>
+	<groupId>com.huntercodexs.cinegate.rules</groupId>
 	<artifactId>SERVICE-RULES</artifactId>
 	<name>SERVICE-RULES</name>
 	<description>SERVICE-RULES</description>

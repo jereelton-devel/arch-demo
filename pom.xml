@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  POM agregador do ARCH DEMO: apenas lista os modulos para build/teste em um unico comando.
+  POM agregador da CineGate: apenas lista os modulos para build/teste em um unico comando.
   Cada microsservico continua independente (parent = spring-boot-starter-parent).
   Uso: ./mvnw clean package
 -->
@@ -8,11 +8,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.huntercodexs.archdemo</groupId>
-    <artifactId>arch-demo</artifactId>
+    <groupId>com.huntercodexs.cinegate</groupId>
+    <artifactId>cinegate</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>ARCH DEMO</name>
+    <name>CineGate</name>
 
     <modules>
         <module>platform/service-discovery</module>

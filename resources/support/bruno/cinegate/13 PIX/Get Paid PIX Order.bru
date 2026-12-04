@@ -1,0 +1,39 @@
+meta {
+  name: Get Paid PIX Order
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(9000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("invoiceNumber", function () {
+    expect(res.body.invoiceNumber).to.not.equal(null);
+  });
+}
+
+docs {
+  Espera a liquidacao (pre-request de 9 s): PIX aprovado -> assentos confirmados no parceiro -> PAID -> nota -> e-mail. Sem o aviso, a reconciliacao do ORDER (60 s) consulta o pagamento.
+}

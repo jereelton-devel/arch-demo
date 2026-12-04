@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.partnerintegration</groupId>
+	<groupId>com.huntercodexs.cinegate.partnerintegration</groupId>
 	<artifactId>SERVICE-PARTNER-INTEGRATION</artifactId>
 	<name>SERVICE-PARTNER-INTEGRATION</name>
 	<description>Integracao com os sistemas dos parceiros (cinemas): cadastro e conectores</description>

@@ -1,0 +1,42 @@
+meta {
+  name: List Order Payments
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments?orderId={{paidOrderId}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  orderId: {{paidOrderId}}
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("paymentId", res.body[0].id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("[0].status = 'APPROVED'", function () {
+    expect(res.body[0].status).to.equal("APPROVED");
+  });
+}
+
+docs {
+  Pagamentos do pedido no SERVICE-PAYMENT (o token do cartao nunca e gravado).
+}

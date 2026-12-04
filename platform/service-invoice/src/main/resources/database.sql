@@ -1,4 +1,4 @@
--- SERVICE-INVOICE (banco arch_demo_invoice)
+-- SERVICE-INVOICE (banco cinegate_invoice)
 -- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
 -- orderId (SERVICE-ORDER) e partnerId (SERVICE-PARTNER-INTEGRATION) sao referencias sem chave estrangeira.
 -- Uma nota por pedido; a nota e emitida em nome do parceiro (emissor simulado).

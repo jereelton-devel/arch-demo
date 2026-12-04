@@ -1,4 +1,4 @@
--- SERVICE-USERS (banco arch_demo_users)
+-- SERVICE-USERS (banco cinegate_users)
 -- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
 
 CREATE TABLE IF NOT EXISTS `users` (

@@ -1,0 +1,176 @@
+package com.huntercodexs.cinegate.order.service;
+
+import com.huntercodexs.cinegate.order.client.InvoiceClient;
+import com.huntercodexs.cinegate.order.client.MailerClient;
+import com.huntercodexs.cinegate.order.client.PartnerIntegrationClient;
+import com.huntercodexs.cinegate.order.client.PaymentClient;
+import com.huntercodexs.cinegate.order.config.error.ApiError;
+import com.huntercodexs.cinegate.order.config.error.ApiException;
+import com.huntercodexs.cinegate.order.database.model.OrderEntity;
+import com.huntercodexs.cinegate.order.database.model.OrderItem;
+import com.huntercodexs.cinegate.order.database.model.Ticket;
+import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
+import com.huntercodexs.cinegate.order.domain.CancelReason;
+import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
+import com.huntercodexs.cinegate.order.domain.PaymentId;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
+/**
+ * Steps shared by the checkout, the internal callbacks and the reconciliation (spec 003): expire an order, settle an
+ * approved payment (confirm the seats in the partner, tickets, invoice, e-mail), compensate a lost reservation and
+ * refund. Every method saves the order and returns the saved instance (use it: the order has a @Version).
+ */
+@Slf4j
+@Component
+public class OrderSettlement {
+
+    @Autowired
+    OrderRepository repository;
+
+    @Autowired
+    PartnerIntegrationClient partnerClient;
+
+    @Autowired
+    PaymentClient paymentClient;
+
+    @Autowired
+    InvoiceClient invoiceClient;
+
+    @Autowired
+    MailerClient mailerClient;
+
+    @Autowired
+    Clock clock;
+
+    /*tolerance after the reservation end for a PIX in flight (clock differences, callback delay)*/
+    @Value("${order.pix-grace-seconds:30}")
+    long pixGraceSeconds = 30;
+
+    public long pixGraceSeconds() {
+        return pixGraceSeconds;
+    }
+
+    public LocalDateTime now() {
+        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    /** The reservation end plus the PIX tolerance has passed. */
+    public boolean isPastGrace(OrderEntity order) {
+        return order.getExpiresAt() != null && !now().isBefore(order.getExpiresAt().plusSeconds(pixGraceSeconds));
+    }
+
+    /** Open order whose reservation is over: release (failure tolerated) and CANCELED(EXPIRED). */
+    public OrderEntity expire(OrderEntity order) {
+        releaseQuietly(order);
+        order.cancelFor(CancelReason.EXPIRED, now());
+        log.info("Order " + order.getId() + " canceled: reservation expired");
+        return repository.save(order);
+    }
+
+    /*the partner releases expired reservations by itself; a failure here must not keep the order open*/
+    public void releaseQuietly(OrderEntity order) {
+        try {
+            partnerClient.release(order.getPartnerId(), order.getReservationCode());
+        } catch (ApiException e) {
+            log.warn("Order " + order.getId() + ": release failed (" + e.getMessage() + "); the partner expires it");
+        }
+    }
+
+    /**
+     * Payment approved: confirm the seats in the partner, PAID, invoice and tickets e-mail. If the partner refuses the
+     * confirmation (reservation expired or released) the order is compensated: CANCELED(RESERVATION_LOST), refund and
+     * e-mail. With retryTransient, a communication failure with the partner before the PIX tolerance ends is thrown
+     * (the callback is retried); otherwise it is compensated too (the card checkout cannot wait).
+     */
+    public OrderEntity approve(OrderEntity order, PaymentId paymentId, boolean retryTransient) {
+        try {
+            partnerClient.confirm(order.getPartnerId(), order.getReservationCode());
+        } catch (ApiException e) {
+            if (retryTransient && e.getErrorCode() == ApiError.PARTNER_INTEGRATION_FAIL.getErrorCode()
+                    && !isPastGrace(order)) {
+                throw e;
+            }
+            return loseReservation(order, paymentId, e);
+        }
+        order.markPaid(paymentId, now());
+        return completePaid(repository.save(order));
+    }
+
+    /** Invoice and tickets e-mail of a PAID order, each only once (a repeated callback completes what is missing). */
+    public OrderEntity completePaid(OrderEntity order) {
+        if (order.getInvoiceNumber() == null) {
+            InvoiceNumber invoice = invoiceClient.issue(order.getId(), order.getPartnerId(), order.getTotal(),
+                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getId());
+            order.attachInvoice(invoice, now());
+            order = repository.save(order);
+        }
+        if (!order.isTicketsSent()
+                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getId(), ticketsMessage(order))) {
+            order.markTicketsSent(now());
+            order = repository.save(order);
+        }
+        return order;
+    }
+
+    private OrderEntity loseReservation(OrderEntity order, PaymentId paymentId, ApiException cause) {
+        log.warn("Order " + order.getId() + ": seats not confirmed after the payment (" + cause.getMessage()
+                + "); refunding");
+        order.loseReservation(paymentId, now());
+        order = repository.save(order);
+        mailerClient.send(order.getUserId(), "Pedido " + order.getId() + " cancelado",
+                "Não foi possível garantir os assentos " + order.getSeats() + " de " + order.getMovieTitle()
+                        + " depois do pagamento.\nO valor pago será estornado.\n");
+        return refund(order);
+    }
+
+    /** Showtime canceled by the partner: PAID -> REFUNDED, refund and e-mail. */
+    public OrderEntity refundForCanceledShowtime(OrderEntity order) {
+        order.refundForCanceledShowtime(now());
+        order = repository.save(order);
+        mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getId(),
+                "A sessão de " + order.getMovieTitle() + " em " + order.getStartsAt() + " (UTC) foi cancelada pelo cinema.\n"
+                        + "O valor pago será estornado.\n");
+        return refund(order);
+    }
+
+    /** Refund requested and not done yet: asks SERVICE-PAYMENT; a failure is retried by the reconciliation. */
+    public OrderEntity refund(OrderEntity order) {
+        if (!order.isRefundPending()) {
+            return order;
+        }
+        try {
+            paymentClient.refund(order.getPaymentId());
+        } catch (ApiException e) {
+            log.warn("Order " + order.getId() + ": refund of payment " + order.getPaymentId() + " failed ("
+                    + e.getMessage() + "); the reconciliation retries");
+            return order;
+        }
+        order.refunded(now());
+        log.info("Order " + order.getId() + ": payment " + order.getPaymentId() + " refunded");
+        return repository.save(order);
+    }
+
+    static String ticketsMessage(OrderEntity order) {
+        StringBuilder body = new StringBuilder()
+                .append("Pagamento aprovado! Pedido ").append(order.getId()).append("\n\n")
+                .append("Filme: ").append(order.getMovieTitle()).append("\n")
+                .append("Sessão: ").append(order.getStartsAt()).append(" (UTC)\n")
+                .append("Total: R$ ").append(order.getTotal().amount().toPlainString()).append("\n")
+                .append("Nota: ").append(order.getInvoiceNumber()).append("\n\n")
+                .append("Ingressos (apresente o código na entrada):\n");
+        for (Ticket ticket : order.getTickets()) {
+            body.append("- assento ").append(ticket.getSeat().value());
+            order.item(ticket.getSeat()).map(OrderItem::getTicketType).flatMap(order::ticketType)
+                    .ifPresent(type -> body.append(" (").append(type.getLabel()).append(")"));
+            body.append(": ").append(ticket.getCode().value()).append("\n");
+        }
+        return body.toString();
+    }
+}

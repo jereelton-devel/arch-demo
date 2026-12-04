@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.mailer</groupId>
+	<groupId>com.huntercodexs.cinegate.mailer</groupId>
 	<artifactId>SERVICE-MAILER</artifactId>
 	<name>SERVICE-MAILER</name>
 	<description>Envio de mensagens por e-mail para usuarios cadastrados</description>

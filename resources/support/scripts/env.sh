@@ -1,5 +1,5 @@
 #!/bin/bash
-# Configuracao compartilhada pelos scripts de execucao local do ARCH DEMO.
+# Configuracao compartilhada pelos scripts de execucao local do CineGate.
 # Uso: source "$(dirname "$0")/env.sh" (os scripts fazem isso sozinhos). Todas as variaveis aceitam override.
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,7 +17,7 @@ MVN="${MVN:-${ROOT_DIR}/mvnw}"
 JAVA_OPTS="${JAVA_OPTS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}"
 
 # Eureka (mesmos defaults de demonstracao dos application.properties)
-EUREKA_USERNAME="${EUREKA_USERNAME:-arch-demo}"
+EUREKA_USERNAME="${EUREKA_USERNAME:-cinegate}"
 EUREKA_PASSWORD="${EUREKA_PASSWORD:-1234567890-1111-2222-3411111-000001}"
 EUREKA_URL="${EUREKA_URL:-http://localhost:33000}"
 ROUTER_URL="${ROUTER_URL:-http://localhost:33001}"

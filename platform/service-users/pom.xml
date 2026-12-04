@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.users</groupId>
+	<groupId>com.huntercodexs.cinegate.users</groupId>
 	<artifactId>SERVICE-USERS</artifactId>
 	<name>SERVICE-USERS</name>
 	<description>Cadastro de dados pessoais basicos dos usuarios</description>

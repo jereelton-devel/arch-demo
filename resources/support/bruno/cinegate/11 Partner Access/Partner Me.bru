@@ -1,0 +1,32 @@
+meta {
+  name: Partner Me
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("code = 'CINE-DEMO'", function () {
+    expect(res.body.code).to.equal("CINE-DEMO");
+  });
+}
+
+docs {
+  Com o Access-Code do parceiro o ROUTER envia X-Partner-Code: o parceiro e identificado pela credencial, nunca pelo corpo da requisicao.
+}

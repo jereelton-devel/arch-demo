@@ -1,0 +1,32 @@
+meta {
+  name: Cancel Pending PIX Order
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode = 5007", function () {
+    expect(res.body.errorCode).to.equal(5007);
+  });
+}
+
+docs {
+  Um PIX pendente nao pode ser cancelado pelo cliente: termina pela liquidacao ou pelo vencimento.
+}

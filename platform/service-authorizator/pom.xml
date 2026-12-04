@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.authorizator</groupId>
+	<groupId>com.huntercodexs.cinegate.authorizator</groupId>
 	<artifactId>SERVICE-AUTHORIZATOR</artifactId>
 	<name>SERVICE-AUTHORIZATOR</name>
 	<description>SERVICE-AUTHORIZATOR</description>

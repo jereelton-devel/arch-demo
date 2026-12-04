@@ -1,0 +1,42 @@
+meta {
+  name: Pay Order (credit card)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("ticketsSent = true", function () {
+    expect(res.body.ticketsSent).to.equal(true);
+  });
+}
+
+docs {
+  Paga o pedido: SERVICE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o SERVICE-INVOICE emite a nota e o SERVICE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Partner Route Forbidden
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/users
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("code = 50009", function () {
+    expect(res.body.code).to.equal(50009);
+  });
+}
+
+docs {
+  O Access-Code do parceiro so alcanca /service-partner-integration/: o ROUTER responde 403 (code 50009).
+}

@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.partnersimulator</groupId>
+	<groupId>com.huntercodexs.cinegate.partnersimulator</groupId>
 	<artifactId>SERVICE-PARTNER-SIMULATOR</artifactId>
 	<name>SERVICE-PARTNER-SIMULATOR</name>
 	<description>Simulador do sistema de um parceiro (cinema): sessoes, assentos e reservas</description>

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Gera a collection Postman a partir da collection Bruno (fonte da verdade).
 
-Origem : resources/support/bruno/arch-demo  (pastas NN Nome/, folder.bru, *.bru, environments/local.bru)
-Destino: resources/support/postman/arch-demo.postman_collection.json
+Origem : resources/support/bruno/cinegate  (pastas NN Nome/, folder.bru, *.bru, environments/local.bru)
+Destino: resources/support/postman/cinegate.postman_collection.json
 
 Fluxo: edite/crie os .bru (no Bruno ou no editor) e rode
     python3 resources/support/scripts/generate-collections.py
@@ -16,8 +16,8 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-BRUNO_DIR = os.path.join(ROOT, "resources", "support", "bruno", "arch-demo")
-POSTMAN_FILE = os.path.join(ROOT, "resources", "support", "postman", "arch-demo.postman_collection.json")
+BRUNO_DIR = os.path.join(ROOT, "resources", "support", "bruno", "cinegate")
+POSTMAN_FILE = os.path.join(ROOT, "resources", "support", "postman", "cinegate.postman_collection.json")
 
 DESCRIPTION = (
     "Gerada por resources/support/scripts/generate-collections.py a partir da collection Bruno. "
@@ -222,7 +222,7 @@ def main():
     collection = {
         "info": {
             "_postman_id": POSTMAN_ID,
-            "name": "ARCH DEMO",
+            "name": "CineGate",
             "description": DESCRIPTION,
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },

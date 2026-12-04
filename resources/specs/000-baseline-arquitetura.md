@@ -35,18 +35,18 @@ Components/Design foram movidas para `old/`; o Platform-Architecture passou a mo
 | Serviço | Namespace | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|---|
 | SERVICE-DISCOVERY | infra | 33000 | — | Eureka Server (basic auth) |
-| SERVICE-ROUTER | infra | 33001 | `arch_demo_router` | Zuul + `AccessControlRouterFilter` |
-| SERVICE-AUTHORIZATOR | core | aleatória | `arch_demo_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
-| SERVICE-RULES | core | aleatória | `arch_demo_rules` | Regras de uso (`POST /check-rules`) |
-| SERVICE-POSTAL-CODE | core | aleatória | `arch_demo_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
-| SERVICE-USERS | users | aleatória | `arch_demo_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
-| SERVICE-USER-ADDRESSES | users | aleatória | `arch_demo_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
-| SERVICE-MAILER | users | aleatória | `arch_demo_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
-| SERVICE-PARTNER-INTEGRATION | integration | aleatória | `arch_demo_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
-| SERVICE-ORDER | sales | aleatória | `arch_demo_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
-| SERVICE-PAYMENT | sales | aleatória | `arch_demo_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| SERVICE-INVOICE | sales | aleatória | `arch_demo_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
-| SERVICE-PARTNER-SIMULATOR | externo | 33010 | `arch_demo_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
+| SERVICE-ROUTER | infra | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` |
+| SERVICE-AUTHORIZATOR | core | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
+| SERVICE-RULES | core | aleatória | `cinegate_rules` | Regras de uso (`POST /check-rules`) |
+| SERVICE-POSTAL-CODE | core | aleatória | `cinegate_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
+| SERVICE-USERS | users | aleatória | `cinegate_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
+| SERVICE-USER-ADDRESSES | users | aleatória | `cinegate_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
+| SERVICE-MAILER | users | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
+| SERVICE-PARTNER-INTEGRATION | integration | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
+| SERVICE-ORDER | sales | aleatória | `cinegate_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
+| SERVICE-PAYMENT | sales | aleatória | `cinegate_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| SERVICE-INVOICE | sales | aleatória | `cinegate_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| SERVICE-PARTNER-SIMULATOR | externo | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
 
 Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025).
 
@@ -55,12 +55,12 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
 - Cliente → `SERVICE-ROUTER :33001` → serviço (rotas Zuul por service-id → Eureka/Ribbon).
 - Chamadas **entre serviços** também passam pelo ROUTER, repassando `Authorization: Bearer` e `Access-Code`
   (`RouterClient` nos serviços novos; `rules/RulesService` no POSTAL-CODE). Sem usuário (callbacks, jobs), a conta de
-  serviço interna (`arch_demo_internal` + `SYS-INTERNAL`). Não há mensageria: os eventos são callbacks HTTP internos
+  serviço interna (`cinegate_internal` + `SYS-INTERNAL`). Não há mensageria: os eventos são callbacks HTTP internos
   idempotentes, com retentativa e reconciliação.
 - O `AccessControlRouterFilter` executa, nesta ordem:
   1. Path suspeito (`;`, `%2F`, `..`) → 400 (`50008`); `X-Partner-Code` (`50010`) ou `X-Customer-Id` (`50012`)
      enviados pelo cliente → 400.
-  2. Status do serviço: `GET {path}/arch-demo-status` com basic auth = `eureka.security.login`.
+  2. Status do serviço: `GET {path}/cinegate-status` com basic auth = `eureka.security.login`.
   3. Access-Code (tabela `access_control_router`: `basicAuth`, `grantType`, `urlCheckToken`, `allowedRoutes`,
      `partnerCode`, `internalAccess`, `customerAccess`, `anonymousRoutes`). Uma rota `/internal/` com Access-Code não
      interno gera `50011` e uma rota fora das `allowedRoutes` gera `50009` (padrões por segmento; `*` = um segmento,
@@ -69,14 +69,14 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
      cliente só vale em Access-Code de cliente (`50014`). Em Access-Code de cliente, o ROUTER injeta `X-Customer-Id`
      (`user_name = customer:{id}`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`) (spec 015).
 - Access-Codes de demonstração: `XYZ-123`, `XYZ-456` (grant `password`), `PTN-CINE-DEMO` (parceiro CINE-DEMO,
-  `client_credentials`, restrito a `/huntercodexs/arch-demo/service-partner-integration/`; o ROUTER injeta
-  `X-Partner-Code: CINE-DEMO`) e `SYS-INTERNAL` (conta de serviço `arch_demo_internal`, `client_credentials`,
+  `client_credentials`, restrito a `/huntercodexs/cinegate/service-partner-integration/`; o ROUTER injeta
+  `X-Partner-Code: CINE-DEMO`) e `SYS-INTERNAL` (conta de serviço `cinegate_internal`, `client_credentials`,
   `internalAccess=1`: único aceito em rotas `/internal/`; spec 003) e `APP-WEB` (app do cliente final,
-  `arch_demo_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015).
+  `cinegate_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015).
 
 ## Conta do cliente final (spec 015)
 
-1. Sem login, o app usa token `client_credentials` do `arch_demo_customer_app` com `APP-WEB`: termo
+1. Sem login, o app usa token `client_credentials` do `cinegate_customer_app` com `APP-WEB`: termo
    (`GET /accounts/terms`), cadastro, validação e catálogo.
 2. `POST /accounts/sign-up` (USERS, saga com compensação, conta de serviço interna): usuário `PENDING_VERIFICATION`
    (CPF único, termo vigente) → endereço (USER-ADDRESSES + CEP) → credencial (AUTHORIZATOR,
@@ -116,8 +116,8 @@ CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
 
 ## Convenções
 
-- Pacote `com.huntercodexs.archdemo.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/arch-demo/<service-name>/api`.
-- Status check obrigatório: `@GetMapping("/**/arch-demo-status")`; ids nos paths restritos a dígitos (`{id:[0-9]+}`).
+- Pacote `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/cinegate/<service-name>/api`.
+- Status check obrigatório: `@GetMapping("/**/cinegate-status")`; ids nos paths restritos a dígitos (`{id:[0-9]+}`).
 - Serviços novos seguem `service-users`: `config/error` (`ApiError` com faixa própria, `ApiException`,
   `ApiExceptionHandler`), erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper estático, timestamps UTC
   truncados em segundos.
@@ -130,7 +130,7 @@ CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
 - Provedores externos atrás de interface no serviço dono; a implementação simulada é um `@Component` trocável.
 - SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
 - Um banco por serviço, sem FK entre serviços; DDL em `src/main/resources/database.sql`; criação em
-  `resources/support/docker/mysql/init/00-arch-demo.sh`.
+  `resources/support/docker/mysql/init/00-cinegate.sh`.
 - Configuração sensível por variável de ambiente com default de demonstração (`${DB_PASSWORD:root123}`).
 - Actuator: apenas `health,info,metrics,prometheus`.
 

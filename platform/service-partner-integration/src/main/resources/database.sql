@@ -1,4 +1,4 @@
--- SERVICE-PARTNER-INTEGRATION (banco arch_demo_partner_integration)
+-- SERVICE-PARTNER-INTEGRATION (banco cinegate_partner_integration)
 -- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas.
 -- O parceiro de demonstracao (CINE-DEMO -> SERVICE-PARTNER-SIMULATOR) e cadastrado na subida do servico
 -- (DemoPartnerLoader), com a URL de partner.demo.base-url. A API key nao fica no banco (partner.api-keys[CODIGO]).

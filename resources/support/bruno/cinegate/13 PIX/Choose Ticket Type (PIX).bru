@@ -1,0 +1,41 @@
+meta {
+  name: Choose Ticket Type (PIX)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [
+      {
+        "seat": "{{pixSeat}}",
+        "ticketType": "MEIA_ESTUDANTE"
+      }
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Um assento, MEIA_ESTUDANTE.
+}

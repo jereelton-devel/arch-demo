@@ -1,4 +1,7 @@
-# ARCH DEMO
+# CineGate
+
+> **CineGate** é o nome da plataforma desde 2026-12-04 (spec 019). O nome anterior era **ARCH DEMO** (`arch-demo`);
+> registros históricos (specs concluídas, checkpoints e a documentação original abaixo) mantêm o nome da época.
 
 Plataforma demonstrativa de **arquitetura de microsserviços** em Java/Spring: uma plataforma de **venda de ingressos
 de cinema como serviço**. Não temos cinema: atendemos **parceiros** (operadores de cinema) que integram o sistema
@@ -67,18 +70,18 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 | Namespace | Serviço | Pasta | Porta | Banco (MySQL :3708) | Função |
 |---|---|---|---|---|---|
 | — | SERVICE-DISCOVERY | `platform` | 33000 | — | Eureka Server (basic auth) |
-| — | SERVICE-ROUTER | `platform` | 33001 | `arch_demo_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
-| core | SERVICE-AUTHORIZATOR | `platform` | aleatória | `arch_demo_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
-| core | SERVICE-RULES | `platform` | aleatória | `arch_demo_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
-| core | SERVICE-POSTAL-CODE | `platform` | aleatória | `arch_demo_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
-| users | SERVICE-USERS | `platform` | aleatória | `arch_demo_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
-| users | SERVICE-USER-ADDRESSES | `platform` | aleatória | `arch_demo_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
-| users | SERVICE-MAILER | `platform` | aleatória | `arch_demo_mailer` | Envio de e-mail aos usuários + histórico |
-| integration | SERVICE-PARTNER-INTEGRATION | `platform` | aleatória | `arch_demo_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
-| sales | SERVICE-ORDER | `platform` | aleatória | `arch_demo_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
-| sales | SERVICE-PAYMENT | `platform` | aleatória | `arch_demo_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
-| sales | SERVICE-INVOICE | `platform` | aleatória | `arch_demo_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
-| externo (simulador) | SERVICE-PARTNER-SIMULATOR | `platform` | 33010 | `arch_demo_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
+| — | SERVICE-ROUTER | `platform` | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
+| core | SERVICE-AUTHORIZATOR | `platform` | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
+| core | SERVICE-RULES | `platform` | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
+| core | SERVICE-POSTAL-CODE | `platform` | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
+| users | SERVICE-USERS | `platform` | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| users | SERVICE-USER-ADDRESSES | `platform` | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
+| users | SERVICE-MAILER | `platform` | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
+| integration | SERVICE-PARTNER-INTEGRATION | `platform` | aleatória | `cinegate_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
+| sales | SERVICE-ORDER | `platform` | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
+| sales | SERVICE-PAYMENT | `platform` | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
+| sales | SERVICE-INVOICE | `platform` | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
+| externo (simulador) | SERVICE-PARTNER-SIMULATOR | `platform` | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
 
@@ -103,7 +106,7 @@ ORDER, a cada 60 s: reservas vencidas → CANCELED (EXPIRED); PIX sem aviso → 
 
 Estados do pedido: `RESERVED → CONFIRMED → PAID | PAYMENT_PENDING → PAID`, `CANCELED` (cliente, recusa, vencimento,
 evento do parceiro ou reserva perdida após o pagamento, com estorno) e `PAID → REFUNDED` (sessão cancelada). Chamadas
-sem usuário (callbacks, jobs) usam a conta de serviço interna (`arch_demo_internal` + `SYS-INTERNAL`), a única aceita
+sem usuário (callbacks, jobs) usam a conta de serviço interna (`cinegate_internal` + `SYS-INTERNAL`), a única aceita
 pelo ROUTER em rotas `/internal/`.
 
 **Acesso do parceiro:** o parceiro usa o próprio client OAuth2 (grant `client_credentials`) e o Access-Code
@@ -111,7 +114,7 @@ pelo ROUTER em rotas `/internal/`.
 envia ao serviço o header `X-Partner-Code`, derivado da credencial e nunca aceito do cliente (400 `50010`). Com ele o
 SERVICE-PARTNER-INTEGRATION só mostra os dados do próprio parceiro, em modo leitura (403 `8008`).
 
-**Conta do cliente final** (spec 015): o app usa o client OAuth2 `arch_demo_customer_app` e o Access-Code `APP-WEB`.
+**Conta do cliente final** (spec 015): o app usa o client OAuth2 `cinegate_customer_app` e o Access-Code `APP-WEB`.
 
 ```
 app sem login: token client_credentials (anônimo) → só termo, cadastro, validação e catálogo (senão 401 50013)
@@ -135,7 +138,7 @@ Zipkin **não** fazem parte do ambiente local.
 # Estrutura do repositório
 
 ```
-arch-demo/
+cinegate/
 ├── platform/                 # um projeto Maven por serviço (independentes)
 │   └── service-*/            #   src/main/resources/database.sql = DDL + dados de exemplo do serviço
 ├── pom.xml, mvnw             # POM agregador (só lista os módulos) + Maven Wrapper
@@ -147,7 +150,7 @@ arch-demo/
 │   └── support/
 │       ├── docker/           # docker-compose: MySQL 8.0 (:3708) + Mailpit (SMTP :1025, UI :8025)
 │       ├── scripts/          # env, build, start, stop, status, gerador da collection Postman
-│       ├── bruno/arch-demo/  # collection Bruno (fonte da verdade)
+│       ├── bruno/cinegate/  # collection Bruno (fonte da verdade)
 │       └── postman/          # collection Postman (v2.1), gerada a partir da Bruno
 ├── .github/workflows/ci.yml  # CI: build + testes
 └── AGENTS.md, CLAUDE.md      # guia para agentes de IA e colaboradores
@@ -186,29 +189,29 @@ resources/support/scripts/status.sh
 resources/support/scripts/stop-all.sh
 ```
 
-- Painel do Eureka: http://localhost:33000 (usuário `arch-demo`, senha em `eureka.security.password`).
+- Painel do Eureka: http://localhost:33000 (usuário `cinegate`, senha em `eureka.security.password`).
 - E-mails enviados: http://localhost:8025 (Mailpit).
 - Logs: `resources/support/.run/logs/<servico>.out` (saída do processo) e `~/logs/SERVICE-*/` (`logging.file`).
 - Reset do banco (recarrega todos os `database.sql`): `docker compose -f resources/support/docker/docker-compose.yml down -v`.
   Necessário também em ambientes criados antes da renomeação SERVICE-DEMO → SERVICE-POSTAL-CODE (banco
-  `arch_demo_postal_code` e regra do RULES vêm dos seeds). Os serviços de vendas/integração criam o próprio banco se ele não
+  `cinegate_postal_code` e regra do RULES vêm dos seeds). Os serviços de vendas/integração criam o próprio banco se ele não
   existir (`createDatabaseIfNotExist`); o parceiro e as sessões de demonstração são criados na subida.
 - Para rodar pela IDE, suba primeiro a infraestrutura (passo 1), depois DISCOVERY → ROUTER → demais serviços.
 - Memória: os scripts sobem 13 JVMs com `JAVA_OPTS=-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC`
   (cerca de 5 GB no total). Sem o limite, cada JVM do Java 8 reserva 1/4 da RAM. Sobrescreva com `JAVA_OPTS`.
 - Bancos do ORDER criados antes da spec 003: o `ddl-auto=update` cria as tabelas e colunas novas, mas não alarga
   `orders.status` nem libera `orders.total`. Rode `ALTER TABLE orders MODIFY status varchar(20) NOT NULL;` e
-  `ALTER TABLE orders MODIFY total decimal(10,2) NULL;` no `arch_demo_order` (ou `down -v`).
-- Bancos criados antes da conta de serviço interna (spec 003, fase 1) não têm o client `arch_demo_internal` nem o
+  `ALTER TABLE orders MODIFY total decimal(10,2) NULL;` no `cinegate_order` (ou `down -v`).
+- Bancos criados antes da conta de serviço interna (spec 003, fase 1) não têm o client `cinegate_internal` nem o
   Access-Code `SYS-INTERNAL`: recrie o volume (`down -v`) ou rode os `INSERT` com `id` 4 dos `database.sql` do
   AUTHORIZATOR e do ROUTER (a coluna `internalAccess` é criada pelo `ddl-auto=update`).
 - Bancos criados antes do acesso de parceiros recebem as tabelas e colunas novas pelo `ddl-auto=update`, mas
-  não os registros novos de seed (client OAuth2 `arch_demo_partner_cine_demo` e Access-Code `PTN-CINE-DEMO`). Recrie
+  não os registros novos de seed (client OAuth2 `cinegate_partner_cine_demo` e Access-Code `PTN-CINE-DEMO`). Recrie
   o volume (`down -v`) ou rode os `INSERT` com `id` 3 dos `database.sql` do AUTHORIZATOR e do ROUTER.
 - Bancos criados antes da conta do cliente final (spec 015): o `ddl-auto=update` cria as tabelas e colunas novas
   (`customer_credentials`, `user_email_verifications`, colunas de conta em `users` com os usuários existentes `ACTIVE`,
   `customerAccess`/`anonymousRoutes` em `access_control_router`), mas não os seeds: recrie o volume (`down -v`) ou rode
-  os `INSERT` com `id` 5 dos `database.sql` do AUTHORIZATOR (client `arch_demo_customer_app`) e do ROUTER (Access-Code
+  os `INSERT` com `id` 5 dos `database.sql` do AUTHORIZATOR (client `cinegate_customer_app`) e do ROUTER (Access-Code
   `APP-WEB`).
 
 ### Variáveis de ambiente (todas opcionais; o padrão é o valor de demonstração)
@@ -216,27 +219,27 @@ resources/support/scripts/stop-all.sh
 | Variável | Padrão | Uso |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | `localhost`, `3708`, `root`, `root123` | MySQL de todos os serviços (conexão e planejamento dos bancos: [`resources/planning/arquitetura-de-dados.md`](resources/planning/arquitetura-de-dados.md)) |
-| `EUREKA_USERNAME`, `EUREKA_PASSWORD` | `arch-demo`, `1234567890-1111-2222-3411111-000001` | Eureka e checagem de status |
+| `EUREKA_USERNAME`, `EUREKA_PASSWORD` | `cinegate`, `1234567890-1111-2222-3411111-000001` | Eureka e checagem de status |
 | `ROUTER_ACCESS_CODE` | `XYZ-123` | Access-Code usado pelos serviços quando a requisição original não traz um |
 | `ROUTER_SELF_URL` | `http://localhost:33001` | URL do próprio ROUTER usada na checagem de status dos serviços (nunca o `Host` da requisição) |
 | `ROUTER_URL` | `http://localhost:33001` | Router usado pelos serviços USERS, USER-ADDRESSES, MAILER e ORDER |
 | `JAVA_OPTS` | `-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC` | Opções da JVM de cada serviço nos scripts |
 | `CEP_RULES_CODE` | `XYZ12345` | rulesCode enviado pelo USER-ADDRESSES ao serviço de CEP |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` (+ `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS`) | `localhost`, `1025`, `no-reply@arch-demo.local` | SMTP do MAILER |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` (+ `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS`) | `localhost`, `1025`, `no-reply@cinegate.local` | SMTP do MAILER |
 | `PARTNER_SIMULATOR_URL` | `http://localhost:33010` | URL do parceiro de demonstração (cadastrada na primeira subida do PARTNER-INTEGRATION) |
 | `PARTNER_CINE_DEMO_API_KEY` / `PARTNER_SIMULATOR_API_KEY` | `cine-demo-api-key-0001` | API key do parceiro `CINE-DEMO`: a enviada pelo PARTNER-INTEGRATION e a esperada pelo simulador (devem ser iguais) |
 | `PARTNER_SIMULATOR_PORT` | `33010` | Porta do simulador do parceiro |
 | `PARTNER_WEBHOOK_SECRET` / `PARTNER_CINE_DEMO_WEBHOOK_SECRET` | `cine-demo-webhook-secret-0001` | Segredo HMAC dos eventos do parceiro: o usado pelo simulador e o esperado pelo PARTNER-INTEGRATION (devem ser iguais) |
-| `PLATFORM_ROUTER_URL`, `PLATFORM_CLIENT_ID`, `PLATFORM_CLIENT_SECRET`, `PLATFORM_ACCESS_CODE` | `http://localhost:33001`, `arch_demo_partner_cine_demo`, `11111111-2222-3333-4444-777777777777`, `PTN-CINE-DEMO` | Credencial com que o simulador envia os eventos à plataforma (via ROUTER) |
+| `PLATFORM_ROUTER_URL`, `PLATFORM_CLIENT_ID`, `PLATFORM_CLIENT_SECRET`, `PLATFORM_ACCESS_CODE` | `http://localhost:33001`, `cinegate_partner_cine_demo`, `11111111-2222-3333-4444-777777777777`, `PTN-CINE-DEMO` | Credencial com que o simulador envia os eventos à plataforma (via ROUTER) |
 | `PARTNER_HOLD_MINUTES`, `PARTNER_EXPIRATION_JOB_ENABLED`, `PARTNER_EXPIRATION_JOB_INTERVAL_MS`, `PARTNER_NOTIFICATIONS_ENABLED` | `10`, `true`, `30000`, `true` | Reserva no simulador: tempo de retenção, job de expiração e envio de eventos |
-| `INTERNAL_CLIENT_ID`, `INTERNAL_CLIENT_SECRET`, `INTERNAL_ACCESS_CODE` | `arch_demo_internal`, `11111111-2222-3333-4444-888888888888`, `SYS-INTERNAL` | Conta de serviço interna (ORDER, PAYMENT, PARTNER-INTEGRATION, USERS) |
+| `INTERNAL_CLIENT_ID`, `INTERNAL_CLIENT_SECRET`, `INTERNAL_ACCESS_CODE` | `cinegate_internal`, `11111111-2222-3333-4444-888888888888`, `SYS-INTERNAL` | Conta de serviço interna (ORDER, PAYMENT, PARTNER-INTEGRATION, USERS) |
 | `USERS_TERMS_VERSION` | `1.0` | Termo de uso vigente (texto em `service-users/src/main/resources/terms/terms-<versao>.md`) |
 | `USERS_VERIFICATION_TTL_HOURS`, `USERS_VERIFICATION_RESEND_INTERVAL_SECONDS`, `USERS_VERIFICATION_LINK` | `24`, `60`, `http://localhost:4200/account/verify?token=` | Token de validação do e-mail: validade, intervalo mínimo do reenvio e link do e-mail |
 | `AUTH_CUSTOMER_MAX_FAILED_ATTEMPTS`, `AUTH_CUSTOMER_LOCK_MINUTES` | `5`, `15` | Bloqueio do login do cliente final por senhas erradas |
 | `PAYMENT_PIX_SETTLE_SECONDS` | `5` | Liquidação automática do PIX na adquirente simulada (`0` desliga; use `simulate-pix`) |
 | `ORDER_RECONCILE_ENABLED`, `ORDER_RECONCILE_INTERVAL_MS`, `ORDER_PIX_GRACE_SECONDS` | `true`, `60000`, `30` | Reconciliação do ORDER e tolerância do PIX após o fim da reserva |
 | `WEBHOOK_BLOCK_PRIVATE_NETWORK` | `false` | `true` bloqueia webhooks para rede privada/loopback no SERVICE-POSTAL-CODE (use `true` fora do ambiente local) |
-| `ARCH_DEMO_LOG_DIR` | `~/logs` | Diretório dos arquivos de log |
+| `CINEGATE_LOG_DIR` | `~/logs` | Diretório dos arquivos de log |
 | `JAVA_HOME`, `MVN` | `~/.jdk/jdk1.8.0_212`, `./mvnw` | Usados pelos scripts de `resources/support/scripts` |
 
 
@@ -247,15 +250,15 @@ Todas as chamadas passam pelo **SERVICE-ROUTER** (`http://localhost:33001`).
 1. **Gerar o token** (basic auth = client OAuth2; corpo = operador):
 
 ```bash
-curl -X POST -u 'arch_demo_client_1:11111111-2222-3333-4444-555555555555' \
-  'http://localhost:33001/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token' \
+curl -X POST -u 'cinegate_client_1:11111111-2222-3333-4444-555555555555' \
+  'http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token' \
   -d 'grant_type=password&username=OAUTH2DEMO_USER&password=1234567890'
 ```
 
 2. **Chamar um serviço** com `Access-Code` e `Authorization: Bearer <access_token>`:
 
 ```bash
-curl -X POST 'http://localhost:33001/huntercodexs/arch-demo/service-users/api/users' \
+curl -X POST 'http://localhost:33001/huntercodexs/cinegate/service-users/api/users' \
   -H 'Access-Code: XYZ-123' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"Maria da Silva","email":"maria@example.com","phone":"12999998888","birthDate":"1990-05-20"}'
 ```
@@ -264,10 +267,10 @@ curl -X POST 'http://localhost:33001/huntercodexs/arch-demo/service-users/api/us
 
 | Tipo | Valor |
 |---|---|
-| Clients OAuth2 | `arch_demo_client_1` / `11111111-2222-3333-4444-555555555555` (read, write) e `arch_demo_client_2` / `11111111-2222-3333-4444-666666666666` (read) |
-| Client OAuth2 do parceiro | `arch_demo_partner_cine_demo` / `11111111-2222-3333-4444-777777777777` (scope `partner`: somente `client_credentials`) |
+| Clients OAuth2 | `cinegate_client_1` / `11111111-2222-3333-4444-555555555555` (read, write) e `cinegate_client_2` / `11111111-2222-3333-4444-666666666666` (read) |
+| Client OAuth2 do parceiro | `cinegate_partner_cine_demo` / `11111111-2222-3333-4444-777777777777` (scope `partner`: somente `client_credentials`) |
 | Operadores | `OAUTH2DEMO_ADMIN`, `OAUTH2DEMO_USER`, `OAUTH2DEMO_CLIENT` — senha `1234567890` (armazenada em BCrypt) |
-| Access-Codes (router) | `XYZ-123` (client 1) e `XYZ-456` (client 2), acesso a todas as rotas; `PTN-CINE-DEMO` (parceiro `CINE-DEMO`), só `/huntercodexs/arch-demo/service-partner-integration/` |
+| Access-Codes (router) | `XYZ-123` (client 1) e `XYZ-456` (client 2), acesso a todas as rotas; `PTN-CINE-DEMO` (parceiro `CINE-DEMO`), só `/huntercodexs/cinegate/service-partner-integration/` |
 | Adquirente simulada (PAYMENT) | `PIX` sempre aprova; `CREDIT_CARD` exige `cardToken`: `tok_declined` e `tok_insufficient_funds` são recusados, qualquer outro token (ex.: `tok_visa`) é aprovado |
 | Regras (rules) | `SERVICE-POSTAL-CODE` + `XYZ12345` |
 | Parceiro (criado na subida) | `1` / `CINE-DEMO` / "Cine Demo" → SERVICE-PARTNER-SIMULATOR |
@@ -275,7 +278,7 @@ curl -X POST 'http://localhost:33001/huntercodexs/arch-demo/service-users/api/us
 
 ### Endpoints
 
-Prefixo de cada serviço: `/huntercodexs/arch-demo/<service-name>/api`.
+Prefixo de cada serviço: `/huntercodexs/cinegate/<service-name>/api`.
 
 | Serviço | Método e path | Descrição |
 |---|---|---|
@@ -334,21 +337,21 @@ Erros:
 
 ### Swagger (via router)
 
-- SERVICE-POSTAL-CODE: http://localhost:33001/huntercodexs/arch-demo/service-postal-code/swagger-ui/index.html
-- SERVICE-USERS: http://localhost:33001/huntercodexs/arch-demo/service-users/swagger-ui/index.html
-- SERVICE-USER-ADDRESSES: http://localhost:33001/huntercodexs/arch-demo/service-user-addresses/swagger-ui/index.html
-- SERVICE-MAILER: http://localhost:33001/huntercodexs/arch-demo/service-mailer/swagger-ui/index.html
-- SERVICE-PARTNER-INTEGRATION: http://localhost:33001/huntercodexs/arch-demo/service-partner-integration/swagger-ui/index.html
-- SERVICE-ORDER: http://localhost:33001/huntercodexs/arch-demo/service-order/swagger-ui/index.html
-- SERVICE-PAYMENT: http://localhost:33001/huntercodexs/arch-demo/service-payment/swagger-ui/index.html
-- SERVICE-INVOICE: http://localhost:33001/huntercodexs/arch-demo/service-invoice/swagger-ui/index.html
+- SERVICE-POSTAL-CODE: http://localhost:33001/huntercodexs/cinegate/service-postal-code/swagger-ui/index.html
+- SERVICE-USERS: http://localhost:33001/huntercodexs/cinegate/service-users/swagger-ui/index.html
+- SERVICE-USER-ADDRESSES: http://localhost:33001/huntercodexs/cinegate/service-user-addresses/swagger-ui/index.html
+- SERVICE-MAILER: http://localhost:33001/huntercodexs/cinegate/service-mailer/swagger-ui/index.html
+- SERVICE-PARTNER-INTEGRATION: http://localhost:33001/huntercodexs/cinegate/service-partner-integration/swagger-ui/index.html
+- SERVICE-ORDER: http://localhost:33001/huntercodexs/cinegate/service-order/swagger-ui/index.html
+- SERVICE-PAYMENT: http://localhost:33001/huntercodexs/cinegate/service-payment/swagger-ui/index.html
+- SERVICE-INVOICE: http://localhost:33001/huntercodexs/cinegate/service-invoice/swagger-ui/index.html
 - SERVICE-PARTNER-SIMULATOR (acesso direto, fora do router): http://localhost:33010/partner-simulator/swagger-ui/index.html
 
 
 # Collections (Bruno e Postman)
 
-- **Bruno**: abra a pasta `resources/support/bruno/arch-demo` no Bruno e selecione o ambiente `local`.
-- **Postman**: importe `resources/support/postman/arch-demo.postman_collection.json` (variáveis ficam na própria collection).
+- **Bruno**: abra a pasta `resources/support/bruno/cinegate` no Bruno e selecione o ambiente `local`.
+- **Postman**: importe `resources/support/postman/cinegate.postman_collection.json` (variáveis ficam na própria collection).
 
 Execute a collection inteira, em ordem (`01 OAuth2` → `16 Customer Account`; no Postman, "Run collection"). O `Get Token`
 salva o `accessToken`, e as requisições de criação e listagem salvam os ids usados pelas próximas. As pastas `13` e
@@ -390,9 +393,9 @@ O CI (`.github/workflows/ci.yml`) roda `./mvnw -B clean package` em todo push na
 # Como adicionar um novo microsserviço
 
 1. Copie a estrutura de `service-users` (padrão mais recente): `pom.xml`, `application.properties`
-   (`server.port=0`, `spring.application.name`, `api.prefix`, banco próprio), `config/archdemo` (status) e
+   (`server.port=0`, `spring.application.name`, `api.prefix`, banco próprio), `config/cinegate` (status) e
    `config/error`.
-2. Crie o banco em `resources/support/docker/mysql/init/00-arch-demo.sh` e o `database.sql` do serviço.
+2. Crie o banco em `resources/support/docker/mysql/init/00-cinegate.sh` e o `database.sql` do serviço.
 3. Registre as rotas no `service-router` (`zuul.routes.<servico>.*` e `<servico>-swagger`).
 4. Adicione o serviço em `pom.xml` (módulos), `resources/support/scripts/env.sh` (`APP_SERVICES`) e na collection Bruno
    (depois regenere a Postman). Escreva testes unitários e de fluxo (MockMvc) no próprio serviço.
@@ -452,7 +455,7 @@ Durante as explicações abaixo serão usadas os seguintes termos:
 > Detalhes
 
 Foram desenvolvidos alguns modelos gráficos, diagramas e fluxogramas, para ilustrar de muitas maneiras como o ambiente 
-arch-demo funciona. O diagrama de sequência é o mais específico para verificar o funcionamento técnico e direto dos 
+cinegate funciona. O diagrama de sequência é o mais específico para verificar o funcionamento técnico e direto dos 
 fluxos presentes nessa arquitetura, um exemplo seria o fluxo get-token para autorização e autenticação.
 
 Os modelos gráficos são os seguintes: 
@@ -508,18 +511,18 @@ uso do CLIENT/MICROSERVICE precisam estar corretos, conforme mostrado na imagem 
 
 ![img.png](resources/midias/Data-Relation.png)
 
-Veja que o REQUESTER (Operator) esta usando os dados para autorização de um CLIENT/MICROSERVICE nomeado arch_demo_client_1 
+Veja que o REQUESTER (Operator) esta usando os dados para autorização de um CLIENT/MICROSERVICE nomeado cinegate_client_1 
 seguido por sua secret-key 11111111-2222-3333-4444-555555555555, os quais formam a STRING final para autorização 
 no SERVICE-AUTHORIZATOR, sendo essa STRING usada como BASIC-AUTH conforme mostrado abaixo:
 
 <pre>
-Data-Client[username]: arch_demo_client_1
+Data-Client[username]: cinegate_client_1
 Data-Client[password]: 11111111-2222-3333-4444-555555555555
-Basic-Auth[base64]: YXJjaF9kZW1vX2NsaWVudF8xOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NQ==
+Basic-Auth[base64]: Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1
 </pre>
 
 <pre>
-Request-Header[Authorization]: Basic YXJjaF9kZW1vX2NsaWVudF8xOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NQ==
+Request-Header[Authorization]: Basic Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1
 Request-Body[grant_type]: password
 Request-Body[username]: OAUTH2DEMO_USER
 Request-Body[password]: 1234567890 
@@ -536,11 +539,11 @@ Access-Code: XYZ-123
 </pre>
 
 <pre>
-Basic-Auth[base64]: YXJjaF9kZW1vX2NsaWVudF8xOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NQ==
+Basic-Auth[base64]: Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1
 </pre>
 
 <pre>
-Request-Header[Authorization]: Basic YXJjaF9kZW1vX2NsaWVudF8xOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NQ==
+Request-Header[Authorization]: Basic Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1
 Request-Body[access-token]: bcb88919-562f-4564-9976-afc8672b613b
 </pre>
 
@@ -600,7 +603,7 @@ autenticação básica "BASIC AUTH".
 
 Para configurar um novo serviço no ambiente siga as instruções abaixo:
 
-- Crie um novo "package", exemplo "archdemo", dentro de um "package" já existente, exemplo "config", conforme ilustrado abaixo:
+- Crie um novo "package", exemplo "cinegate", dentro de um "package" já existente, exemplo "config", conforme ilustrado abaixo:
 
 ![img.png](resources/midias/Service-Status.png)
 
@@ -611,7 +614,7 @@ abaixo para criar esses arquivos:
 
 AliveController.java
 <pre>
- 1 package com.huntercodexs.archdemo.postalcode.config.archdemo;
+ 1 package com.huntercodexs.cinegate.postalcode.config.cinegate;
  2 
  3 import lombok.extern.slf4j.Slf4j;
  4 import org.springframework.beans.factory.annotation.Autowired;
@@ -628,7 +631,7 @@ AliveController.java
 15     @Autowired
 16     AliveService aliveService;
 17 
-18     @GetMapping(path = "/address/arch-demo-status")
+18     @GetMapping(path = "/address/cinegate-status")
 19     @ResponseBody
 20     public String alive(HttpServletRequest request) {
 21         return aliveService.alive(request);
@@ -638,22 +641,22 @@ AliveController.java
 </pre>
 
 Na linha 18 do código acima use a seguinte configuração para um correto funcionamento: 
-/${service-endpoint}/arch-demo-status, pois esse endpoint será chamado pelo SERVICE-ROUTER durante uma requisição REST, 
+/${service-endpoint}/cinegate-status, pois esse endpoint será chamado pelo SERVICE-ROUTER durante uma requisição REST, 
 por exemplo, a requisição abaixo
 
 <pre>
-http://localhost:33001/huntercodexs/arch-demo/service-postal-code/api/address
+http://localhost:33001/huntercodexs/cinegate/service-postal-code/api/address
 </pre>
 
-espera que exista um endpoint /address/arch-demo-status no serviço alvo SERVICE-POSTAL-CODE (Address) conforme a seguir
+espera que exista um endpoint /address/cinegate-status no serviço alvo SERVICE-POSTAL-CODE (Address) conforme a seguir
 
 <pre>
-http://localhost:33001/huntercodexs/arch-demo/service-postal-code/api/address/arch-demo-status
+http://localhost:33001/huntercodexs/cinegate/service-postal-code/api/address/cinegate-status
 </pre>
 
 AliveService.java
 <pre>
- 1 package com.huntercodexs.archdemo.postalcode.config.archdemo;
+ 1 package com.huntercodexs.cinegate.postalcode.config.cinegate;
  2 
  3 import lombok.extern.slf4j.Slf4j;
  4 import org.springframework.beans.factory.annotation.Value;
@@ -692,14 +695,14 @@ AliveService.java
 </pre>
 
 > NOTA: os serviços da plataforma de usuários (USERS, USER-ADDRESSES, MAILER) usam um único mapeamento genérico
-> `@GetMapping(path = "/**/arch-demo-status")`, que atende todos os endpoints do serviço (inclusive paths com id,
+> `@GetMapping(path = "/**/cinegate-status")`, que atende todos os endpoints do serviço (inclusive paths com id,
 > como `/users/{id}`); por isso os ids nos controllers são restritos a dígitos (`{id:[0-9]+}`).
 
 No código acima é preciso ficar atento apenas na linha 15, onde é configurado o valor para realizar autenticação do tipo 
 "BASIC AUTH", por exemplo:
 
 <pre>
-eureka.security.login=arch-demo:1234567890-1111-2222-3411111-000001
+eureka.security.login=cinegate:1234567890-1111-2222-3411111-000001
 </pre>
 
 > NOTA: Esse valor é o mesmo utilizado para registrar a aplicação ou micro serviço no SERVICE-DISCOVERY (Eureka), por 
@@ -772,7 +775,7 @@ entretanto na imagem abaixo podemos notar uma novidade no bloco do serviço AUTH
 o token gerado nas etapas anteriores está sendo mantido em memória na máquina que esta executando o SERVICE-AUTHORIZATOR, 
 e é assim que o OAuth2 faz a verificação do token enviado na requisição check-token.
 
-> ATUALIZAÇÃO: os tokens agora são persistidos no banco `arch_demo_authorizator` (JdbcTokenStore, tabelas 
+> ATUALIZAÇÃO: os tokens agora são persistidos no banco `cinegate_authorizator` (JdbcTokenStore, tabelas 
 > `oauth_access_token` e `oauth_refresh_token`). Eles sobrevivem a reinícios e são válidos em qualquer instância do 
 > SERVICE-AUTHORIZATOR registrada no Eureka. O diagrama abaixo mostra a versão original (em memória). É claro, esse é um procedimento 
 interno ao OAuth2 e não cabe aqui explanar sobre as operações feitas nesse escopo do processo.
@@ -803,19 +806,19 @@ no NGINX para com o ROUTER (SERVICE-ROUTER), por exemplo:
 - NGINX
 <pre>
 Request Token
-http://localhost:33001/nginx/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token
+http://localhost:33001/nginx/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token
 </pre>
 
 - ROUTER
 <pre>
 Reverse Proxy
-http://10.0.0.2:33400/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token
+http://10.0.0.2:33400/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token
 </pre>
 
 Isso permite ocultar tanto o endpoint real dos micro serviços como também a porta onde ele esta sendo executando.
 
 > NOTA: Para oferecer ainda mais segurança, pode-se utilizar um domínio próprio com um protocolo seguro de comunicação, 
-> por exemplo: http://api.domain.com/nginx/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token
+> por exemplo: http://api.domain.com/nginx/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token
 
 > Using Nginx Webserver
 
@@ -828,7 +831,7 @@ Para clonar, rodar e testar a plataforma, veja as seções **Requisitos**, **Com
 as APIs** no início deste documento.
 
 <pre>
-git clone https://github.com/jereelton-devel/arch-demo.git
+git clone https://github.com/jereelton-devel/cinegate.git
 </pre>
 
 ***Ainda será necessário configurar o projeto para rodar no ambiente seguro com o uso de containers docker***
@@ -843,7 +846,7 @@ causar confusão ja que estamos falando de micro serviços.
 
 Na figura abaixo temos uma imagem desse cenário:
 
-![img.png](resources/midias/arch-demo-databases.png)
+![img.png](resources/midias/cinegate-databases.png)
 
 > SERVICE-DISCOVERY 
 
@@ -898,12 +901,12 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 > Controller ou RestController
 
 <pre>
- 1	package com.huntercodexs.archdemo.postalcode.controller;
+ 1	package com.huntercodexs.cinegate.postalcode.controller;
  2	
- 3	import com.huntercodexs.archdemo.postalcode.config.codexsresponser.dto.CodexsResponserDto;
- 4	import com.huntercodexs.archdemo.postalcode.dto.AddressRequestDto;
- 5	import com.huntercodexs.archdemo.postalcode.dto.AddressResponseDto;
- 6	import com.huntercodexs.archdemo.postalcode.service.AddressService;
+ 3	import com.huntercodexs.cinegate.postalcode.config.codexsresponser.dto.CodexsResponserDto;
+ 4	import com.huntercodexs.cinegate.postalcode.dto.AddressRequestDto;
+ 5	import com.huntercodexs.cinegate.postalcode.dto.AddressResponseDto;
+ 6	import com.huntercodexs.cinegate.postalcode.service.AddressService;
  7	import io.swagger.v3.oas.annotations.Operation;
  8	import io.swagger.v3.oas.annotations.media.Content;
  9	import io.swagger.v3.oas.annotations.media.Schema;
@@ -966,7 +969,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 > Error Response DTO
 
 <pre>
- 1	package com.huntercodexs.archdemo.postalcode.config.codexsresponser.dto;
+ 1	package com.huntercodexs.cinegate.postalcode.config.codexsresponser.dto;
  2	
  3	import io.swagger.v3.oas.annotations.media.Schema;
  4	import lombok.AllArgsConstructor;
@@ -998,7 +1001,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 > Request DTO
 
 <pre>
- 1	package com.huntercodexs.archdemo.postalcode.dto;
+ 1	package com.huntercodexs.cinegate.postalcode.dto;
  2	
  3	import io.swagger.v3.oas.annotations.media.Schema;
  4	import lombok.*;
@@ -1040,7 +1043,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 > Response DTO
 
 <pre>
- 1	package com.huntercodexs.archdemo.postalcode.dto;
+ 1	package com.huntercodexs.cinegate.postalcode.dto;
  2	
  3	import io.swagger.v3.oas.annotations.media.Schema;
  4	import lombok.*;
@@ -1118,7 +1121,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 > NOTA: Caso queira ocultar algum controller na documentação use @Hidden conforme exemplo abaixo:
 
 <pre>
- 1	package com.huntercodexs.archdemo.postalcode.config.archdemo;
+ 1	package com.huntercodexs.cinegate.postalcode.config.cinegate;
  2	
  3	import io.swagger.v3.oas.annotations.Hidden;
  4	import io.swagger.v3.oas.annotations.Operation;
@@ -1139,7 +1142,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 19	    AliveService aliveService;
 20	
 21	    @Operation(hidden = true)
-22	    @GetMapping(path = "/address/arch-demo-status")
+22	    @GetMapping(path = "/address/cinegate-status")
 23	    @ResponseBody
 24	    public String alive(HttpServletRequest request) {
 25	        return aliveService.alive(request);
@@ -1157,7 +1160,7 @@ Para documentar uma API que esta dentro de um micro serviço no ambiente ARCH-DE
 #true, false
 springdoc.swagger-ui.enabled=true
 #Application path
-springdoc.swagger-ui.path=/huntercodexs/arch-demo/service-postal-code/swagger-ui
+springdoc.swagger-ui.path=/huntercodexs/cinegate/service-postal-code/swagger-ui
 #Ordered
 springdoc.swagger-ui.operationsSorter=method
 #StandaloneLayout, BaseLayout
@@ -1175,7 +1178,7 @@ Após realizar todos os ajustes mencionados acima, e também a documentação da
 swagger pela uri definida em springdoc.swagger-ui.path, conforme exemplo abaixo:
 
 <pre>
-http://localhost:41233/huntercodexs/arch-demo/service-postal-code/swagger-ui/index.html
+http://localhost:41233/huntercodexs/cinegate/service-postal-code/swagger-ui/index.html
 </pre>
 
 Para isso é preciso informar corretamente qual a porta que o micro serviço está sendo executado, nesse caso 41233. Ao 
@@ -1207,7 +1210,7 @@ serviço SERVICE-POSTAL-CODE mostrado anteriormente***
 Após fazer as alterações no SERVICE-ROUTER, acesse o Swagger do micro serviço SERVICE-POSTAL-CODE pela url 
 
 <pre>
-http://localhost:33001/huntercodexs/arch-demo/service-postal-code/swagger-ui/index.html
+http://localhost:33001/huntercodexs/cinegate/service-postal-code/swagger-ui/index.html
 </pre>
 
 > NOTA. No ambiente seguro as rotas internas não ficam disponíveis ao público, assim como as portas onde os micro 

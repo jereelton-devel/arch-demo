@@ -1,4 +1,4 @@
-# Requisitos de hardware — ARCH DEMO
+# Requisitos de hardware — CineGate
 
 Documento vivo. Diz quanto de máquina a plataforma precisa para rodar sem problemas de heap, de memória ou de CPU:
 **hoje** em ambiente local de máquina única (medido) e, **no futuro**, em ambientes distribuídos e Kubernetes
@@ -28,7 +28,7 @@ R=resources/support/.run; PIDS=$(cat $R/*.pid | paste -sd,)
 ps -o rss=,nlwp=,args= -p $PIDS | awk '{printf "%5d MB %3s threads %s\n",$1/1024,$2,$NF}'   # memória real por JVM
 ps -o rss= -p $PIDS | awk '{s+=$1} END{print s/1024, "MB no total"}'
 for p in $(cat $R/*.pid); do ~/.jdk/jdk1.8.0_212/bin/jstat -gc $p | tail -1; done              # heap/metaspace usados
-docker stats --no-stream arch-demo-mysql arch-demo-mailpit
+docker stats --no-stream cinegate-mysql cinegate-mailpit
 top -bn2 -d3 -p $PIDS                                                                           # CPU
 ```
 

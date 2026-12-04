@@ -1,4 +1,4 @@
--- SERVICE-MAILER (banco arch_demo_mailer)
+-- SERVICE-MAILER (banco cinegate_mailer)
 -- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
 -- userId referencia SERVICE-USERS sem chave estrangeira (cada servico tem seu proprio banco).
 

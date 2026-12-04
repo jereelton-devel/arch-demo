@@ -357,6 +357,20 @@ Depois:
   usuário `root`, pool 3, 5 jobs sem bloqueio entre réplicas; conexão local; opções; recomendação para cluster: 4
   grupos de instâncias gerenciadas com réplica). Ligado no ROADMAP (012, 013, 018), na 016 (D4: usuário por serviço),
   no documento de hardware, no README e no AGENTS.md.
+- **Nome novo (decisão 2026-12-04): CineGate.** Spec **019** (renomeação completa) em rascunho, primeira da fila
+  (antes da 016). Pendentes: D1 (pasta/repositório GitHub, ação do usuário; copiar a memória do Claude Code antes) e
+  D2 (manter registros históricos com "ARCH DEMO" + nota). A execução exige `down -v` com autorização.
 - **Próximo passo (substitui o anterior):** o usuário decide D1–D4 e aprova a 016. A 004 (caminho A) só depois do
   bloco de negócio. Anotação antiga, mantida como histórico: commit e escrever a spec 004 (skill `spec`) para aprovação. A 004 muda
   o perfil de memória (Java 11): remedir e atualizar o documento de hardware.
+
+## Atualização 2026-12-04 (tarde) — plataforma renomeada para CineGate (spec 019 concluída)
+
+- Nome **CineGate** (identificador `cinegate`) em pacotes, prefixos `/huntercodexs/cinegate/...`, status
+  `cinegate-status`, bancos e clients `cinegate_*`, Eureka `cinegate`, `CINEGATE_LOG_DIR`, docker `cinegate-mysql`/
+  `cinegate-mailpit`, collection `bruno/cinegate` e Postman `cinegate.postman_collection.json`.
+- Verificado: 577 testes; Bruno completa 108/189/0 com bancos novos (igual à linha de base). Volume antigo removido.
+- Histórico acima deste ponto mantém "ARCH DEMO" (decisão D2). A pasta local e o repositório GitHub continuam
+  `arch-demo` (D1, ação do usuário: copiar `~/.claude/projects/<caminho>/memory` antes de renomear a pasta).
+- Renomeações de pasta estão *staged* (`git mv`); nada commitado.
+- **Próximo passo:** decisões D1–D4 da spec 016 e aprovação dela (primeira do bloco de negócio).

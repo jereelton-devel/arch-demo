@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>com.huntercodexs.archdemo.order</groupId>
+	<groupId>com.huntercodexs.cinegate.order</groupId>
 	<artifactId>SERVICE-ORDER</artifactId>
 	<name>SERVICE-ORDER</name>
 	<description>Pedidos de ingressos do cliente final (reserva de assentos no parceiro)</description>

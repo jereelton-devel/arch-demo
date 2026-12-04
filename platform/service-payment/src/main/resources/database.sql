@@ -1,4 +1,4 @@
--- SERVICE-PAYMENT (banco arch_demo_payment)
+-- SERVICE-PAYMENT (banco cinegate_payment)
 -- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
 -- orderId (SERVICE-ORDER) e referencia sem chave estrangeira: cada servico tem seu proprio banco.
 -- O token do cartao nunca e gravado. Status: PENDING (PIX), APPROVED, REFUSED, EXPIRED, REFUNDED (spec 003).

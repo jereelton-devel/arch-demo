@@ -1,0 +1,32 @@
+meta {
+  name: Get Payment
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{paymentId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = 'APPROVED'", function () {
+    expect(res.body.status).to.equal("APPROVED");
+  });
+}
+
+docs {
+  Detalhe do pagamento (transactionId da adquirente simulada).
+}

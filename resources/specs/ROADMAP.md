@@ -70,16 +70,19 @@ Concluídas:
 
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
-| 1 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) (**rascunho**) | CPF na nota por escolha do cliente (cifrado em repouso, mascarado nas respostas), notas do parceiro com o comprador, verificação sim/não do titular na entrada, registro de acesso e termo 1.1 | IMPL015/033 | 015, 003 |
-| 2 | 018 | Consistência do pós-venda | Estorno cancela a nota fiscal, a reconciliação reemite a nota de pedido `PAID` sem nota, idempotency key no estorno junto à adquirente, MAILER grava `FAILED` em toda falha de envio; **bloqueio distribuído dos jobs `@Scheduled`** (5 jobs; ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 003 (antes da 016 alterar o INVOICE, ou junto) |
-| 3 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos e notas pelo cliente, exportação e exclusão da conta (art. 18 da LGPD; a nota fica retida pela obrigação fiscal), limpeza de dados órfãos (endereços, verificações) na exclusão | IMPL005/015 | 015, 016 |
-| 4 | 008 | Catálogo de filmes | Novo serviço de catálogo (sinopse, elenco, duração, classificação, acessibilidade); questão aberta: fonte = plataforma ou parceiro | IMPL008/014 | 003 |
-| 5 | 009 | Salas, sessões e disponibilidade | Decidir o dono de salas/sessões (plataforma × parceiro) e expor consulta de horários/disponibilidade | IMPL007 | 003, 008 |
-| 6 | 010 | Promoções e cupons | Cupons/códigos promocionais aplicados no pedido | IMPL012 | 003 (pedido); 008 se houver cupom por filme |
-| 7 | 011 | Relatórios | Vendas, ocupação e desempenho de filmes por parceiro | IMPL010 | 008, 009 |
-| 8 | 014 | Frontend | Aplicação Angular ou Flutter (cliente final), com temas e acessibilidade, sobre os contratos atuais (OAuth2 `password` do app); a troca para JWT (006) é transparente para o app | IMPL006/011 | 008, 009 (016/017 para as telas de conta) |
+| 1 | 019 | [Renomeação da plataforma para CineGate](019-renomeacao-para-cinegate.md) (**concluída**) | Trocar ARCH DEMO (nome anterior) por CineGate em marca e identificadores (pacotes, prefixos das APIs, status check, bancos, clients OAuth2, compose, collections, docs), sem mudar comportamento; aceite = mesmos testes e mesma Bruno completa | — (melhoria técnica / marca) | — |
+| 2 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) (**rascunho**) | CPF na nota por escolha do cliente (cifrado em repouso, mascarado nas respostas), notas do parceiro com o comprador, verificação sim/não do titular na entrada, registro de acesso e termo 1.1 | IMPL015/033 | 015, 003 |
+| 3 | 018 | Consistência do pós-venda | Estorno cancela a nota fiscal, a reconciliação reemite a nota de pedido `PAID` sem nota, idempotency key no estorno junto à adquirente, MAILER grava `FAILED` em toda falha de envio; **bloqueio distribuído dos jobs `@Scheduled`** (5 jobs; ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 003 (antes da 016 alterar o INVOICE, ou junto) |
+| 4 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos e notas pelo cliente, exportação e exclusão da conta (art. 18 da LGPD; a nota fica retida pela obrigação fiscal), limpeza de dados órfãos (endereços, verificações) na exclusão | IMPL005/015 | 015, 016 |
+| 5 | 008 | Catálogo de filmes | Novo serviço de catálogo (sinopse, elenco, duração, classificação, acessibilidade); questão aberta: fonte = plataforma ou parceiro | IMPL008/014 | 003 |
+| 6 | 009 | Salas, sessões e disponibilidade | Decidir o dono de salas/sessões (plataforma × parceiro) e expor consulta de horários/disponibilidade | IMPL007 | 003, 008 |
+| 7 | 010 | Promoções e cupons | Cupons/códigos promocionais aplicados no pedido | IMPL012 | 003 (pedido); 008 se houver cupom por filme |
+| 8 | 011 | Relatórios | Vendas, ocupação e desempenho de filmes por parceiro | IMPL010 | 008, 009 |
+| 9 | 014 | Frontend | Aplicação Angular ou Flutter (cliente final), com temas e acessibilidade, sobre os contratos atuais (OAuth2 `password` do app); a troca para JWT (006) é transparente para o app | IMPL006/011 | 008, 009 (016/017 para as telas de conta) |
 
 Por que esta ordem:
+0. **019** (renomeação) vem antes de tudo: cada spec nova acrescenta código com o nome antigo. Não é upgrade nem
+   ferramenta, então não fere o portão.
 1. **016** já está escrita e trata obrigação legal (LGPD) e a nota fiscal da compra que já existe.
 2. **018** corrige lacunas do fluxo de venda atual (nota que fica válida após o estorno, pedido pago sem nota); é
    pequena e mexe no INVOICE, então convém fazer junto ou logo depois da 016.
@@ -94,12 +97,12 @@ Por que esta ordem:
 
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
-| 9 | 004 | Upgrade de stack (**caminho A**, decidido em 2026-12-04) | Upgrade conservador: Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, **mantendo Eureka, Zuul (com o `AccessControlRouterFilter`), Ribbon/Hystrix e o Spring Security OAuth2 legado**. Sem mudança de contrato HTTP nem de código de erro; aceite = os 577 testes e a collection Bruno completa (108/108) iguais antes e depois, um serviço por vez, em branch própria. Troca do Zuul/OAuth2 fora desta spec (BACKLOG; OAuth2 → 006) | IMPL002/003 | 002 |
-| 10 | 006 | Autenticação JWT | Tokens JWT assinados (com rotação de chave) e validação local no ROUTER, mantendo Access-Code | IMPL005/015 | 004 |
-| 11 | 013 | Segurança | HTTPS, OWASP (XSS/CSRF/SQLi), cookies seguros, rotação de segredos, backup/restore, monitoramento de segurança; usuário MySQL por serviço, se não entrar na 016 (D4) | IMPL015/033 | 006; recebe da 016 a cifra do CPF no USERS e a rotação de chaves |
-| 12 | 005 | API-first | Contratos OpenAPI YAML por serviço + openapi-generator (interfaces/DTOs); substituir springdoc gerado | IMPL026 | 004 |
-| 13 | 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs; atualizar a previsão de hardware (`resources/planning/requisitos-de-hardware.md`, +1–2 GB de observabilidade) | IMPL017/031/032/035 | 004 |
-| 14 | 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s; transformar a previsão de Kubernetes de `resources/planning/requisitos-de-hardware.md` em requests/limits medidos; bancos conforme `resources/planning/arquitetura-de-dados.md`: 4 grupos de instâncias gerenciadas (Acesso, Clientes, Vendas, Apoio) com primário + réplica e failover, fora do cluster; usuário por serviço; pools dimensionados por réplicas | IMPL016/027–030/036 | 004, 007 (recomendado), 013 (HTTPS) |
+| 10 | 004 | Upgrade de stack (**caminho A**, decidido em 2026-12-04) | Upgrade conservador: Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, **mantendo Eureka, Zuul (com o `AccessControlRouterFilter`), Ribbon/Hystrix e o Spring Security OAuth2 legado**. Sem mudança de contrato HTTP nem de código de erro; aceite = os 577 testes e a collection Bruno completa (108/108) iguais antes e depois, um serviço por vez, em branch própria. Troca do Zuul/OAuth2 fora desta spec (BACKLOG; OAuth2 → 006) | IMPL002/003 | 002 |
+| 11 | 006 | Autenticação JWT | Tokens JWT assinados (com rotação de chave) e validação local no ROUTER, mantendo Access-Code | IMPL005/015 | 004 |
+| 12 | 013 | Segurança | HTTPS, OWASP (XSS/CSRF/SQLi), cookies seguros, rotação de segredos, backup/restore, monitoramento de segurança; usuário MySQL por serviço, se não entrar na 016 (D4) | IMPL015/033 | 006; recebe da 016 a cifra do CPF no USERS e a rotação de chaves |
+| 13 | 005 | API-first | Contratos OpenAPI YAML por serviço + openapi-generator (interfaces/DTOs); substituir springdoc gerado | IMPL026 | 004 |
+| 14 | 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs; atualizar a previsão de hardware (`resources/planning/requisitos-de-hardware.md`, +1–2 GB de observabilidade) | IMPL017/031/032/035 | 004 |
+| 15 | 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s; transformar a previsão de Kubernetes de `resources/planning/requisitos-de-hardware.md` em requests/limits medidos; bancos conforme `resources/planning/arquitetura-de-dados.md`: 4 grupos de instâncias gerenciadas (Acesso, Clientes, Vendas, Apoio) com primário + réplica e failover, fora do cluster; usuário por serviço; pools dimensionados por réplicas | IMPL016/027–030/036 | 004, 007 (recomendado), 013 (HTTPS) |
 
 Por que esta ordem: **004** é a base das demais (Java 11). **006 → 013** fecham segurança (JWT, HTTPS, OWASP,
 segredos), que é a parte técnica com mais impacto para o negócio. **005** (API-first) reescreve contratos já

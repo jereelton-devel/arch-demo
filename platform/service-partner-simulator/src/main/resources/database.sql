@@ -1,4 +1,4 @@
--- SERVICE-PARTNER-SIMULATOR (banco arch_demo_partner_simulator) - sistema SIMULADO de um parceiro (cinema)
+-- SERVICE-PARTNER-SIMULATOR (banco cinegate_partner_simulator) - sistema SIMULADO de um parceiro (cinema)
 -- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas.
 -- As sessoes de demonstracao (e seus assentos) sao criadas na subida do servico (DemoDataLoader) quando nao ha sessoes.
 

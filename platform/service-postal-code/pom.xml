@@ -8,7 +8,7 @@
 		<version>2.0.1.RELEASE</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.huntercodexs.archdemo.postalcode</groupId>
+	<groupId>com.huntercodexs.cinegate.postalcode</groupId>
 	<artifactId>SERVICE-POSTAL-CODE</artifactId>
 	<name>SERVICE-POSTAL-CODE</name>
 	<description>SERVICE-POSTAL-CODE</description>
