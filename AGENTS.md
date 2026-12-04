@@ -12,6 +12,7 @@ usuários (dados pessoais, endereços com CEP, e-mail).
 - Produto e requisitos (RF001–RF020, IMPL001–IMPL043): `resources/planning/planning-0001.md`.
 - Requisitos de hardware (medição local + previsão distribuída/Kubernetes, documento vivo):
   `resources/planning/requisitos-de-hardware.md`.
+- Arquitetura de dados (bancos hoje, conexão local, recomendação para cluster): `resources/planning/arquitetura-de-dados.md`.
 - Diagramas: `resources/diagrams/` (`Platform-Architecture.png` = diagrama oficial, editável em
   `Platform-Architecture.drawio.png`; `old/` = histórico, não usar). Os diagramas são editados pelo usuário: mudanças
   de arquitetura ainda não desenhadas ficam anotadas em `resources/diagrams/ATUALIZACOES-PENDENTES.md`.
@@ -57,6 +58,13 @@ token anônimo; `password` + `refresh_token` = cliente logado, `user_name = cust
 (rejeita o header vindo do cliente, `50012`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`). O USERS é
 dono da conta; o AUTHORIZATOR, da credencial (rotas `/internal/customers`). Os serviços que recebem `X-Customer-Id`
 amarram os dados ao cliente (pedido alheio → 404) e chamam os demais com a conta interna (`RouterClient`).
+
+**Dados do cliente e LGPD (decisão do usuário, 2026-12-04):** o cliente final é **da plataforma**, não do cinema
+parceiro (conta sem `partnerId`; uma conta compra em qualquer parceiro). O parceiro recebe só sessão, assentos,
+códigos de reserva/ingresso e valores: **nenhum dado pessoal** (nome, e-mail, CPF, telefone, endereço) sai da
+plataforma, salvo nos casos da spec 016 (comprador na nota que o parceiro emite, por escolha do cliente; verificação
+sim/não do titular). Não crie endpoint, evento ou payload que leve dado pessoal ao parceiro fora disso. Não registre
+CPF completo em log; nas respostas, CPF mascarado (`***.982.247-**`).
 
 ## Stack (não atualizar sem spec aprovada)
 
@@ -160,7 +168,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   deduplicados por `partnerId`+`eventId`) e estorno (`refundRequestedAt`/`refundedAt`, reenviado pela reconciliação).
   Entidades alteradas por callbacks/jobs usam `@Version` (conflito → 409). Tempo via bean `Clock` (testável).
 - SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
-- Um banco por serviço, sem FK entre serviços. DDL de referência em `src/main/resources/database.sql` e criação do
+- Um banco por serviço, sem FK entre serviços e sem consulta a banco de outro serviço (o código precisa continuar
+  funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Jobs
+  `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
   banco em `resources/support/docker/mysql/init/00-arch-demo.sh`.
 - Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:root123}`.
 - Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
@@ -208,6 +218,11 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
 - Upgrades de Java/Spring Boot/Spring Cloud ou troca do Zuul/OAuth2 só via spec. Spec 004 = **caminho A** (decisão do
   usuário, 2026-12-04): Java 11 + Boot 2.3 + Hoxton, **mantendo Eureka, Zuul e o OAuth2 legado**, sem mudar o
   comportamento da plataforma. Não proponha trocar o Zuul ou o Eureka dentro da 004.
+- **Negócio antes da técnica (decisão do usuário, 2026-12-04):** primeiro as regras de negócio e todo o funcional da
+  plataforma (bloco 1 do ROADMAP). **Nenhuma versão de stack sobe** (nem de biblioteca, salvo correção de segurança
+  bloqueante, com spec) e nenhuma ferramenta nova entra até a plataforma estar 100% funcional: bloco 1 concluído,
+  `./mvnw clean package` verde e a collection Bruno completa sem falhas. Dependências novas de uma spec de negócio
+  usam versões compatíveis com a stack atual (Java 8, Boot 2.0.1).
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:
   `resources/planning/requisitos-de-hardware.md`.

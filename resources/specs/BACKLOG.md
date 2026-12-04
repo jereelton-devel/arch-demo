@@ -24,20 +24,20 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Item | Observação |
 |---|---|
 | Restrição por método HTTP nas rotas do Access-Code (`allowedRoutes`/`anonymousRoutes`) | spec 015 resolveu o caso do app com padrões `*`/`$`; métodos tornariam as regras mais finas (ex.: app só com `GET` no PARTNER-INTEGRATION) |
-| Remover os endereços (USER-ADDRESSES) quando o usuário é removido no USERS | hoje ficam órfãos; achado na spec 015 (o `DELETE /users/{id}` já remove a credencial do cliente) |
+| Remover os endereços (USER-ADDRESSES) quando o usuário é removido no USERS | hoje ficam órfãos; achado na spec 015 (o `DELETE /users/{id}` já remove a credencial do cliente) — **reservado na spec 017** (ROADMAP, 2026-12-04) |
 | Mensageria/eventos entre serviços (ex.: pedido pago → nota/e-mail assíncronos) | hoje é tudo síncrono via ROUTER |
 | Upgrade completo da stack ("caminho B"): Java 17 + Spring Boot 3 + Spring Cloud atual, Zuul → Spring Cloud Gateway (reescrever o `AccessControlRouterFilter`) e servidor de autorização novo | descartado por ora em 2026-12-04 (decisão do usuário pelo caminho A na spec 004: manter Eureka/Zuul/OAuth2); só vira spec se o usuário pedir. Motivo para voltar ao tema: o Spring Cloud Hoxton está fora de suporte |
 | Avaliar migração MySQL → PostgreSQL | o planning permite; só se houver necessidade |
 | Trocar assentos de um pedido em andamento | fora da spec 003 (hoje: cancelar e criar outro pedido) |
-| Cancelar a nota fiscal no estorno | fora da spec 003 |
-| Comprovação de meia-entrada (estudante/idoso/PcD) | fora da spec 003 |
+| Cancelar a nota fiscal no estorno | fora da spec 003 — **reservado na spec 018** (ROADMAP, 2026-12-04) |
+| Comprovação de meia-entrada (estudante/idoso/PcD) | fora da spec 003 — **reservado na spec 016 (D1)** (ROADMAP, 2026-12-04) |
 | Tempo real para o navegador (SSE/WebSocket do mapa de assentos) | depois do frontend (014) |
 | README em inglês | `README-EN.md` foi removido; recriar quando a documentação estabilizar |
-| Idempotency key no estorno junto à adquirente | spec 003, fase 4: com adquirente real, evita estorno duplo se a gravação falhar após o estorno |
-| Reemitir nota de pedidos `PAID` sem nota na reconciliação do ORDER | spec 003, fase 6: hoje depende de um novo aviso do PAYMENT |
+| Idempotency key no estorno junto à adquirente | spec 003, fase 4: com adquirente real, evita estorno duplo se a gravação falhar após o estorno — **reservado na spec 018** (ROADMAP, 2026-12-04) |
+| Reemitir nota de pedidos `PAID` sem nota na reconciliação do ORDER | spec 003, fase 6: hoje depende de um novo aviso do PAYMENT — **reservado na spec 018** (ROADMAP, 2026-12-04) |
 | Endpoint de demonstração no simulador para criar sessões | spec 003, fase 7: a pasta Bruno `14` cancela uma sessão; hoje repetir exige `down -v` |
 | Executor da collection Bruno no CI (bru CLI) | spec 003, fase 7: a verificação ponta a ponta foi manual (plataforma local) |
 | Mensagem única no login do cliente e limite de tentativas por IP | spec 015, fase 1: hoje o `invalid_grant` diz se o e-mail tem conta (necessário para o fluxo "sem conta → criar conta") |
-| Troca do e-mail do cliente final (com nova validação e atualização da credencial no AUTHORIZATOR) | spec 002, B5: hoje o CRUD do operador recusa (`2010`) e o perfil (`/accounts/me`) não altera o e-mail |
-| MAILER: gravar como `FAILED` também falhas que não sejam `MailException` (ex.: endereço inválido) | spec 002, fase 0: hoje respondem `4099` sem histórico |
-| Remover as verificações de e-mail (`user_email_verifications`) ao remover o usuário | spec 002, fase 0: hoje ficam órfãs (o token responde `2005`, sem efeito para o cliente) |
+| Troca do e-mail do cliente final (com nova validação e atualização da credencial no AUTHORIZATOR) | spec 002, B5: hoje o CRUD do operador recusa (`2010`) e o perfil (`/accounts/me`) não altera o e-mail — **reservado na spec 017** (ROADMAP, 2026-12-04) |
+| MAILER: gravar como `FAILED` também falhas que não sejam `MailException` (ex.: endereço inválido) | spec 002, fase 0: hoje respondem `4099` sem histórico — **reservado na spec 018** (ROADMAP, 2026-12-04) |
+| Remover as verificações de e-mail (`user_email_verifications`) ao remover o usuário | spec 002, fase 0: hoje ficam órfãs (o token responde `2005`, sem efeito para o cliente) — **reservado na spec 017** (ROADMAP, 2026-12-04) |

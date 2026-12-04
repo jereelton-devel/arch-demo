@@ -345,5 +345,18 @@ Depois:
   atualização no AGENTS.md (passo 3), na skill `new-service` e nas specs 007/012 do ROADMAP.
 - **Versão dos artefatos (2026-12-04):** `22.01.1-SNAPSHOT` → `1.0.0-SNAPSHOT` no POM da raiz e nos 13 serviços (pedido do
   usuário); `clean package` 577 testes verdes; jars `SERVICE-<NOME>-1.0.0-SNAPSHOT.jar`.
-- **Próximo passo:** commit (quando o usuário pedir) e escrever a spec 004 (skill `spec`) para aprovação. A 004 muda
+- **Cliente é da plataforma (decisão 2026-12-04):** registrado no AGENTS.md ("Dados do cliente e LGPD") e no ROADMAP
+  (questões 4 e 5). Spec **016** (dados do comprador na nota e comprovação com o parceiro, LGPD) em **rascunho**,
+  aguardando aprovação e as decisões D1–D4.
+- **Ordem das specs revista (decisão 2026-12-04):** negócio primeiro, técnica por último. ROADMAP: 016 → 018 (pós-venda,
+  nova) → 017 (autoatendimento da conta e direitos LGPD, nova) → 008 → 009 → 010 → 011 → 014; depois 004 → 006 → 013
+  → 005 → 007 → 012. Itens do BACKLOG movidos para 016/017/018 marcados como reservados.
+- **Portão (decisão 2026-12-04):** nada de upgrade de versão nem ferramenta nova até o bloco 1 (negócio) estar 100%:
+  specs concluídas + build verde + Bruno completa sem falhas. Registrado no ROADMAP e no AGENTS.md (Limites).
+- **Arquitetura de dados (2026-12-04):** `resources/planning/arquitetura-de-dados.md` (12 bancos lógicos em 1 MySQL,
+  usuário `root`, pool 3, 5 jobs sem bloqueio entre réplicas; conexão local; opções; recomendação para cluster: 4
+  grupos de instâncias gerenciadas com réplica). Ligado no ROADMAP (012, 013, 018), na 016 (D4: usuário por serviço),
+  no documento de hardware, no README e no AGENTS.md.
+- **Próximo passo (substitui o anterior):** o usuário decide D1–D4 e aprova a 016. A 004 (caminho A) só depois do
+  bloco de negócio. Anotação antiga, mantida como histórico: commit e escrever a spec 004 (skill `spec`) para aprovação. A 004 muda
   o perfil de memória (Java 11): remedir e atualizar o documento de hardware.

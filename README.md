@@ -215,7 +215,7 @@ resources/support/scripts/stop-all.sh
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | `localhost`, `3708`, `root`, `root123` | MySQL de todos os serviços |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | `localhost`, `3708`, `root`, `root123` | MySQL de todos os serviços (conexão e planejamento dos bancos: [`resources/planning/arquitetura-de-dados.md`](resources/planning/arquitetura-de-dados.md)) |
 | `EUREKA_USERNAME`, `EUREKA_PASSWORD` | `arch-demo`, `1234567890-1111-2222-3411111-000001` | Eureka e checagem de status |
 | `ROUTER_ACCESS_CODE` | `XYZ-123` | Access-Code usado pelos serviços quando a requisição original não traz um |
 | `ROUTER_SELF_URL` | `http://localhost:33001` | URL do próprio ROUTER usada na checagem de status dos serviços (nunca o `Host` da requisição) |

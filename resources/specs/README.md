@@ -24,6 +24,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 002 | [Testes de fluxo nas aplicações](002-testes-de-fluxo-nas-aplicacoes.md) | concluida | IMPL025 |
 | 003 | [Compra em tempo real e integração bidirecional com parceiros](003-compra-em-tempo-real-e-integracao-bidirecional.md) | concluida | RF001/002/005/010, IMPL009/015 |
 | 015 | [Contas do cliente final](015-contas-do-cliente-final.md) | concluida | RF001/RF011, IMPL015 |
+| 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) | rascunho | RF001/RF011, IMPL015/033 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

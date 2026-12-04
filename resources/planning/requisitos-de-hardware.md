@@ -117,12 +117,13 @@ reconhece o limite do container. Revisar estes valores nesse momento.
 |---|---|---|---|---|
 | Kubernetes local (kind/minikube) | 12 serviços × 1 | ~5,5 GB | MySQL ~0,5 GB, Mailpit, overhead do cluster 2–4 GB | máquina de **24–32 GB**, 8 threads |
 | Homologação | 12 serviços × 1 | ~5,5–7,5 GB | MySQL (StatefulSet ou gerenciado) 1 GB; Prometheus/Grafana ~2 GB | **3 nós de 4 vCPU / 8 GB** |
-| Produção (alta disponibilidade) | DISCOVERY × 2 (peers), ROUTER × 3, AUTHORIZATOR × 2, demais 9 × 2 = **25 pods** | ~11–16 GB | MySQL gerenciado (fora do cluster), observabilidade ~3–4 GB, folga para *rolling update* (+1 pod por serviço) | **3–4 nós de 4 vCPU / 16 GB**, em zonas diferentes |
+| Produção (alta disponibilidade) | DISCOVERY × 2 (peers), ROUTER × 3, AUTHORIZATOR × 2, demais 9 × 2 = **25 pods** | ~11–16 GB | MySQL gerenciado (fora do cluster): 4 instâncias com réplica, ver `arquitetura-de-dados.md`, observabilidade ~3–4 GB, folga para *rolling update* (+1 pod por serviço) | **3–4 nós de 4 vCPU / 16 GB**, em zonas diferentes |
 
 Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 - O Eureka continua no cluster (caminho A da spec 004) ou é substituído pelo DNS de serviços do Kubernetes: sem ele,
   menos 2 pods.
-- Banco gerenciado (RDS/Cloud SQL) vs. StatefulSet: um banco por serviço pode virar um servidor com vários schemas.
+- Banco: recomendação registrada em [`arquitetura-de-dados.md`](arquitetura-de-dados.md): 4 grupos de instâncias
+  gerenciadas (Acesso, Clientes, Vendas, Apoio), cada uma com primário + réplica, fora do cluster da aplicação.
 - HPA (autoescala) no ROUTER e nos serviços de vendas, a partir do teste de carga.
 
 ## Histórico
