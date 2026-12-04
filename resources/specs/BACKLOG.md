@@ -26,6 +26,7 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Restrição por método HTTP nas rotas do Access-Code (`allowedRoutes`/`anonymousRoutes`) | spec 015 resolveu o caso do app com padrões `*`/`$`; métodos tornariam as regras mais finas (ex.: app só com `GET` no PARTNER-INTEGRATION) |
 | Remover os endereços (USER-ADDRESSES) quando o usuário é removido no USERS | hoje ficam órfãos; achado na spec 015 (o `DELETE /users/{id}` já remove a credencial do cliente) |
 | Mensageria/eventos entre serviços (ex.: pedido pago → nota/e-mail assíncronos) | hoje é tudo síncrono via ROUTER |
+| Upgrade completo da stack ("caminho B"): Java 17 + Spring Boot 3 + Spring Cloud atual, Zuul → Spring Cloud Gateway (reescrever o `AccessControlRouterFilter`) e servidor de autorização novo | descartado por ora em 2026-12-04 (decisão do usuário pelo caminho A na spec 004: manter Eureka/Zuul/OAuth2); só vira spec se o usuário pedir. Motivo para voltar ao tema: o Spring Cloud Hoxton está fora de suporte |
 | Avaliar migração MySQL → PostgreSQL | o planning permite; só se houver necessidade |
 | Trocar assentos de um pedido em andamento | fora da spec 003 (hoje: cancelar e criar outro pedido) |
 | Cancelar a nota fiscal no estorno | fora da spec 003 |

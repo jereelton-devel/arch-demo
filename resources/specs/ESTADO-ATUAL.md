@@ -41,14 +41,14 @@ Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de flux
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
 todo serviço atrás do ROUTER tem o status check testado, o ROUTER tem o `run()` completo testado e o DISCOVERY tem a
 segurança testada. Única exceção: os endpoints OAuth2 do AUTHORIZATOR (`/oauth/token`, `check_token`), cobertos por
-testes unitários e pela pasta Bruno 01 até a spec 004. Padrão dos testes: AGENTS.md, "Testes (política)".
+testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth2 legado. Padrão dos testes: AGENTS.md, "Testes (política)".
 
 ## Limitações conhecidas
 
 - Sem mensageria: eventos são callbacks HTTP internos via ROUTER, idempotentes, com retentativa e reconciliação.
 - Adquirente (PAYMENT), emissor de nota (INVOICE) e sistema do parceiro (PARTNER-SIMULATOR) são simulados.
-- Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004.
-- Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 004.
+- Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
+- Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
 - Sem frontend do cliente final (o app é simulado pela collection) → spec 014. Login do cliente diferencia "e-mail sem
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,

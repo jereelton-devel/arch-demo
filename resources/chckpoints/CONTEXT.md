@@ -336,5 +336,7 @@ Depois:
 - **Fase 4 concluída e spec 002 fechada:** INVOICE `controller/InvoiceFlowTest` (9); `controller/StatusCheckFlowTest`
   no ORDER, PAYMENT e PARTNER-INTEGRATION; AGENTS.md "Testes (política)", ESTADO-ATUAL, ROADMAP e índice atualizados.
   `./mvnw clean package`: **577 testes**. Nada commitado.
-- **Próximo passo:** commit (quando o usuário pedir) e escolha da próxima spec do ROADMAP (recomendação anterior: 004
-  Upgrade de stack, que agora tem a base de testes que a 002 preparou).
+- **Decisão (2026-12-04): spec 004 = caminho A** — Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, mantendo
+  Eureka, Zuul e o OAuth2 legado, sem mudar o comportamento da plataforma (aceite: 577 testes + Bruno 108/108 iguais
+  antes e depois). Caminho B (Boot 3 + Gateway) no BACKLOG. Registrado no ROADMAP, AGENTS, ESTADO-ATUAL e BACKLOG.
+- **Próximo passo:** commit (quando o usuário pedir) e escrever a spec 004 (skill `spec`) para aprovação.

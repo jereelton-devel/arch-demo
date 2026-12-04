@@ -63,7 +63,7 @@ springdoc-openapi 1.6.4, JUnit 4 + Mockito.
 
 O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
 frontend Angular/Flutter. Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
-ser implementadas sem a spec correspondente aprovada.
+ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 004 (caminho A, mantendo Eureka e Zuul).
 
 ## Comandos
 
@@ -98,7 +98,7 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Access-Code mockados. DISCOVERY: contexto real do Eureka em porta aleatória (basic auth).
 - **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
-  testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 004).
+  testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
 - A collection Bruno (`resources/support/bruno/arch-demo`) é a ferramenta de verificação **manual** ponta a ponta com
   a plataforma no ar.
 
@@ -179,6 +179,8 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
 - **Não** commitar/pushar sem pedido explícito. **Não** alterar `LICENSE`.
 - `trash/` (inclusive dentro dos serviços), `resources/diagrams/old/`, `tasks.ods`: não usar nem editar, salvo pedido.
 - Credenciais nos `application.properties`/`database.sql` são **de demonstração**. Nunca introduza credenciais reais.
-- Upgrades de Java/Spring Boot/Spring Cloud ou troca do Zuul/OAuth2 só via spec (spec 004 do roadmap).
+- Upgrades de Java/Spring Boot/Spring Cloud ou troca do Zuul/OAuth2 só via spec. Spec 004 = **caminho A** (decisão do
+  usuário, 2026-12-04): Java 11 + Boot 2.3 + Hoxton, **mantendo Eureka, Zuul e o OAuth2 legado**, sem mudar o
+  comportamento da plataforma. Não proponha trocar o Zuul ou o Eureka dentro da 004.
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos.
