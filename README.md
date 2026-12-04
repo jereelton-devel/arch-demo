@@ -9,7 +9,7 @@ reserva de assentos no parceiro, pagamento (adquirente simulada), nota (emissor 
 [`resources/planning/planning-0001.md`](resources/planning/planning-0001.md).
 
 - Idioma: Português Brasil (pt-br). O README em inglês foi removido; veja [resources/specs/ESTADO-ATUAL.md](resources/specs/ESTADO-ATUAL.md)
-- Versão dos artefatos: 22.01.1-SNAPSHOT
+- Versão dos artefatos: 1.0.0-SNAPSHOT
 
 
 # Sumário
@@ -162,6 +162,9 @@ arch-demo/
 - Acesso à internet: dependências Maven (Maven Central e `repo.spring.io/milestone`) e consulta de CEP (`viacep.com.br`).
 - Portas livres: 3708 (MySQL), 1025/8025 (Mailpit), 33000 (Eureka), 33001 (Router), 33010 (simulador do parceiro). Os
   demais serviços usam porta aleatória.
+- **Hardware:** a plataforma inteira (13 JVMs + MySQL + Mailpit) usa ~5,4 GB de RAM. Mínimo de 8 GB (só a plataforma);
+  **recomendado 16 GB** e 4 núcleos com SSD (plataforma + IDE + navegador). Medição, perfis e previsão para
+  Kubernetes: [`resources/planning/requisitos-de-hardware.md`](resources/planning/requisitos-de-hardware.md).
 
 
 # Como rodar localmente

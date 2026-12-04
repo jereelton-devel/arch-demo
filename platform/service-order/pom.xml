@@ -7,7 +7,7 @@
 	<artifactId>SERVICE-ORDER</artifactId>
 	<name>SERVICE-ORDER</name>
 	<description>Pedidos de ingressos do cliente final (reserva de assentos no parceiro)</description>
-	<version>22.01.1-SNAPSHOT</version>
+	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>

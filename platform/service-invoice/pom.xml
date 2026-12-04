@@ -7,7 +7,7 @@
 	<artifactId>SERVICE-INVOICE</artifactId>
 	<name>SERVICE-INVOICE</name>
 	<description>Notas dos pedidos (emissor de nota simulado)</description>
-	<version>22.01.1-SNAPSHOT</version>
+	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>

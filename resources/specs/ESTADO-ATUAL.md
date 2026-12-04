@@ -33,6 +33,7 @@
 
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
+| Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
 | Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 577 testes, sem banco/rede (2026-12-04, spec 002 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
 | Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–16 em ordem) | asserts verdes (2026-12-04, bancos recriados: 108/108 nas pastas 01–16; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |

@@ -10,13 +10,16 @@ Plataforma demonstrativa de microsserviços em Java/Spring para cinema: venda de
 usuários (dados pessoais, endereços com CEP, e-mail).
 
 - Produto e requisitos (RF001–RF020, IMPL001–IMPL043): `resources/planning/planning-0001.md`.
+- Requisitos de hardware (medição local + previsão distribuída/Kubernetes, documento vivo):
+  `resources/planning/requisitos-de-hardware.md`.
 - Diagramas: `resources/diagrams/` (`Platform-Architecture.png` = diagrama oficial, editável em
   `Platform-Architecture.drawio.png`; `old/` = histórico, não usar). Os diagramas são editados pelo usuário: mudanças
   de arquitetura ainda não desenhadas ficam anotadas em `resources/diagrams/ATUALIZACOES-PENDENTES.md`.
 - Arquitetura implementada: `resources/specs/000-baseline-arquitetura.md`. Estado e próximos passos:
   `resources/specs/ESTADO-ATUAL.md` e `resources/specs/ROADMAP.md`.
 
-Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` da raiz é só um agregador.
+Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` da raiz é só um agregador (ver
+"Build Maven: o POM agregador da raiz").
 
 | Serviço | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|
@@ -64,6 +67,27 @@ springdoc-openapi 1.6.4, JUnit 4 + Mockito.
 O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
 frontend Angular/Flutter. Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
 ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 004 (caminho A, mantendo Eureka e Zuul).
+
+## Build Maven: o POM agregador da raiz
+
+O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 13 serviços. Ele existe para que um único
+comando, `./mvnw clean package` na raiz, compile e teste todos os serviços de uma vez (o *reactor* do Maven, na ordem
+listada). É o que usam o CI (`.github/workflows/ci.yml`), o `build-all.sh` e a verificação padrão das specs. Também
+permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/service-users test`) usando o Maven Wrapper da raiz.
+
+Ele é **agregador, não parent**:
+- Cada serviço herda de `spring-boot-starter-parent` e declara as próprias versões (o ROUTER usa Spring Cloud
+  Finchley.M9; os demais, Finchley.RC1). A raiz não define dependências, versões, plugins nem propriedades, e não gera
+  artefato.
+- Cada serviço continua compilável e implantável sozinho, sem a raiz: `./mvnw -f platform/service-<nome>/pom.xml
+  package`. É a independência que se espera de microsserviços (cada um com o próprio ciclo de versão e deploy).
+
+Regras:
+- **Serviço novo:** inclua o módulo em `<modules>` (senão ele fica fora do build, do CI e dos testes) e em `env.sh`
+  (skill `new-service`).
+- **Não transforme a raiz em parent/BOM** nem centralize versões nela sem spec. Na spec 004 (upgrade), isso pode ser
+  avaliado como uma opção (um BOM para alinhar as versões dos 13 serviços), sem perder o build isolado de cada um.
+- A `version` da raiz (`1.0.0-SNAPSHOT`) é só identificação; não é herdada pelos serviços.
 
 ## Comandos
 
@@ -160,6 +184,8 @@ inteiro no diff indica que o CRLF foi perdido.
 3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, README e a collection
    (Bruno → `generate-collections.py`). Se a mudança afetar o desenho da arquitetura (serviço, ator, seta, rota
    interna, passo do ROUTER), anote-a em `resources/diagrams/ATUALIZACOES-PENDENTES.md`; não edite os diagramas.
+   Se mudar o consumo de recursos (serviço/processo novo, `JAVA_OPTS`, versão de Java/Spring, infraestrutura nova no
+   compose/cluster), meça de novo e atualize `resources/planning/requisitos-de-hardware.md` (seção "Quando atualizar").
 4. Melhorias encontradas fora do escopo vão para `resources/specs/BACKLOG.md`, não para o código.
 
 ## Estrutura do repositório
@@ -183,4 +209,5 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
   usuário, 2026-12-04): Java 11 + Boot 2.3 + Hoxton, **mantendo Eureka, Zuul e o OAuth2 legado**, sem mudar o
   comportamento da plataforma. Não proponha trocar o Zuul ou o Eureka dentro da 004.
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
-  máquina fica sem memória e o sistema mata processos.
+  máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:
+  `resources/planning/requisitos-de-hardware.md`.

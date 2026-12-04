@@ -56,12 +56,12 @@ Cada linha é escrita com a skill `spec` quando chegar a vez (número reservado)
 | 004 | Upgrade de stack (**caminho A**, decidido em 2026-12-04) | Upgrade conservador: Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, **mantendo Eureka, Zuul (com o `AccessControlRouterFilter`), Ribbon/Hystrix e o Spring Security OAuth2 legado**. Sem mudança de contrato HTTP nem de código de erro; aceite = os 577 testes e a collection Bruno completa (108/108) iguais antes e depois, um serviço por vez, em branch própria. Troca do Zuul/OAuth2 fora desta spec (BACKLOG; OAuth2 → 006) | IMPL002/003 | 002 |
 | 005 | API-first | Contratos OpenAPI YAML por serviço + openapi-generator (interfaces/DTOs); substituir springdoc gerado | IMPL026 | 004 (recomendado) |
 | 006 | Autenticação JWT | Tokens JWT assinados (com rotação de chave) e validação local no ROUTER, mantendo Access-Code | IMPL005/015 | 004 |
-| 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs | IMPL017/031/032/035 | 004 (OTel) |
+| 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs; atualizar a previsão de hardware (`resources/planning/requisitos-de-hardware.md`, +1–2 GB de observabilidade) | IMPL017/031/032/035 | 004 (OTel) |
 | 008 | Catálogo de filmes | Novo serviço de catálogo (sinopse, elenco, duração, classificação, acessibilidade); questão aberta: fonte = plataforma ou parceiro | IMPL008/014 | 003 |
 | 009 | Salas, sessões e disponibilidade | Decidir o dono de salas/sessões (plataforma × parceiro) e expor consulta de horários/disponibilidade | IMPL007 | 003, 008 |
 | 010 | Promoções e cupons | Cupons/códigos promocionais aplicados no pedido | IMPL012 | 002 |
 | 011 | Relatórios | Vendas, ocupação e desempenho de filmes por parceiro | IMPL010 | 008, 009 |
-| 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s | IMPL016/027–030/036 | 004 |
+| 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s; transformar a previsão de Kubernetes de `resources/planning/requisitos-de-hardware.md` em requests/limits medidos | IMPL016/027–030/036 | 004 |
 | 013 | Segurança | HTTPS, OWASP (XSS/CSRF/SQLi), cookies seguros, rotação de segredos, backup/restore, monitoramento de segurança | IMPL015/033 | 006 |
 | 014 | Frontend | Aplicação Angular ou Flutter (cliente final), com temas e acessibilidade | IMPL006/011 | 005, 006 |
 

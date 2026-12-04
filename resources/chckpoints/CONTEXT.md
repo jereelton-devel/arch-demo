@@ -339,4 +339,11 @@ Depois:
 - **Decisão (2026-12-04): spec 004 = caminho A** — Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, mantendo
   Eureka, Zuul e o OAuth2 legado, sem mudar o comportamento da plataforma (aceite: 577 testes + Bruno 108/108 iguais
   antes e depois). Caminho B (Boot 3 + Gateway) no BACKLOG. Registrado no ROADMAP, AGENTS, ESTADO-ATUAL e BACKLOG.
-- **Próximo passo:** commit (quando o usuário pedir) e escrever a spec 004 (skill `spec`) para aprovação.
+- **Requisitos de hardware (2026-12-04):** `resources/planning/requisitos-de-hardware.md`, documento vivo com
+  medição real (13 JVMs 4,8 GB, pico 5,0 GB; MySQL 0,45 GB; heap usado ≤ 87 MB de 256; subida 183 s; build 76 s e
+  ~1,6 GB), perfis local (8 mínimo / 16 recomendado / 24–32 confortável) e previsão Compose/Kubernetes. Gatilhos de
+  atualização no AGENTS.md (passo 3), na skill `new-service` e nas specs 007/012 do ROADMAP.
+- **Versão dos artefatos (2026-12-04):** `22.01.1-SNAPSHOT` → `1.0.0-SNAPSHOT` no POM da raiz e nos 13 serviços (pedido do
+  usuário); `clean package` 577 testes verdes; jars `SERVICE-<NOME>-1.0.0-SNAPSHOT.jar`.
+- **Próximo passo:** commit (quando o usuário pedir) e escrever a spec 004 (skill `spec`) para aprovação. A 004 muda
+  o perfil de memória (Java 11): remedir e atualizar o documento de hardware.

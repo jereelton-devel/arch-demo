@@ -7,7 +7,7 @@
 	<artifactId>SERVICE-RULES</artifactId>
 	<name>SERVICE-RULES</name>
 	<description>SERVICE-RULES</description>
-	<version>22.01.1-SNAPSHOT</version>
+	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
