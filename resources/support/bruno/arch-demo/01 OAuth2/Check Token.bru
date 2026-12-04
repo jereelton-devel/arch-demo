@@ -1,0 +1,34 @@
+meta {
+  name: Check Token
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token
+  body: formUrlEncoded
+  auth: basic
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:basic {
+  username: {{clientId}}
+  password: {{clientSecret}}
+}
+
+body:form-urlencoded {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Valida um token (o SERVICE-ROUTER faz essa chamada automaticamente em toda requisicao).
+}

@@ -1,0 +1,67 @@
+# Estado atual da plataforma
+
+- **Atualizado em:** 2026-12-03 (spec 015 concluída)
+- Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
+  [`ROADMAP.md`](ROADMAP.md).
+
+## O que existe
+
+- 13 serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
+  AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE e
+  PARTNER-SIMULATOR (externo simulado).
+- Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP sync/async, cadastro de usuários e
+  endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
+  (`PTN-CINE-DEMO`).
+- Compra em tempo real (spec 003): reserva de 10 min com `Idempotency-Key` → tipos de ingresso com preços do parceiro
+  → confirmação → cartão (síncrono) ou PIX (assíncrono, aviso do PAYMENT por rota interna) → nota → ingressos por
+  e-mail; recusa, cancelamento, expiração, compensação com estorno (`RESERVATION_LOST`) e estorno de sessão cancelada
+  (`REFUNDED`). Eventos do parceiro (webhook via ROUTER com HMAC) e reconciliação do ORDER (60 s). Conta de serviço
+  interna (`arch_demo_internal` + `SYS-INTERNAL`) para callbacks e jobs.
+- Conta do cliente final (spec 015): app com client `arch_demo_customer_app` + Access-Code `APP-WEB`; cadastro com
+  termo, CEP e CPF (compensação entre USERS, USER-ADDRESSES, AUTHORIZATOR e MAILER), validação por e-mail, login com
+  bloqueio por tentativas, perfil (`/accounts/me`) e compra no nome do cliente do token (ROUTER injeta `X-Customer-Id`;
+  pedidos de outro cliente → 404).
+- Infraestrutura local: `resources/support/docker/docker-compose.yml` (MySQL 8 :3708 com um banco por serviço + seeds,
+  Mailpit :1025/:8025).
+- Scripts locais: `resources/support/scripts/` (`env.sh`, `build-all.sh`, `start-all.sh`, `stop-all.sh`, `status.sh`,
+  `generate-collections.py`).
+- Collections: Bruno em `resources/support/bruno/arch-demo` (**fonte da verdade**, 15 pastas / 108 requisições) e
+  Postman gerada em `resources/support/postman/arch-demo.postman_collection.json`.
+- CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8).
+
+## Como verificar
+
+| Verificação | Comando | Resultado esperado |
+|---|---|---|
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 440 testes, sem banco/rede (2026-12-03) |
+| Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–16 em ordem) | asserts verdes (2026-12-03: 94/94 nas pastas 01–13, 15 e 16; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`, não refeito após a spec 015) |
+
+Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
+(JUnit 4 + Mockito/MockMvc). Os serviços de vendas e integração (ORDER, PAYMENT, PARTNER-INTEGRATION, simulador) já
+têm testes de fluxo, assim como o ROUTER (filtro completo com `check_token` mockado) e as contas do USERS (spec 015);
+os demais ficam para a spec 002.
+
+## Limitações conhecidas
+
+- Sem mensageria: eventos são callbacks HTTP internos via ROUTER, idempotentes, com retentativa e reconciliação.
+- Adquirente (PAYMENT), emissor de nota (INVOICE) e sistema do parceiro (PARTNER-SIMULATOR) são simulados.
+- Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004.
+- SERVICE-DISCOVERY sem testes; testes de fluxo HTTP (MockMvc) faltam nos serviços núcleo e de usuários → spec 002.
+- Sem frontend do cliente final (o app é simulado pela collection) → spec 014. Login do cliente diferencia "e-mail sem
+  conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
+- Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,
+  `APP-WEB`) (README, "Como rodar localmente").
+- A reconciliação do ORDER não reemite nota de pedido `PAID` sem nota (BACKLOG); expiração de reserva por tempo
+  (10 min) coberta por testes, não pela collection.
+- Credenciais de demonstração nos `application.properties`/`database.sql`.
+- Observabilidade limitada ao actuator; Zipkin desligado → spec 007.
+
+## Histórico
+
+- O histórico de specs anterior (000–004, incluindo a plataforma de vendas e os registros de smoke test) não foi
+  versionado e se perdeu na reorganização do repositório (`microservices/` → `platform/`, `specs/` e `support/` →
+  `resources/`). O conteúdo técnico foi reconstruído na baseline 000; os registros de execução antigos não existem
+  mais.
+- Saídas antigas de execução local (logs, `*-smoke*.txt`) continuam em `resources/support/.run/`, que é ignorado
+  pelo git, apenas como referência.

@@ -1,0 +1,41 @@
+# Specs do ARCH DEMO
+
+Registro do trabalho (humano e de IA) em formato **spec-driven**: toda mudança não trivial nasce aqui, é aprovada e
+só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
+
+## Documentos de referência
+
+| Documento | Conteúdo |
+|---|---|
+| [`../planning/planning-0001.md`](../planning/planning-0001.md) | Objetivo, requisitos funcionais (RF001–RF020), definições técnicas e itens de implementação (IMPL001–IMPL043) |
+| [`../diagrams/`](../diagrams) | Diagramas atuais (`old/` = histórico, não usar) |
+| [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md) | Arquitetura implementada (serviços, contratos, convenções) |
+| [`ROADMAP.md`](ROADMAP.md) | Mapa RF/IMPL → situação → spec planejada, e a ordem das próximas specs |
+| [`ESTADO-ATUAL.md`](ESTADO-ATUAL.md) | Estado consolidado: o que existe, como verificar, limitações conhecidas |
+| [`BACKLOG.md`](BACKLOG.md) | Melhorias fora de escopo e requisitos de longo prazo |
+| [`_template.md`](_template.md) | Modelo de spec |
+
+## Índice
+
+| Nº | Título | Status | Origem |
+|---|---|---|---|
+| 000 | [Baseline da arquitetura](000-baseline-arquitetura.md) | concluida | código + diagramas |
+| 001 | [Reestruturação do repositório e registro de trabalho de IA](001-reestruturacao-e-registro-ia.md) | concluida | IMPL001 |
+| 003 | [Compra em tempo real e integração bidirecional com parceiros](003-compra-em-tempo-real-e-integracao-bidirecional.md) | concluida | RF001/002/005/010, IMPL009/015 |
+| 015 | [Contas do cliente final](015-contas-do-cliente-final.md) | concluida | RF001/RF011, IMPL015 |
+
+As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
+índice quando forem escritas.
+
+## Regras
+
+- Numeração sequencial com três dígitos: `NNN-titulo-curto.md` (minúsculas, hífens). Use o próximo número livre do
+  índice; se a spec vier do roadmap, mantenha o número reservado lá.
+- Ciclo de status: `rascunho` → `aprovada` → `em-andamento` → `concluida` (ou `cancelada` / `substituida por NNN`).
+- Toda spec indica os **RF/IMPL de origem** do planning (ou "melhoria técnica" quando não houver).
+- Só se implementa spec `aprovada`. Durante a execução: marque os requisitos `[x]`, registre decisões em
+  "Riscos e decisões" e preencha o "Registro de execução" (data, o que foi feito, verificação).
+- Ao concluir: atualize `ESTADO-ATUAL.md`, o `ROADMAP.md` (situação do RF/IMPL) e, se aplicável, README, collections e
+  `AGENTS.md`.
+- Verificação padrão: `./mvnw clean package` (testes unitários e de fluxo com JUnit 4 + Mockito, sem banco/rede).
+  Não há smoke tests externos; os testes de fluxo vivem dentro de cada serviço.

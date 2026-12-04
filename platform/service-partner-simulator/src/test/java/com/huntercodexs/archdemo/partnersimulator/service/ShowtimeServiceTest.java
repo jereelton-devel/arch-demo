@@ -1,0 +1,98 @@
+package com.huntercodexs.archdemo.partnersimulator.service;
+
+import com.huntercodexs.archdemo.partnersimulator.database.model.ReservationEntity;
+import com.huntercodexs.archdemo.partnersimulator.database.model.ShowtimeEntity;
+import com.huntercodexs.archdemo.partnersimulator.database.repository.ReservationRepository;
+import com.huntercodexs.archdemo.partnersimulator.database.repository.ShowtimeRepository;
+import com.huntercodexs.archdemo.partnersimulator.domain.*;
+import com.huntercodexs.archdemo.partnersimulator.dto.ShowtimeDetailDto;
+import com.huntercodexs.archdemo.partnersimulator.event.PartnerEvent;
+import com.huntercodexs.archdemo.partnersimulator.event.PartnerEvents;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Optional;
+
+import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+public class ShowtimeServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-03T12:00:00Z");
+    private static final LocalDateTime LOCAL_NOW = LocalDateTime.ofInstant(NOW, ZoneOffset.UTC);
+
+    private ShowtimeService service;
+    private ShowtimeEntity showtime;
+
+    @Before
+    public void setUp() {
+        service = new ShowtimeService();
+        service.repository = mock(ShowtimeRepository.class);
+        service.reservationRepository = mock(ReservationRepository.class);
+        service.events = mock(PartnerEvents.class);
+        service.clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+        showtime = ShowtimeEntity.create("Filme", "Sala 1", LOCAL_NOW.plusDays(1), Money.of("30"), RoomLayout.of(2, 2));
+        ReflectionTestUtils.setField(showtime, "id", 1L);
+        when(service.repository.findById(1L)).thenReturn(Optional.of(showtime));
+    }
+
+    @Test
+    public void detailShowsTicketTypesAndSeatKinds() {
+        ShowtimeDetailDto dto = service.get(1L);
+        assertEquals(5, dto.getTicketTypes().size());
+        assertEquals("MEIA_ESTUDANTE", dto.getTicketTypes().get(1).getCode());
+        assertEquals("15.00", dto.getTicketTypes().get(1).getPrice().toPlainString());
+        assertEquals("WHEELCHAIR", dto.getSeats().get(2).getKind());
+        assertEquals("SCHEDULED", dto.getStatus());
+    }
+
+    @Test
+    public void boxOfficeSaleSellsAndNotifiesSeatsChanged() {
+        ShowtimeDetailDto dto = service.sellAtBoxOffice(1L, Arrays.asList("A1", "a2"));
+
+        assertEquals("SOLD", dto.getSeats().get(0).getStatus());
+        assertEquals("SOLD", dto.getSeats().get(1).getStatus());
+        ArgumentCaptor<PartnerEvent> event = ArgumentCaptor.forClass(PartnerEvent.class);
+        verify(service.events).publishAfterCommit(event.capture());
+        assertEquals(PartnerEventType.SEATS_CHANGED, event.getValue().getType());
+        assertEquals(Arrays.asList("A1", "A2"), event.getValue().getSeats());
+    }
+
+    @Test
+    public void unavailableSeatAtBoxOfficeNotifiesNothing() {
+        service.sellAtBoxOffice(1L, Collections.singletonList("A1"));
+        reset(service.events);
+        ReservationServiceTest.assertError(9003, () -> service.sellAtBoxOffice(1L, Arrays.asList("A2", "A1")));
+        verifyZeroInteractions(service.events);
+    }
+
+    @Test
+    public void cancelReleasesOpenReservationsAndNotifiesOnce() {
+        ReservationEntity open = ReservationEntity.reserve(showtime, SeatSelection.of(Collections.singletonList("A1")),
+                LOCAL_NOW, LOCAL_NOW.plusMinutes(10), null);
+        when(service.reservationRepository.findByShowtime_IdAndStatus(1L, ReservationStatus.RESERVED))
+                .thenReturn(Collections.singletonList(open));
+
+        assertEquals("CANCELED", service.cancel(1L).getStatus());
+        assertEquals(ReservationStatus.RELEASED, open.getStatus());
+        assertEquals(SeatStatus.AVAILABLE, showtime.getSeats().get(0).getStatus());
+
+        service.cancel(1L);
+        ArgumentCaptor<PartnerEvent> event = ArgumentCaptor.forClass(PartnerEvent.class);
+        verify(service.events, times(1)).publishAfterCommit(event.capture());
+        assertEquals(PartnerEventType.SHOWTIME_CANCELED, event.getValue().getType());
+        verify(service.reservationRepository, times(1)).findByShowtime_IdAndStatus(any(), any());
+    }
+
+    @Test
+    public void unknownShowtime() {
+        ReservationServiceTest.assertError(9001, () -> service.get(2L));
+    }
+}

@@ -1,0 +1,53 @@
+---
+name: run-local
+description: Sobe, verifica ou diagnostica o ambiente local do ARCH DEMO (MySQL, Mailpit, Eureka, router, authorizator, rules, postal-code, users, user-addresses, mailer, partner-integration, order, payment, invoice, partner-simulator). Use quando o usuário pedir para rodar, testar manualmente, validar uma mudança HTTP, ou quando um serviço não registra/não responde.
+---
+
+# Rodar o ARCH DEMO localmente
+
+Todos os comandos partem da raiz do repositório. Os scripts ficam em `resources/support/scripts/`, e a configuração
+fica em `env.sh`.
+
+## Subir
+```bash
+docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3708 (bancos + seeds) e Mailpit :1025/:8025
+resources/support/scripts/build-all.sh                                 # ou --tests
+resources/support/scripts/start-all.sh                                 # discovery -> router -> simulador (:33010) -> demais; espera o Eureka
+```
+O `start-all.sh` roda os jars em background, com pids e logs em `resources/support/.run/`. A subida leva cerca de
+2 min, então rode o script em background ou com timeout alto. São 13 JVMs com heap limitado por `JAVA_OPTS`
+(`env.sh`). Processos `Killed` na subida indicam falta de memória.
+
+## Verificar
+```bash
+resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + containers docker
+```
+- Automatizado: `./mvnw clean package`. Os testes unitários e de fluxo ficam dentro de cada serviço e rodam sem banco
+  e sem rede. **Não há smoke tests externos.**
+- Manual, ponta a ponta: collection Bruno `resources/support/bruno/arch-demo` (ambiente `local`). Rode as pastas
+  01–16 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX) e 14 (eventos do parceiro) esperam eventos
+  assíncronos; a 14 cancela uma sessão do simulador, então repeti-la exige recriar os dados (`down -v`). A Postman é gerada a partir da Bruno por
+  `python3 resources/support/scripts/generate-collections.py`.
+- Para validar uma mudança HTTP, rode a collection **antes** e **depois** e explique qualquer diferença.
+
+## Diagnóstico
+- Serviço não sobe: `resources/support/.run/logs/<servico>.out` (procure `APPLICATION FAILED TO START` / `Caused by`).
+- `{"code":5000x,...}` vem do ROUTER (`RouterMessagesSetup` / `ServiceStatusMessagesSetup`):
+  - `50003 status service (not found)`: falta o endpoint `.../arch-demo-status` no serviço alvo.
+  - `50008`: path com `;`, `%2F` ou `..`.
+  - `50009`: rota fora das `allowedRoutes` do Access-Code (ex.: `PTN-CINE-DEMO` fora da integração).
+  - `50010`: o cliente enviou `X-Partner-Code`.
+  - `50011`: rota `/internal/` chamada com Access-Code não interno (só `SYS-INTERNAL`).
+  - `50012`: o cliente enviou `X-Customer-Id`; `50013`: rota de cliente com token anônimo do app (`APP-WEB`);
+    `50014`: token de outro client que não o do Access-Code (ex.: token de operador com `APP-WEB`).
+- Pasta 16 (cliente final): lê o token de validação pela API do Mailpit (`mailpitUrl`); se falhar, confira o e-mail
+  em http://localhost:8025 e o log do USERS/MAILER.
+- `{"errorCode":...}` vem do serviço (ver o enum `ApiError` do serviço ou `CodexsResponserSettings` no POSTAL-CODE).
+- Logo após o start, o ROUTER pode levar ~15–30 s para enxergar instâncias novas (Ribbon/Eureka).
+- E-mails: http://localhost:8025. Banco: `docker exec arch-demo-mysql mysql -uroot -proot123 <banco>`.
+- Reset completo dos bancos: `docker compose -f resources/support/docker/docker-compose.yml down -v` e depois `up -d`.
+  Os seeds vêm de `platform/<servico>/src/main/resources/database.sql`.
+
+## Encerrar
+`resources/support/scripts/stop-all.sh`: envia SIGTERM, espera até `STOP_TIMEOUT` (padrão 60 s) e depois manda
+SIGKILL. Use `docker compose ... down` se quiser parar também a infraestrutura.

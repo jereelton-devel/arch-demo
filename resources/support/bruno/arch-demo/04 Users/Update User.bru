@@ -1,0 +1,38 @@
+meta {
+  name: Update User
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-users/api/users/{{userId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Maria da Silva Souza",
+    "email": "{{userEmail}}",
+    "phone": "12988887777",
+    "birthDate": "1990-05-20"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Atualiza todos os dados do usuario.
+}

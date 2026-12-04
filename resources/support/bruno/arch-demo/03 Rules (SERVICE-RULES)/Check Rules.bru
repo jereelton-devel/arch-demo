@@ -1,0 +1,36 @@
+meta {
+  name: Check Rules
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-rules/api/check-rules
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "serviceId": "SERVICE-POSTAL-CODE",
+    "rulesCode": "{{rulesCode}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Verifica se um servico/rulesCode esta liberado (usado internamente pelo SERVICE-POSTAL-CODE).
+}

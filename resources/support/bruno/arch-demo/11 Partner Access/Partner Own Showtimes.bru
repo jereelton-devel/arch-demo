@@ -1,0 +1,29 @@
+meta {
+  name: Partner Own Showtimes
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  O parceiro le as proprias sessoes pela plataforma.
+}

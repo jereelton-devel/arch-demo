@@ -1,0 +1,63 @@
+package com.huntercodexs.archdemo.useraddresses.controller;
+
+import com.huntercodexs.archdemo.useraddresses.config.error.ApiErrorDto;
+import com.huntercodexs.archdemo.useraddresses.dto.UserAddressRequestDto;
+import com.huntercodexs.archdemo.useraddresses.dto.UserAddressResponseDto;
+import com.huntercodexs.archdemo.useraddresses.service.UserAddressService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
+
+@RestController
+@RequestMapping(path = "${api.prefix}/addresses", produces = MediaType.APPLICATION_JSON_VALUE)
+@Tag(name = "User Addresses", description = "Addresses of the platform users (filled from the postal code)")
+@ApiResponse(responseCode = "400", description = "Invalid data",
+        content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+public class UserAddressController {
+
+    @Autowired
+    UserAddressService service;
+
+    @Operation(summary = "Create an address for a user")
+    @ApiResponse(responseCode = "201", description = "Address created")
+    @ApiResponse(responseCode = "422", description = "User or postal code not found",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "502", description = "SERVICE-USERS or SERVICE-POSTAL-CODE failure",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<UserAddressResponseDto> create(@Valid @RequestBody UserAddressRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    }
+
+    @Operation(summary = "List addresses (optionally of one user)")
+    @GetMapping
+    public List<UserAddressResponseDto> list(@RequestParam(required = false) Long userId) {
+        return service.list(userId);
+    }
+
+    @Operation(summary = "Get an address")
+    @ApiResponse(responseCode = "404", description = "Address not found",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @GetMapping("/{id:[0-9]+}")
+    public UserAddressResponseDto get(@PathVariable Long id) {
+        return service.get(id);
+    }
+
+    @Operation(summary = "Delete an address")
+    @ApiResponse(responseCode = "204", description = "Address deleted")
+    @DeleteMapping("/{id:[0-9]+}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

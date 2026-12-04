@@ -1,0 +1,28 @@
+meta {
+  name: Box Office Release
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{releaseReservationCode}}/box-office-release
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = RELEASED", function () {
+    expect(res.body.status).to.equal("RELEASED");
+  });
+}
+
+docs {
+  O parceiro libera a reserva na bilheteria e avisa a plataforma: webhook RESERVATION_RELEASED via ROUTER (client_credentials + PTN-CINE-DEMO, X-Timestamp + X-Signature HMAC-SHA256) -> PARTNER-INTEGRATION (grava o evento, 202) -> ORDER (rota interna).
+}

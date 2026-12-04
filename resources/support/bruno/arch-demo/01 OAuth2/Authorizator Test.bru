@@ -1,0 +1,29 @@
+meta {
+  name: Authorizator Test
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/test
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Endpoint de teste do SERVICE-AUTHORIZATOR.
+}

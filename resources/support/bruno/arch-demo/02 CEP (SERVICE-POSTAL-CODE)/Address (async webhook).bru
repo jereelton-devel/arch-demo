@@ -1,0 +1,37 @@
+meta {
+  name: Address (async webhook)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-postal-code/api/address
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "rulesCode": "{{rulesCode}}",
+    "postalCode": "{{postalCode}}",
+    "webhook": "http://api.sample.com/receptor"
+  }
+}
+
+tests {
+  test("status 202", function () {
+    expect(res.status).to.equal(202);
+  });
+}
+
+docs {
+  Com webhook preenchido responde 202 e envia o resultado via POST para a URL informada. Troque a URL por um receptor seu; apenas http/https sao aceitos.
+}

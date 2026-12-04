@@ -1,0 +1,20 @@
+package com.huntercodexs.archdemo.order.database.converter;
+
+import com.huntercodexs.archdemo.order.domain.ReservationCode;
+
+import javax.persistence.AttributeConverter;
+import javax.persistence.Converter;
+
+@Converter
+public class ReservationCodeConverter implements AttributeConverter<ReservationCode, String> {
+
+    @Override
+    public String convertToDatabaseColumn(ReservationCode attribute) {
+        return attribute == null ? null : attribute.value();
+    }
+
+    @Override
+    public ReservationCode convertToEntityAttribute(String column) {
+        return column == null ? null : ReservationCode.of(column);
+    }
+}

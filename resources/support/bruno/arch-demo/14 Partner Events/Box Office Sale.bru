@@ -1,0 +1,33 @@
+meta {
+  name: Box Office Sale
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/showtimes/{{showtimeId}}/box-office-sales
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "seats": [
+      "{{boxOfficeSeat}}"
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Venda na bilheteria do parceiro: o assento fica SOLD e a plataforma recebe SEATS_CHANGED (so registra em log).
+}

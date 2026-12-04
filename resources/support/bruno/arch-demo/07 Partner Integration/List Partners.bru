@@ -1,0 +1,35 @@
+meta {
+  name: List Partners
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("partnerId", res.body[0].id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Parceiros (cinemas) integrados. URL e credenciais do parceiro nunca sao expostas. Salva o primeiro em partnerId (CINE-DEMO, atendido pelo SERVICE-PARTNER-SIMULATOR).
+}

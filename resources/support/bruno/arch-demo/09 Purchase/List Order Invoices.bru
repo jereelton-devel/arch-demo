@@ -1,0 +1,39 @@
+meta {
+  name: List Order Invoices
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-invoice/api/invoices?orderId={{paidOrderId}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  orderId: {{paidOrderId}}
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("invoiceId", res.body[0].id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Nota do pedido no SERVICE-INVOICE, emitida em nome do parceiro (emissor simulado).
+}

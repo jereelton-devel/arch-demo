@@ -1,0 +1,38 @@
+meta {
+  name: Terms Of Use
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/terms
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("termsVersion", res.body.version);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("versao vigente", function () {
+    expect(res.body.version).to.equal("1.0");
+  });
+}
+
+docs {
+  Termo de uso vigente (rota anonima). A versao vai no cadastro (acceptedTermsVersion).
+}

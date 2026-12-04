@@ -1,0 +1,44 @@
+---
+name: new-service
+description: Checklist para criar um novo microsserviço no ARCH DEMO ou expor um novo endpoint/rota atrás do SERVICE-ROUTER (Zuul), incluindo Eureka, status check, banco, rotas, testes de fluxo e collections. Use quando o usuário pedir um novo serviço, nova rota ou integrar algo ao router.
+---
+
+# Novo microsserviço / nova rota
+
+Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platform/service-users`** (serviço simples) e
+**`platform/service-user-addresses`** (chama outros serviços via `RouterClient`).
+
+## Novo serviço
+1. Crie `platform/service-<nome>` copiando a estrutura de referência:
+   - `pom.xml`: Boot 2.0.1.RELEASE, Java 1.8, Spring Cloud Finchley.RC1, artifactId `SERVICE-<NOME>`.
+   - Pacote `com.huntercodexs.archdemo.<nome>`: `config/archdemo` (status `/**/arch-demo-status`), `config/error`
+     (`ApiError` com a próxima faixa livre, ver AGENTS.md), `controller`, `service`, `dto`, `mapper`, `database/*`
+     e, se chamar outros serviços, `config/router/RouterClient` + `client/*`.
+   - Ids nos paths restritos a dígitos: `/{id:[0-9]+}`.
+2. `application.properties`: `server.port=0`, `spring.application.name=SERVICE-<NOME>`,
+   `api.prefix=/huntercodexs/arch-demo/service-<nome>/api`, banco `arch_demo_<nome>`, bloco Eureka/actuator igual
+   aos serviços novos, springdoc (`/huntercodexs/arch-demo/service-<nome>/swagger-ui` e `/api-docs/service-<nome>`).
+3. `src/main/resources/database.sql` (DDL InnoDB) e o banco no mapa de
+   `resources/support/docker/mysql/init/00-arch-demo.sh`. Volumes existentes não recebem o seed, por isso
+   `ddl-auto=update` cria as tabelas.
+4. Testes (JUnit 4 + Mockito, sem banco/rede), obrigatórios:
+   - Unitários de domínio, services e clients.
+   - **De fluxo**: controller com MockMvc e `RouterClient`/clients/gateways/repositórios mockados, cobrindo o caminho
+     feliz e os erros (`errorCode`). Eles substituem os antigos smoke tests externos.
+
+## Integração
+- ROUTER (`platform/service-router/src/main/resources/application.properties`, arquivo **CRLF**): rotas
+  `zuul.routes.service-<nome>.*` (`/huntercodexs/arch-demo/service-<nome>/**`) e `zuul.routes.service-<nome>-swagger.*`
+  (`/api-docs/service-<nome>/**`), ambas com `strip-prefix=false` e `sensitive-headers=` vazio.
+- `pom.xml` da raiz (`<module>platform/service-<nome></module>`) e `resources/support/scripts/env.sh` (`APP_SERVICES`).
+- Regras de negócio no SERVICE-RULES, se aplicável (`rules` / `rules_settings`, `serviceId` = `spring.application.name`).
+- Sistema externo simulado (ex.: `service-partner-simulator`): porta fixa, sem Eureka/ROUTER, em `EXTERNAL_SERVICES`
+  no `env.sh`.
+
+## Verificação e documentação
+- `./mvnw clean package` verde. Depois, com a plataforma no ar (skill `run-local`), faça chamadas via `:33001` com
+  `Access-Code` + `Bearer`.
+- Requisições novas na collection Bruno (`resources/support/bruno/arch-demo`, com `tests`/`docs`). Em seguida rode
+  `python3 resources/support/scripts/generate-collections.py` para atualizar a Postman.
+- Atualize o README (tabela de serviços, endpoints, Swagger), o AGENTS.md (tabela e faixa de erro), a baseline/
+  `ESTADO-ATUAL.md` e a spec.

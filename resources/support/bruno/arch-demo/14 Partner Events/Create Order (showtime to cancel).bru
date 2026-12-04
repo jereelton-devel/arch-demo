@@ -1,0 +1,57 @@
+meta {
+  name: Create Order (showtime to cancel)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+  Idempotency-Key: {{orderKey}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{userId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{cancelShowtimeId}}",
+    "seats": [
+      "{{cancelSeat}}"
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("orderKey", "bru-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("canceledShowtimeOrderId", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+  test("total = null", function () {
+    expect(res.body.total).to.equal(null);
+  });
+}
+
+docs {
+  Pedido que sera pago e depois estornado pelo cancelamento da sessao.
+}

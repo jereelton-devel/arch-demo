@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM agregador do ARCH DEMO: apenas lista os modulos para build/teste em um unico comando.
+  Cada microsservico continua independente (parent = spring-boot-starter-parent).
+  Uso: ./mvnw clean package
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.huntercodexs.archdemo</groupId>
+    <artifactId>arch-demo</artifactId>
+    <version>22.01.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>ARCH DEMO</name>
+
+    <modules>
+        <module>platform/service-discovery</module>
+        <module>platform/service-router</module>
+        <module>platform/service-authorizator</module>
+        <module>platform/service-rules</module>
+        <module>platform/service-postal-code</module>
+        <module>platform/service-users</module>
+        <module>platform/service-user-addresses</module>
+        <module>platform/service-mailer</module>
+        <module>platform/service-partner-simulator</module>
+        <module>platform/service-partner-integration</module>
+        <module>platform/service-order</module>
+        <module>platform/service-payment</module>
+        <module>platform/service-invoice</module>
+    </modules>
+</project>

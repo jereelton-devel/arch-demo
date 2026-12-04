@@ -1,0 +1,27 @@
+package com.huntercodexs.archdemo.users.account.dto;
+
+import com.huntercodexs.archdemo.users.domain.AccountStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Schema(name = "Account", description = "Data of the logged customer (no password)")
+public class AccountDto {
+    private Long userId;
+    private String name;
+    private String email;
+    private String phone;
+    private LocalDate birthDate;
+    @Schema(description = "CPF, masked", example = "***.982.247-**")
+    private String document;
+    private AccountStatus status;
+    private String termsVersion;
+    private LocalDateTime emailVerifiedAt;
+}

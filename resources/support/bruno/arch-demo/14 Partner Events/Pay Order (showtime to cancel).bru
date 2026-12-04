@@ -1,0 +1,39 @@
+meta {
+  name: Pay Order (showtime to cancel)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  Pedido pago com cartao.
+}

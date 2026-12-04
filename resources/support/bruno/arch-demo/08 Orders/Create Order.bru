@@ -1,0 +1,58 @@
+meta {
+  name: Create Order
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+  Idempotency-Key: {{orderKey}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{userId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{showtimeId}}",
+    "seats": [
+      "B1",
+      "B2"
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("orderKey", "bru-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("orderId", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+  test("total = null", function () {
+    expect(res.body.total).to.equal(null);
+  });
+}
+
+docs {
+  Cria o pedido: valida o usuario (SERVICE-USERS), busca a sessao e reserva os assentos no parceiro (SERVICE-PARTNER-INTEGRATION) por 10 min. O header Idempotency-Key (gerado no pre-request) torna a chamada repetivel: a mesma chave devolve o mesmo pedido. Status RESERVED, com expiresAt e os tipos de ingresso da sessao (ticketTypes); total = null ate a escolha dos tipos (PUT /orders/{id}/tickets).
+}

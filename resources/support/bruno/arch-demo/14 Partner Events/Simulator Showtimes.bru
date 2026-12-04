@@ -1,0 +1,30 @@
+meta {
+  name: Simulator Showtimes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+script:post-response {
+  const other = res.body.filter(s => s.status === "SCHEDULED" && String(s.id) !== String(bru.getVar("showtimeId")));
+  bru.setVar("cancelShowtimeId", other.length ? other[other.length - 1].id : "");
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Sistema do parceiro (simulador, fora da plataforma, header X-Api-Key). O script escolhe outra sessao SCHEDULED para o cenario de sessao cancelada. Sem sessao disponivel (ja canceladas em execucoes anteriores), recrie os dados com docker compose ... down -v.
+}

@@ -1,0 +1,169 @@
+# AGENTS.md — ARCH DEMO
+
+Guia canônico para agentes de IA (Claude Code, Codex, Copilot, Cursor etc.) e humanos que trabalham neste repositório.
+`CLAUDE.md` importa este arquivo; mantenha as regras gerais **aqui**.
+
+## Visão geral
+
+Plataforma demonstrativa de microsserviços em Java/Spring para cinema: venda de ingressos como serviço. Parceiros
+(operadores de cinema) integram o sistema deles ao nosso; o cliente final compra pela plataforma. Base: cadastro de
+usuários (dados pessoais, endereços com CEP, e-mail).
+
+- Produto e requisitos (RF001–RF020, IMPL001–IMPL043): `resources/planning/planning-0001.md`.
+- Diagramas: `resources/diagrams/` (`Platform-Architecture.png` = diagrama oficial, editável em
+  `Platform-Architecture.drawio.png`; `old/` = histórico, não usar).
+- Arquitetura implementada: `resources/specs/000-baseline-arquitetura.md`. Estado e próximos passos:
+  `resources/specs/ESTADO-ATUAL.md` e `resources/specs/ROADMAP.md`.
+
+Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` da raiz é só um agregador.
+
+| Serviço | Porta | Banco (MySQL :3708) | Papel |
+|---|---|---|---|
+| SERVICE-DISCOVERY | 33000 | — | Eureka Server (basic auth) |
+| SERVICE-ROUTER | 33001 | `arch_demo_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
+| SERVICE-AUTHORIZATOR | aleatória | `arch_demo_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
+| SERVICE-RULES | aleatória | `arch_demo_rules` | Regras (`/check-rules`) |
+| SERVICE-POSTAL-CODE | aleatória | `arch_demo_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
+| SERVICE-USERS | aleatória | `arch_demo_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| SERVICE-USER-ADDRESSES | aleatória | `arch_demo_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
+| SERVICE-MAILER | aleatória | `arch_demo_mailer` | E-mail via SMTP (Mailpit local) + histórico |
+| SERVICE-PARTNER-INTEGRATION | aleatória | `arch_demo_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
+| SERVICE-ORDER | aleatória | `arch_demo_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
+| SERVICE-PAYMENT | aleatória | `arch_demo_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| SERVICE-INVOICE | aleatória | `arch_demo_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| SERVICE-PARTNER-SIMULATOR | 33010 | `arch_demo_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
+
+Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
+`Authorization: Bearer` e `Access-Code` (ver `RouterClient` nos serviços novos e `rules/RulesService` no POSTAL-CODE).
+Sem eventos/mensageria por enquanto.
+
+Integração com parceiros: **bidirecional e sempre pelo ROUTER**. O PARTNER-INTEGRATION **nunca** é exposto
+diretamente.
+- Saída (plataforma → sistema do parceiro): PARTNER-INTEGRATION com `X-Api-Key`.
+- Entrada (parceiro → plataforma): ROUTER com `client_credentials` + Access-Code de parceiro (`X-Partner-Code`
+  injetado pelo ROUTER).
+- Eventos/webhooks do parceiro: também exigem assinatura HMAC-SHA256 (`X-Timestamp` + `X-Signature`, corpo bruto,
+  janela anti-replay), conforme a spec 003.
+
+Isolamento futuro do tráfego B2B = um gateway dedicado a parceiros, e não expor o serviço.
+
+Cliente final (spec 015): app com client OAuth2 `arch_demo_customer_app` (scope `customer`: `client_credentials` =
+token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`) e Access-Code `APP-WEB`
+(`customerAccess=1`). O ROUTER exige que o token seja do client do Access-Code (`50014`), injeta `X-Customer-Id`
+(rejeita o header vindo do cliente, `50012`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`). O USERS é
+dono da conta; o AUTHORIZATOR, da credencial (rotas `/internal/customers`). Os serviços que recebem `X-Customer-Id`
+amarram os dados ao cliente (pedido alheio → 404) e chamam os demais com a conta interna (`RouterClient`).
+
+## Stack (não atualizar sem spec aprovada)
+
+Java **1.8**, Spring Boot **2.0.1.RELEASE**, Spring Cloud **Finchley.RC1** (ROUTER: **Finchley.M9**), Eureka, Zuul,
+Ribbon, Hystrix, Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + MySQL 8 (driver 5.1.46), Lombok,
+springdoc-openapi 1.6.4, JUnit 4 + Mockito.
+
+O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
+frontend Angular/Flutter. Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
+ser implementadas sem a spec correspondente aprovada.
+
+## Comandos
+
+```bash
+export JAVA_HOME=~/.jdk/jdk1.8.0_212                       # JDK 8 desta máquina (os scripts usam esse caminho por padrão)
+./mvnw clean package                                        # build + testes de todos os módulos (verificação padrão)
+./mvnw -pl platform/service-users test                      # testes de um módulo
+docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3708 + Mailpit (:1025 SMTP, :8025 UI)
+resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
+resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
+resources/support/scripts/status.sh | stop-all.sh
+python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
+```
+
+Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco: `docker compose ... down -v`.
+
+## Testes (política)
+
+- **Não há smoke tests externos.** Toda verificação automatizada vive **dentro das aplicações**, com JUnit 4 +
+  Mockito, sem banco e sem rede (roda no CI com `./mvnw clean package`).
+- Por serviço: testes unitários de domínio/services/clients e **testes de fluxo** do contrato HTTP (MockMvc com
+  `RouterClient`, clients, gateways e repositórios mockados), cobrindo o caminho feliz e os erros (`errorCode`).
+- A collection Bruno (`resources/support/bruno/arch-demo`) é a ferramenta de verificação **manual** ponta a ponta com
+  a plataforma no ar.
+
+## Convenções de código
+
+- Pacote base `com.huntercodexs.archdemo.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/arch-demo/<service-name>/api`.
+- Status check obrigatório: o ROUTER chama `{path}/arch-demo-status` com basic auth = `eureka.security.login` antes de
+  repassar. Serviços novos usam `@GetMapping("/**/arch-demo-status")` e ids restritos a dígitos (`{id:[0-9]+}`).
+- **Serviços novos** (padrão de referência: `service-users`): `config/error` (`ApiError` com faixa de códigos própria,
+  `ApiException`, `ApiExceptionHandler`), corpo de erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper
+  estático, timestamps UTC truncados em segundos (colunas `datetime`).
+  Faixas: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
+  INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (só rotas
+  internas; próximo serviço: 11000–11099).
+  ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
+  `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
+  cliente logado, `50014` token de outro client que não o do Access-Code.
+- **Conta de serviço interna:** jobs e callbacks entre serviços (sem usuário) usam o client OAuth2 `arch_demo_internal`
+  (`client_credentials`) + Access-Code `SYS-INTERNAL` (`internalAccess=1`) via `InternalTokenProvider`. O
+  `RouterClient.exchange` repassa o token do usuário e cai na conta interna se não houver (ou se a requisição for de
+  cliente final, com `X-Customer-Id`); `exchangeInternal` usa sempre a interna. Rotas `.../internal/...` só aceitam Access-Code interno.
+- **Access-Code com rotas restritas:** `access_control_router.allowedRoutes` (padrões separados por vírgula; vazio =
+  todas; prefixo por segmentos, `*` = um segmento, `$` no fim = path exato), `anonymousRoutes` (spec 015) e `partnerCode` (o ROUTER envia `X-Partner-Code` ao serviço e rejeita esse header vindo do cliente). Parceiros
+  usam client OAuth2 com scope `partner` (somente `client_credentials`).
+- **Provedores externos** (adquirente, emissor de nota, sistema do parceiro) ficam atrás de uma interface no serviço
+  dono; a implementação simulada é um `@Component` trocável.
+- **OOP nos serviços de vendas:** value objects imutáveis em `domain/` (ex.: `Money`, `SeatCode`,
+  `SeatSelection`, ids tipados) validados no construtor (`IllegalArgumentException` → 400), persistidos por
+  `AttributeConverter` em `database/converter`. DTOs continuam com tipos simples + Bean Validation (contrato JSON);
+  entidades sem setters de status, com fábrica (`OrderEntity.reserve`) e transições (`cancel()`) regidas pelo `enum`.
+- **Compra em tempo real (spec 003):** `RESERVED → (tickets) → CONFIRMED → PAID | PAYMENT_PENDING → PAID`,
+  `CANCELED` e `PAID → REFUNDED` (`OrderStatus.canChangeTo`). Passos comuns (expirar, aprovar, compensar, estornar) em
+  `OrderSettlement`. Chamadas que podem ser repetidas são idempotentes: `Idempotency-Key` no `POST /orders` (também
+  enviada à reserva do parceiro), callbacks `/internal/` (o chamador reenvia em qualquer não-2xx; eventos do parceiro
+  deduplicados por `partnerId`+`eventId`) e estorno (`refundRequestedAt`/`refundedAt`, reenviado pela reconciliação).
+  Entidades alteradas por callbacks/jobs usam `@Version` (conflito → 409). Tempo via bean `Clock` (testável).
+- SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
+- Um banco por serviço, sem FK entre serviços. DDL de referência em `src/main/resources/database.sql` e criação do
+  banco em `resources/support/docker/mysql/init/00-arch-demo.sh`.
+- Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:root123}`.
+- Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
+- Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul, módulo no POM raiz, `env.sh`, seed,
+  collection Bruno, testes de fluxo, README).
+- Commits seguem o padrão existente: `tipo: [estado] [contexto] descrição` (ex.: `feat: [stabled] [work] ...`).
+
+## Finais de linha (importante)
+
+Vários arquivos legados usam **CRLF** (todos os `application.properties`, os POMs dos serviços e parte dos `.java` do
+authorizator/rules); os demais usam LF. Preserve o final de linha original ao editar: confira com
+`grep -c $'\r' <arquivo>` antes e use `git diff --stat` depois. Uma alteração de poucas linhas que aparece como o arquivo
+inteiro no diff indica que o CRLF foi perdido.
+
+## Fluxo de trabalho (spec-driven)
+
+1. Mudança não trivial → spec em `resources/specs/` (modelo `_template.md`, índice em `README.md`, número reservado
+   no `ROADMAP.md` quando existir), aprovada antes de implementar. Indique os RF/IMPL de origem do planning.
+2. Implemente em passos pequenos, com testes unitários e de fluxo no próprio serviço. Rode `./mvnw clean package`.
+   Se tocar comportamento HTTP, valide também manualmente pela collection Bruno com a plataforma no ar.
+3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, README e a collection
+   (Bruno → `generate-collections.py`).
+4. Melhorias encontradas fora do escopo vão para `resources/specs/BACKLOG.md`, não para o código.
+
+## Estrutura do repositório
+
+```
+platform/                 # um projeto Maven por serviço
+resources/planning/       # planejamento do produto (planning-NNNN.md)
+resources/specs/          # specs, baseline, roadmap, estado atual, backlog
+resources/diagrams/       # diagramas atuais (old/ = histórico)
+resources/midias/         # imagens usadas no README
+resources/support/        # docker, scripts, bruno, postman, .run (runtime, ignorado)
+.claude/skills/           # skills do projeto (spec, run-local, new-service)
+```
+
+## Limites e cuidados
+
+- **Não** commitar/pushar sem pedido explícito. **Não** alterar `LICENSE`.
+- `trash/` (inclusive dentro dos serviços), `resources/diagrams/old/`, `tasks.ods`: não usar nem editar, salvo pedido.
+- Credenciais nos `application.properties`/`database.sql` são **de demonstração**. Nunca introduza credenciais reais.
+- Upgrades de Java/Spring Boot/Spring Cloud ou troca do Zuul/OAuth2 só via spec (spec 004 do roadmap).
+- Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
+  máquina fica sem memória e o sistema mata processos.

@@ -1,0 +1,41 @@
+meta {
+  name: Choose Ticket Type (showtime to cancel)
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [
+      {
+        "seat": "{{cancelSeat}}",
+        "ticketType": "INTEIRA"
+      }
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Um assento, INTEIRA.
+}

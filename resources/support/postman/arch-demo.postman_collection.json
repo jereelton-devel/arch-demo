@@ -1,0 +1,7263 @@
+{
+ "info": {
+  "_postman_id": "1dc2e286-2531-5322-857f-95f13deab93d",
+  "name": "ARCH DEMO",
+  "description": "Gerada por resources/support/scripts/generate-collections.py a partir da collection Bruno. Execute as pastas em ordem (Run collection): o Get Token salva o accessToken e cada pasta usa as variaveis salvas pelas anteriores. Fluxo de vendas (spec 003): 07 a 14 (reserva, tipos de ingresso, confirmacao, compra com cartao, pagamento recusado, acesso do parceiro, PIX e eventos do parceiro); 15 limpa os dados.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "01 OAuth2",
+   "item": [
+    {
+     "name": "Get Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"accessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"refreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Gera o access token (grant password). Basic auth = client OAuth2; corpo = operador cadastrado no SERVICE-AUTHORIZATOR. Nao exige Access-Code.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{operatorUsername}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{operatorPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Refresh Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"accessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"refreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Renova o access token. O token anterior deixa de ser valido.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "refresh_token",
+         "type": "text"
+        },
+        {
+         "key": "refresh_token",
+         "value": "{{refreshToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Check Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/check_token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "check_token"
+       ]
+      },
+      "description": "Valida um token (o SERVICE-ROUTER faz essa chamada automaticamente em toda requisicao).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Authorizator Test",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/test",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "test"
+       ]
+      },
+      "description": "Endpoint de teste do SERVICE-AUTHORIZATOR.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "02 CEP (SERVICE-POSTAL-CODE)",
+   "item": [
+    {
+     "name": "Address (sync)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-postal-code/api/address",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-postal-code",
+        "api",
+        "address"
+       ]
+      },
+      "description": "Consulta de CEP (ViaCEP + cache local). Valida o rulesCode no SERVICE-RULES.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"webhook\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Address (async webhook)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 202\", function () {",
+         "  pm.response.to.have.status(202);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-postal-code/api/address",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-postal-code",
+        "api",
+        "address"
+       ]
+      },
+      "description": "Com webhook preenchido responde 202 e envia o resultado via POST para a URL informada. Troque a URL por um receptor seu; apenas http/https sao aceitos.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"webhook\": \"http://api.sample.com/receptor\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "03 Rules (SERVICE-RULES)",
+   "item": [
+    {
+     "name": "Check Rules",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-rules/api/check-rules",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-rules",
+        "api",
+        "check-rules"
+       ]
+      },
+      "description": "Verifica se um servico/rulesCode esta liberado (usado internamente pelo SERVICE-POSTAL-CODE).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"serviceId\": \"SERVICE-POSTAL-CODE\",\n  \"rulesCode\": \"{{rulesCode}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "04 Users",
+   "item": [
+    {
+     "name": "Create User",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"userEmail\", \"maria.\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"userId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users"
+       ]
+      },
+      "description": "Cria um usuario. O e-mail e gerado no pre-request (unico).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Maria da Silva\",\n  \"email\": \"{{userEmail}}\",\n  \"phone\": \"12999998888\",\n  \"birthDate\": \"1990-05-20\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Users",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users"
+       ]
+      },
+      "description": "Lista usuarios.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find User By Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users?email={{userEmail}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users"
+       ],
+       "query": [
+        {
+         "key": "email",
+         "value": "{{userEmail}}"
+        }
+       ]
+      },
+      "description": "Lista filtrando por e-mail.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get User",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users/{{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users",
+        "{{userId}}"
+       ]
+      },
+      "description": "Detalhe de um usuario.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Update User",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users/{{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users",
+        "{{userId}}"
+       ]
+      },
+      "description": "Atualiza todos os dados do usuario.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Maria da Silva Souza\",\n  \"email\": \"{{userEmail}}\",\n  \"phone\": \"12988887777\",\n  \"birthDate\": \"1990-05-20\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "05 User Addresses",
+   "item": [
+    {
+     "name": "Create Address",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"addressId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-user-addresses/api/addresses",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-user-addresses",
+        "api",
+        "addresses"
+       ]
+      },
+      "description": "Cria um endereco. Rua, bairro, cidade e UF vem do CEP (SERVICE-POSTAL-CODE); o usuario e validado no SERVICE-USERS.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"postalCode\": \"12090-002\",\n  \"number\": \"100\",\n  \"complement\": \"Apto 12\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List User Addresses",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-user-addresses/api/addresses?userId={{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-user-addresses",
+        "api",
+        "addresses"
+       ],
+       "query": [
+        {
+         "key": "userId",
+         "value": "{{userId}}"
+        }
+       ]
+      },
+      "description": "Enderecos de um usuario (sem userId lista todos).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Address",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-user-addresses/api/addresses/{{addressId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-user-addresses",
+        "api",
+        "addresses",
+        "{{addressId}}"
+       ]
+      },
+      "description": "Detalhe de um endereco.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "06 Mailer",
+   "item": [
+    {
+     "name": "Send Message",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"messageId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-mailer/api/messages",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-mailer",
+        "api",
+        "messages"
+       ]
+      },
+      "description": "Envia um e-mail para o endereco cadastrado do usuario. Localmente o e-mail aparece no Mailpit (http://localhost:8025).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"subject\": \"Bem-vindo(a)!\",\n  \"body\": \"Seu cadastro foi realizado com sucesso.\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List User Messages",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-mailer/api/messages?userId={{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-mailer",
+        "api",
+        "messages"
+       ],
+       "query": [
+        {
+         "key": "userId",
+         "value": "{{userId}}"
+        }
+       ]
+      },
+      "description": "Historico de mensagens de um usuario.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Message",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-mailer/api/messages/{{messageId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-mailer",
+        "api",
+        "messages",
+        "{{messageId}}"
+       ]
+      },
+      "description": "Detalhe de uma mensagem.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "07 Partner Integration",
+   "item": [
+    {
+     "name": "List Partners",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners"
+       ]
+      },
+      "description": "Parceiros (cinemas) integrados. URL e credenciais do parceiro nunca sao expostas. Salva o primeiro em partnerId (CINE-DEMO, atendido pelo SERVICE-PARTNER-SIMULATOR).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"showtimeId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "{{partnerId}}",
+        "showtimes"
+       ]
+      },
+      "description": "Sessoes do parceiro, lidas do sistema dele pelo conector. Salva a primeira em showtimeId.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{showtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "{{partnerId}}",
+        "showtimes",
+        "{{showtimeId}}"
+       ]
+      },
+      "description": "Sessao com o mapa de assentos (AVAILABLE, RESERVED, SOLD).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "08 Orders",
+   "item": [
+    {
+     "name": "Create Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"orderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Cria o pedido: valida o usuario (SERVICE-USERS), busca a sessao e reserva os assentos no parceiro (SERVICE-PARTNER-INTEGRATION) por 10 min. O header Idempotency-Key (gerado no pre-request) torna a chamada repetivel: a mesma chave devolve o mesmo pedido. Status RESERVED, com expiresAt e os tipos de ingresso da sessao (ticketTypes); total = null ate a escolha dos tipos (PUT /orders/{id}/tickets).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order Again (same key)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"same order\", function () {",
+         "  pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"orderId\")));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Retentativa com a mesma Idempotency-Key: devolve o mesmo pedido, sem reservar os assentos de novo no parceiro (a chave tambem e a Idempotency-Key da reserva). A mesma chave com outro conteudo responde 400 (5000).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{orderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{orderId}}"
+       ]
+      },
+      "description": "Detalhe de um pedido.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List User Orders",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders?userId={{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ],
+       "query": [
+        {
+         "key": "userId",
+         "value": "{{userId}}"
+        }
+       ]
+      },
+      "description": "Pedidos de um usuario (sem userId lista todos).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = 'CANCELED'\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = 'CUSTOMER'\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"CUSTOMER\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{orderId}}/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{orderId}}",
+        "cancel"
+       ]
+      },
+      "description": "Cancela o pedido (RESERVED ou CONFIRMED) e libera os assentos no parceiro. Cancelar de novo, ou um pedido PAID ou com PIX pendente, responde 409 (errorCode 5007).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Canceled Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5010\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5010);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{orderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{orderId}}",
+        "pay"
+       ]
+      },
+      "description": "Somente pedidos CONFIRMED podem ser pagos (errorCode 5010).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"PIX\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "09 Purchase",
+   "item": [
+    {
+     "name": "Pick Free Seats",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const free = body.seats.filter(s => s.status === \"AVAILABLE\" && !/^[AB]/.test(s.code)).map(s => s.code);",
+         "const price = code => body.ticketTypes.filter(t => t.code === code)[0].price;",
+         "const buy = free.slice(-2);",
+         "pm.collectionVariables.set(\"buySeats\", JSON.stringify(buy));",
+         "pm.collectionVariables.set(\"buyItems\", JSON.stringify([{ seat: buy[0], ticketType: \"INTEIRA\" }, { seat: buy[1], ticketType: \"MEIA_ESTUDANTE\" }]));",
+         "pm.collectionVariables.set(\"buyTotal\", price(\"INTEIRA\") + price(\"MEIA_ESTUDANTE\"));",
+         "pm.collectionVariables.set(\"refusedSeat\", free[free.length - 3]);",
+         "pm.collectionVariables.set(\"pixSeat\", free[free.length - 4]);",
+         "pm.collectionVariables.set(\"pixRefusedSeat\", free[free.length - 5]);",
+         "pm.collectionVariables.set(\"releaseSeat\", free[free.length - 6]);",
+         "pm.collectionVariables.set(\"boxOfficeSeat\", free[free.length - 7]);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{showtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "{{partnerId}}",
+        "showtimes",
+        "{{showtimeId}}"
+       ]
+      },
+      "description": "Mapa de assentos e tipos de ingresso da sessao (precos do parceiro). O script escolhe assentos livres para cada cenario (compra, recusa, PIX, eventos do parceiro): os vendidos ficam SOLD no simulador.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order To Pay",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"paidOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido RESERVED com os assentos escolhidos.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": {{buySeats}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Without Ticket Types",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"errorCode = 5014\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5014);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirmar exige um tipo de ingresso para cada assento (errorCode 5014).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Types (wrong quantity)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"errorCode = 5016\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5016);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "quantity deve ser o numero de assentos do pedido (errorCode 5016). Tipo inexistente ou assento fora do pedido: 5015.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 3,\n  \"items\": {{buyItems}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Types",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"total = INTEIRA + MEIA_ESTUDANTE\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(Number(pm.collectionVariables.get(\"buyTotal\")));",
+         "});",
+         "pm.test(\"2 items\", function () {",
+         "  pm.expect(pm.response.json().items.length).to.eql(2);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Um tipo por assento (INTEIRA e MEIA_ESTUDANTE): total = soma dos precos do parceiro. Pode ser repetido enquanto o pedido estiver RESERVED.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 2,\n  \"items\": {{buyItems}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Before Confirm",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5010\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5010);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Somente pedidos CONFIRMED podem ser pagos (errorCode 5010).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido: tipos e total travados; a reserva e conferida no parceiro.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (credit card)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"ticketsSent = true\", function () {",
+         "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Paga o pedido: SERVICE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o SERVICE-INVOICE emite a nota e o SERVICE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"2 tickets\", function () {",
+         "  pm.expect(pm.response.json().tickets.length).to.eql(2);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}"
+       ]
+      },
+      "description": "Pedido PAID com paymentId, invoiceNumber, itens por tipo e um ingresso (TKT-...) por assento.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5010\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5010);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{paidOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{paidOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Pedido ja pago: 409 (errorCode 5010).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"PIX\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Order Payments",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"[0].status = 'APPROVED'\", function () {",
+         "  pm.expect(pm.response.json()[0].status).to.eql(\"APPROVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"paymentId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-payment/api/payments?orderId={{paidOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-payment",
+        "api",
+        "payments"
+       ],
+       "query": [
+        {
+         "key": "orderId",
+         "value": "{{paidOrderId}}"
+        }
+       ]
+      },
+      "description": "Pagamentos do pedido no SERVICE-PAYMENT (o token do cartao nunca e gravado).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = 'APPROVED'\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"APPROVED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-payment/api/payments/{{paymentId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-payment",
+        "api",
+        "payments",
+        "{{paymentId}}"
+       ]
+      },
+      "description": "Detalhe do pagamento (transactionId da adquirente simulada).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Order Invoices",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"invoiceId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-invoice/api/invoices?orderId={{paidOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-invoice",
+        "api",
+        "invoices"
+       ],
+       "query": [
+        {
+         "key": "orderId",
+         "value": "{{paidOrderId}}"
+        }
+       ]
+      },
+      "description": "Nota do pedido no SERVICE-INVOICE, emitida em nome do parceiro (emissor simulado).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Invoice",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-invoice/api/invoices/{{invoiceId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-invoice",
+        "api",
+        "invoices",
+        "{{invoiceId}}"
+       ]
+      },
+      "description": "Detalhe da nota (numero SIM-ano-xxxx e codigo de verificacao).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "10 Refused Payment",
+   "item": [
+    {
+     "name": "Create Order (refused card)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"refusedOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido que tera o pagamento recusado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{refusedSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{refusedOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{refusedOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Um assento, INTEIRA.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [\n    {\n      \"seat\": \"{{refusedSeat}}\",\n      \"ticketType\": \"INTEIRA\"\n    }\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{refusedOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{refusedOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido: tipos e total travados; a reserva e conferida no parceiro.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Without Card Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode = 5000\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5000);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{refusedOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{refusedOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "CREDIT_CARD exige cardToken: o SERVICE-PAYMENT recusa (6003) e o ORDER responde 400 (errorCode 5000). O pedido continua CONFIRMED.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (declined card)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = PAYMENT_REFUSED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PAYMENT_REFUSED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{refusedOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{refusedOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "A adquirente simulada recusa tok_declined: os assentos sao liberados no parceiro e o pedido fica CANCELED (cancelReason PAYMENT_REFUSED).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_declined\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "11 Partner Access",
+   "item": [
+    {
+     "name": "Partner Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerAccessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Token do parceiro CINE-DEMO: client OAuth2 com scope 'partner', somente grant client_credentials.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{partnerClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{partnerClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Me",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"code = 'CINE-DEMO'\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(\"CINE-DEMO\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "me"
+       ]
+      },
+      "description": "Com o Access-Code do parceiro o ROUTER envia X-Partner-Code: o parceiro e identificado pela credencial, nunca pelo corpo da requisicao.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Own Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "{{partnerId}}",
+        "showtimes"
+       ]
+      },
+      "description": "O parceiro le as proprias sessoes pela plataforma.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Other Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"errorCode = 8008\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(8008);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/999999/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "999999",
+        "showtimes"
+       ]
+      },
+      "description": "Outro parceiro (existente ou nao): 403 (errorCode 8008).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Route Forbidden",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"code = 50009\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50009);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users"
+       ]
+      },
+      "description": "O Access-Code do parceiro so alcanca /service-partner-integration/: o ROUTER responde 403 (code 50009).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "13 PIX",
+   "item": [
+    {
+     "name": "Create Order (PIX)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"pixOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido que sera pago com PIX.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (PIX)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Um assento, MEIA_ESTUDANTE.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [\n    {\n      \"seat\": \"{{pixSeat}}\",\n      \"ticketType\": \"MEIA_ESTUDANTE\"\n    }\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (PIX)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido: tipos e total travados; a reserva e conferida no parceiro.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (PIX)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+         "});",
+         "pm.test(\"pix.qrCode\", function () {",
+         "  pm.expect(pm.response.json().pix.qrCode).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"pixPaymentId\", body.paymentId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "PIX: o pedido fica PAYMENT_PENDING com pix.qrCode, valido ate o fim da reserva (pix.expiresAt). A adquirente simulada liquida o PIX em ~5 s (payment.simulator.pix-settle-seconds) e o SERVICE-PAYMENT avisa o ORDER pela rota interna (Access-Code SYS-INTERNAL).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"PIX\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Pending PIX Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5007\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5007);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixOrderId}}/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixOrderId}}",
+        "cancel"
+       ]
+      },
+      "description": "Um PIX pendente nao pode ser cancelado pelo cliente: termina pela liquidacao ou pelo vencimento.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid PIX Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 9000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"invoiceNumber\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber).to.not.eql(null);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixOrderId}}"
+       ]
+      },
+      "description": "Espera a liquidacao (pre-request de 9 s): PIX aprovado -> assentos confirmados no parceiro -> PAID -> nota -> e-mail. Sem o aviso, a reconciliacao do ORDER (60 s) consulta o pagamento.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get PIX Payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = APPROVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"APPROVED\");",
+         "});",
+         "pm.test(\"method = PIX\", function () {",
+         "  pm.expect(pm.response.json().method).to.eql(\"PIX\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-payment/api/payments/{{pixPaymentId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-payment",
+        "api",
+        "payments",
+        "{{pixPaymentId}}"
+       ]
+      },
+      "description": "Pagamento PIX liquidado (settledAt).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (PIX refused)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"pixRefusedOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido cujo PIX sera recusado na demonstracao.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixRefusedSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (PIX refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixRefusedOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixRefusedOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Um assento, INTEIRA.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [\n    {\n      \"seat\": \"{{pixRefusedSeat}}\",\n      \"ticketType\": \"INTEIRA\"\n    }\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (PIX refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixRefusedOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixRefusedOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido: tipos e total travados; a reserva e conferida no parceiro.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (PIX refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"pixRefusedPaymentId\", body.paymentId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixRefusedOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixRefusedOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "PIX criado (PAYMENT_PENDING).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"PIX\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Simulate PIX Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = REFUSED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"REFUSED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-payment/api/payments/{{pixRefusedPaymentId}}/simulate-pix",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-payment",
+        "api",
+        "payments",
+        "{{pixRefusedPaymentId}}",
+        "simulate-pix"
+       ]
+      },
+      "description": "Demonstracao: a adquirente simulada recusa o PIX na hora (antes da liquidacao automatica).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"approve\": false\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Refused PIX Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 3000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = PAYMENT_REFUSED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PAYMENT_REFUSED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixRefusedOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{pixRefusedOrderId}}"
+       ]
+      },
+      "description": "O aviso do SERVICE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "14 Partner Events",
+   "item": [
+    {
+     "name": "Simulator Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const other = body.filter(s => s.status === \"SCHEDULED\" && String(s.id) !== String(pm.collectionVariables.get(\"showtimeId\")));",
+         "pm.collectionVariables.set(\"cancelShowtimeId\", other.length ? other[other.length - 1].id : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes"
+       ]
+      },
+      "description": "Sistema do parceiro (simulador, fora da plataforma, header X-Api-Key). O script escolhe outra sessao SCHEDULED para o cenario de sessao cancelada. Sem sessao disponivel (ja canceladas em execucoes anteriores), recrie os dados com docker compose ... down -v."
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (box office release)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"releaseOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"releaseReservationCode\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido RESERVED cuja reserva sera liberada pelo parceiro na bilheteria.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{releaseSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Box Office Release",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = RELEASED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RELEASED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/reservations/{{releaseReservationCode}}/box-office-release",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "reservations",
+        "{{releaseReservationCode}}",
+        "box-office-release"
+       ]
+      },
+      "description": "O parceiro libera a reserva na bilheteria e avisa a plataforma: webhook RESERVATION_RELEASED via ROUTER (client_credentials + PTN-CINE-DEMO, X-Timestamp + X-Signature HMAC-SHA256) -> PARTNER-INTEGRATION (grava o evento, 202) -> ORDER (rota interna)."
+     },
+     "response": []
+    },
+    {
+     "name": "Get Released Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = PARTNER_RELEASED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PARTNER_RELEASED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{releaseOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{releaseOrderId}}"
+       ]
+      },
+      "description": "O evento cancela o pedido (pre-request de 8 s).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pick Seat (showtime to cancel)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const free = body.seats.filter(s => s.status === \"AVAILABLE\").map(s => s.code);",
+         "pm.collectionVariables.set(\"cancelSeat\", free[free.length - 1]);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{cancelShowtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "{{partnerId}}",
+        "showtimes",
+        "{{cancelShowtimeId}}"
+       ]
+      },
+      "description": "Assento livre na sessao que o parceiro vai cancelar.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (showtime to cancel)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"total = null\", function () {",
+         "  pm.expect(pm.response.json().total).to.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"canceledShowtimeOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{orderKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido que sera pago e depois estornado pelo cancelamento da sessao.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{cancelShowtimeId}}\",\n  \"seats\": [\n    \"{{cancelSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (showtime to cancel)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{canceledShowtimeOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Um assento, INTEIRA.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [\n    {\n      \"seat\": \"{{cancelSeat}}\",\n      \"ticketType\": \"INTEIRA\"\n    }\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (showtime to cancel)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{canceledShowtimeOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido: tipos e total travados; a reserva e conferida no parceiro.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (showtime to cancel)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{canceledShowtimeOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Pedido pago com cartao.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{cancelShowtimeId}}/cancel",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{cancelShowtimeId}}",
+        "cancel"
+       ]
+      },
+      "description": "O parceiro cancela a sessao (idempotente) e avisa a plataforma: SHOWTIME_CANCELED."
+     },
+     "response": []
+    },
+    {
+     "name": "Get Refunded Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = REFUNDED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"REFUNDED\");",
+         "});",
+         "pm.test(\"refundedAt\", function () {",
+         "  pm.expect(pm.response.json().refundedAt).to.not.eql(null);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{canceledShowtimeOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{canceledShowtimeOrderId}}"
+       ]
+      },
+      "description": "Pedido pago de sessao cancelada: estorno no SERVICE-PAYMENT, REFUNDED e e-mail ao cliente (pre-request de 8 s). Pedidos ainda abertos da sessao ficam CANCELED (SHOWTIME_CANCELED).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Box Office Sale",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{showtimeId}}/box-office-sales",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{showtimeId}}",
+        "box-office-sales"
+       ]
+      },
+      "description": "Venda na bilheteria do parceiro: o assento fica SOLD e a plataforma recebe SEATS_CHANGED (so registra em log).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"seats\": [\n    \"{{boxOfficeSeat}}\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Webhook Without Signature",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});",
+         "pm.test(\"errorCode = 8010\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(8010);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "X-Timestamp",
+        "value": "1764763200",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/events",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "events"
+       ]
+      },
+      "description": "Evento do parceiro sem X-Signature: o PARTNER-INTEGRATION rejeita (401, errorCode 8010). Timestamp fora da janela de 300 s: 8011.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"eventId\": \"bru-unsigned\",\n  \"type\": \"SEATS_CHANGED\",\n  \"occurredAt\": \"2026-12-03T12:00:00\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"A1\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Internal Route Forbidden",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"code = 50011\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50011);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/internal/partner-events",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "internal",
+        "partner-events"
+       ]
+      },
+      "description": "Rotas /internal/ so aceitam o Access-Code interno (SYS-INTERNAL): com XYZ-123 o ROUTER responde 403 (50011).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"eventId\": \"bru-forbidden\",\n  \"partnerId\": {{partnerId}},\n  \"type\": \"SEATS_CHANGED\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "15 Cleanup",
+   "item": [
+    {
+     "name": "Delete Address",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-user-addresses/api/addresses/{{addressId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-user-addresses",
+        "api",
+        "addresses",
+        "{{addressId}}"
+       ]
+      },
+      "description": "Remove o endereco criado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Delete User",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users/{{userId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users",
+        "{{userId}}"
+       ]
+      },
+      "description": "Remove o usuario criado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "16 Customer Account",
+   "item": [
+    {
+     "name": "App Anonymous Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"appAnonToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Token anonimo do app do cliente (client arch_demo_customer_app, client_credentials): so as rotas anonimas do APP-WEB.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Terms Of Use",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"versao vigente\", function () {",
+         "  pm.expect(pm.response.json().version).to.eql(\"1.0\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"termsVersion\", body.version);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/terms",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "terms"
+       ]
+      },
+      "description": "Termo de uso vigente (rota anonima). A versao vai no cadastro (acceptedTermsVersion).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Order Without Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});",
+         "pm.test(\"50013\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50013);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Fluxo 'nao logado -> login': rota de cliente com token anonimo, o ROUTER responde 50013.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"1\",\n  \"seats\": [\"A1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Forged Customer Header",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"50012\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50012);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "X-Customer-Id",
+        "value": "1",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners"
+       ]
+      },
+      "description": "X-Customer-Id e injetado so pelo ROUTER; enviado pelo cliente -> 50012.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Operator Token On App Access-Code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});",
+         "pm.test(\"50014\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50014);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "O token precisa ser do client do Access-Code: token de operador (pasta 01) com APP-WEB -> 50014.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Sign Up",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"customerEmail\", \"joana.\" + Date.now() + \"@example.com\");",
+         "pm.collectionVariables.set(\"customerPassword\", \"secret123\");",
+         "const d = [];",
+         "for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));",
+         "for (const n of [9, 10]) {",
+         "  let s = 0;",
+         "  for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);",
+         "  const r = (s * 10) % 11;",
+         "  d.push(r === 10 ? 0 : r);",
+         "}",
+         "pm.collectionVariables.set(\"customerDocument\", d.join(\"\"));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"pendente\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PENDING_VERIFICATION\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"customerId\", body.userId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "description": "Fluxo 'sem conta -> criar conta' (rota anonima): usuario pendente + endereco (CEP) + credencial no AUTHORIZATOR + e-mail com o token. E-mail e CPF gerados no pre-request.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"1.0\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Sign Up Duplicated Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"2002\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2002);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "description": "Mesmo e-mail -> 409 2002 (nada e criado).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"1.0\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login Before Verification",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"invalid_grant\", function () {",
+         "  pm.expect(pm.response.json().error).to.eql(\"invalid_grant\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Conta pendente nao loga (invalid_grant: account not verified).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{customerEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{customerPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Verification Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"um e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"mailpitMessageId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{customerEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "Busca no Mailpit (API local, :8025) o e-mail de validacao enviado pelo SERVICE-MAILER."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Verification Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Token: (\\S+)/);",
+         "pm.collectionVariables.set(\"verificationToken\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{mailpitMessageId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{mailpitMessageId}}"
+       ]
+      },
+      "description": "Le a linha 'Token: <valor>' do e-mail (no app, o cliente abre o link ou digita o codigo)."
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"ativa\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "verification"
+       ]
+      },
+      "description": "Valida o e-mail: credencial ativada no AUTHORIZATOR e conta ACTIVE.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"2006\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2006);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "verification"
+       ]
+      },
+      "description": "Conta ja validada -> 409 2006.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"customerAccessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"customerRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Login do cliente (grant password no client do app). No token: user_name = customer:{userId}.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{customerEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{customerPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer Refresh Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"customerAccessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Renova o token do cliente.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "refresh_token",
+         "type": "text"
+        },
+        {
+         "key": "refresh_token",
+         "value": "{{customerRefreshToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "My Account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"dono\", function () {",
+         "  pm.expect(pm.response.json().userId).to.eql(pm.collectionVariables.get(\"customerId\"));",
+         "});",
+         "pm.test(\"ativa\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "me"
+       ]
+      },
+      "description": "Dados do cliente logado (X-Customer-Id injetado pelo ROUTER); CPF mascarado, sem senha.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Update My Account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"nome\", function () {",
+         "  pm.expect(pm.response.json().name).to.eql(\"Joana Cliente Souza\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/accounts/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "accounts",
+        "me"
+       ]
+      },
+      "description": "Atualiza nome, telefone e nascimento (e-mail e CPF nao mudam aqui).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Joana Cliente Souza\",\n  \"phone\": \"12988880000\",\n  \"birthDate\": \"1995-03-10\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"appShowtimeId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/1/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "1",
+        "showtimes"
+       ]
+      },
+      "description": "Catalogo anonimo: sessoes do parceiro 1 (rota liberada ao APP-WEB com '*'). Usa a primeira (a pasta 14 cancela outra).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pick Customer Seat",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const free = body.seats.filter(s => s.status === \"AVAILABLE\" && /^[AB]/.test(s.code)).map(s => s.code);",
+         "pm.collectionVariables.set(\"appSeat\", free[0]);",
+         "pm.collectionVariables.set(\"appTicketType\", body.ticketTypes[0].code);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/1/showtimes/{{appShowtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "1",
+        "showtimes",
+        "{{appShowtimeId}}"
+       ]
+      },
+      "description": "Assento livre nas fileiras A/B (as outras pastas usam as demais fileiras).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order For Another User",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"5021\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5021);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "O cliente so compra para si: userId diferente do token -> 403 5021.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": 1,\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Customer Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"comprador = token\", function () {",
+         "  pm.expect(pm.response.json().userId).to.eql(pm.collectionVariables.get(\"customerId\"));",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"appOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido do cliente logado, sem userId no corpo (vem do X-Customer-Id).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Customer Ticket",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{appOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{appOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Tipo de ingresso do assento.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"{{appSeat}}\", \"ticketType\": \"{{appTicketType}}\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Customer Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"confirmado\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{appOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{appOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Confirma o pedido.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Customer Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"pago\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{appOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{appOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Pagamento por cartao. O ORDER chama PAYMENT, PARTNER-INTEGRATION, INVOICE e MAILER com a conta interna (o APP-WEB nao alcanca essas rotas).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List My Orders",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"so o dele\", function () {",
+         "  pm.expect(pm.response.json().length).to.eql(1);",
+         "  pm.expect(pm.response.json()[0].id).to.eql(pm.collectionVariables.get(\"appOrderId\"));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "O cliente lista so os proprios pedidos.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Operator Lists Orders",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"otherOrderId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Operador (pasta 01) ve todos os pedidos; guarda um pedido de outro usuario.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Order Of Another Customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 404\", function () {",
+         "  pm.response.to.have.status(404);",
+         "});",
+         "pm.test(\"5001\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5001);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{otherOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-order",
+        "api",
+        "orders",
+        "{{otherOrderId}}"
+       ]
+      },
+      "description": "Pedido de outro usuario -> 404 5001 (nao revela que existe).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Delete Customer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-users/api/users/{{customerId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-users",
+        "api",
+        "users",
+        "{{customerId}}"
+       ]
+      },
+      "description": "Limpeza pelo operador: remove o usuario e a credencial no AUTHORIZATOR.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login After Delete",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"invalid_grant\", function () {",
+         "  pm.expect(pm.response.json().error).to.eql(\"invalid_grant\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/arch-demo/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "arch-demo",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Sem credencial, o login falha.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{customerEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{customerPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  }
+ ],
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:33001"
+  },
+  {
+   "key": "accessCode",
+   "value": "XYZ-123"
+  },
+  {
+   "key": "clientId",
+   "value": "arch_demo_client_1"
+  },
+  {
+   "key": "clientSecret",
+   "value": "11111111-2222-3333-4444-555555555555"
+  },
+  {
+   "key": "operatorUsername",
+   "value": "OAUTH2DEMO_USER"
+  },
+  {
+   "key": "operatorPassword",
+   "value": "1234567890"
+  },
+  {
+   "key": "rulesCode",
+   "value": "XYZ12345"
+  },
+  {
+   "key": "postalCode",
+   "value": "12090002"
+  },
+  {
+   "key": "partnerAccessCode",
+   "value": "PTN-CINE-DEMO"
+  },
+  {
+   "key": "partnerClientId",
+   "value": "arch_demo_partner_cine_demo"
+  },
+  {
+   "key": "partnerClientSecret",
+   "value": "11111111-2222-3333-4444-777777777777"
+  },
+  {
+   "key": "partnerSimulatorUrl",
+   "value": "http://localhost:33010/partner-simulator/api"
+  },
+  {
+   "key": "partnerApiKey",
+   "value": "cine-demo-api-key-0001"
+  },
+  {
+   "key": "appAccessCode",
+   "value": "APP-WEB"
+  },
+  {
+   "key": "appClientId",
+   "value": "arch_demo_customer_app"
+  },
+  {
+   "key": "appClientSecret",
+   "value": "11111111-2222-3333-4444-999999999999"
+  },
+  {
+   "key": "mailpitUrl",
+   "value": "http://localhost:8025"
+  },
+  {
+   "key": "accessToken",
+   "value": ""
+  },
+  {
+   "key": "refreshToken",
+   "value": ""
+  },
+  {
+   "key": "userEmail",
+   "value": ""
+  },
+  {
+   "key": "userId",
+   "value": ""
+  },
+  {
+   "key": "addressId",
+   "value": ""
+  },
+  {
+   "key": "messageId",
+   "value": ""
+  },
+  {
+   "key": "showtimeId",
+   "value": ""
+  },
+  {
+   "key": "partnerId",
+   "value": ""
+  },
+  {
+   "key": "orderKey",
+   "value": ""
+  },
+  {
+   "key": "orderId",
+   "value": ""
+  },
+  {
+   "key": "paymentId",
+   "value": ""
+  },
+  {
+   "key": "invoiceId",
+   "value": ""
+  },
+  {
+   "key": "paidOrderId",
+   "value": ""
+  },
+  {
+   "key": "buySeats",
+   "value": ""
+  },
+  {
+   "key": "buyItems",
+   "value": ""
+  },
+  {
+   "key": "buyTotal",
+   "value": ""
+  },
+  {
+   "key": "refusedSeat",
+   "value": ""
+  },
+  {
+   "key": "pixSeat",
+   "value": ""
+  },
+  {
+   "key": "pixRefusedSeat",
+   "value": ""
+  },
+  {
+   "key": "releaseSeat",
+   "value": ""
+  },
+  {
+   "key": "boxOfficeSeat",
+   "value": ""
+  },
+  {
+   "key": "refusedOrderId",
+   "value": ""
+  },
+  {
+   "key": "partnerAccessToken",
+   "value": ""
+  },
+  {
+   "key": "pixRefusedPaymentId",
+   "value": ""
+  },
+  {
+   "key": "pixRefusedOrderId",
+   "value": ""
+  },
+  {
+   "key": "pixPaymentId",
+   "value": ""
+  },
+  {
+   "key": "pixOrderId",
+   "value": ""
+  },
+  {
+   "key": "canceledShowtimeOrderId",
+   "value": ""
+  },
+  {
+   "key": "releaseOrderId",
+   "value": ""
+  },
+  {
+   "key": "releaseReservationCode",
+   "value": ""
+  },
+  {
+   "key": "cancelSeat",
+   "value": ""
+  },
+  {
+   "key": "cancelShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "customerAccessToken",
+   "value": ""
+  },
+  {
+   "key": "customerEmail",
+   "value": ""
+  },
+  {
+   "key": "customerPassword",
+   "value": ""
+  },
+  {
+   "key": "customerDocument",
+   "value": ""
+  },
+  {
+   "key": "customerId",
+   "value": ""
+  },
+  {
+   "key": "appShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "appSeat",
+   "value": ""
+  },
+  {
+   "key": "appTicketType",
+   "value": ""
+  },
+  {
+   "key": "otherOrderId",
+   "value": ""
+  },
+  {
+   "key": "appAnonToken",
+   "value": ""
+  },
+  {
+   "key": "termsVersion",
+   "value": ""
+  },
+  {
+   "key": "appOrderId",
+   "value": ""
+  },
+  {
+   "key": "mailpitMessageId",
+   "value": ""
+  },
+  {
+   "key": "verificationToken",
+   "value": ""
+  },
+  {
+   "key": "customerRefreshToken",
+   "value": ""
+  }
+ ]
+}

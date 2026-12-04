@@ -1,0 +1,35 @@
+meta {
+  name: Pick Customer Seat
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/1/showtimes/{{appShowtimeId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  const free = res.body.seats.filter(s => s.status === "AVAILABLE" && /^[AB]/.test(s.code)).map(s => s.code);
+  bru.setVar("appSeat", free[0]);
+  bru.setVar("appTicketType", res.body.ticketTypes[0].code);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Assento livre nas fileiras A/B (as outras pastas usam as demais fileiras).
+}

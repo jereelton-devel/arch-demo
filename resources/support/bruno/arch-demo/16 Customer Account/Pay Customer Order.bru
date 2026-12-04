@@ -1,0 +1,39 @@
+meta {
+  name: Pay Customer Order
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{appOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{customerAccessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("pago", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  Pagamento por cartao. O ORDER chama PAYMENT, PARTNER-INTEGRATION, INVOICE e MAILER com a conta interna (o APP-WEB nao alcanca essas rotas).
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Get Refused PIX Order
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-order/api/orders/{{pixRefusedOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(3000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = PAYMENT_REFUSED", function () {
+    expect(res.body.cancelReason).to.equal("PAYMENT_REFUSED");
+  });
+}
+
+docs {
+  O aviso do SERVICE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).
+}

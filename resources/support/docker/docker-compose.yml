@@ -1,0 +1,36 @@
+# Infraestrutura local do ARCH DEMO (os servicos Java rodam no host - ver resources/support/scripts).
+# Uso (a partir da raiz): docker compose -f resources/support/docker/docker-compose.yml up -d
+# Reset dos bancos (recarrega os seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
+name: arch-demo
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: arch-demo-mysql
+    # mysql-connector-java 5.1.46 (Spring Boot 2.0.1) nao suporta caching_sha2_password
+    command: ["--default-authentication-plugin=mysql_native_password"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root123}
+      TZ: UTC
+    ports:
+      - "3708:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - ../../../platform:/seed:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD:-root123}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: arch-demo-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

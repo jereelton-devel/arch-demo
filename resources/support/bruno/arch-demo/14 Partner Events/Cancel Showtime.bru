@@ -1,0 +1,28 @@
+meta {
+  name: Cancel Showtime
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/showtimes/{{cancelShowtimeId}}/cancel
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+}
+
+docs {
+  O parceiro cancela a sessao (idempotente) e avisa a plataforma: SHOWTIME_CANCELED.
+}

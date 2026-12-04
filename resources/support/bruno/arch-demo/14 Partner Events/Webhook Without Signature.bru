@@ -1,0 +1,45 @@
+meta {
+  name: Webhook Without Signature
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/arch-demo/service-partner-integration/api/partners/events
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+  X-Timestamp: 1764763200
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+body:json {
+  {
+    "eventId": "bru-unsigned",
+    "type": "SEATS_CHANGED",
+    "occurredAt": "2026-12-03T12:00:00",
+    "showtimeId": "{{showtimeId}}",
+    "seats": [
+      "A1"
+    ]
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode = 8010", function () {
+    expect(res.body.errorCode).to.equal(8010);
+  });
+}
+
+docs {
+  Evento do parceiro sem X-Signature: o PARTNER-INTEGRATION rejeita (401, errorCode 8010). Timestamp fora da janela de 300 s: 8011.
+}

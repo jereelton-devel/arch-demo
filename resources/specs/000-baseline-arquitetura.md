@@ -1,0 +1,142 @@
+# 000 — Baseline da arquitetura
+
+- **Status:** concluida (documento de referência; atualize quando a arquitetura mudar)
+- **Data:** 2026-12-03 (reconstruída a partir do código em `platform/` e dos diagramas em `resources/diagrams/`)
+- **Origem:** IMPL001 ("iniciar o projeto conforme já está definido e estruturado")
+
+> O histórico anterior das specs (antigas 000–004, incluindo a "003 — plataforma de vendas de ingressos") não foi
+> versionado e se perdeu na reorganização do repositório. Esta baseline consolida o que o código implementa hoje e
+> substitui aquelas referências.
+
+## Visão do produto
+
+Plataforma de serviços para cinema (ver `resources/planning/planning-0001.md`): parceiros (operadores de cinema)
+integram seus sistemas à plataforma, e o cliente final compra ingressos por ela. O parceiro é responsável por adequar
+o próprio sistema à integração.
+
+## Diagramas
+
+| Arquivo | Papel |
+|---|---|
+| `resources/diagrams/Platform-Architecture.png` (e `.drawio.png`, editável no draw.io) | **Estado implementado**, com serviços, bancos, portas, namespaces e fluxos |
+| `resources/diagrams/old/` | Histórico, fora de uso (inclui as visões Components/Design, descontinuadas em 2026-12-03) |
+
+**Divergência resolvida (2026-12-03):** as antigas visões Components/Design mostravam o parceiro (CUSTOMERS) chamando o PARTNER-INTEGRATION com
+`X-Api-Key`, antes do gateway. Platform-Architecture mostra o PARTNER-INTEGRATION chamando o sistema do parceiro
+(`X-Api-Key`) e o parceiro entrando pelo ROUTER (`client_credentials` + Access-Code). **Decisões (2026-12-03):** a integração
+é **nos dois sentidos** (hoje existem a saída plataforma → parceiro e o acesso do parceiro via ROUTER; os eventos do
+parceiro vêm na spec 003), e o PARTNER-INTEGRATION **não** é exposto; todo tráfego do parceiro para a plataforma
+passa pelo ROUTER, e os eventos (webhooks) do parceiro são assinados com HMAC (`X-Timestamp` + `X-Signature`), conforme
+a spec 003. A `X-Api-Key` vale só para a saída (plataforma → sistema do parceiro). As visões
+Components/Design foram movidas para `old/`; o Platform-Architecture passou a mostrar o parceiro entrando pelo ROUTER.
+
+## Serviços
+
+| Serviço | Namespace | Porta | Banco (MySQL :3708) | Papel |
+|---|---|---|---|---|
+| SERVICE-DISCOVERY | infra | 33000 | — | Eureka Server (basic auth) |
+| SERVICE-ROUTER | infra | 33001 | `arch_demo_router` | Zuul + `AccessControlRouterFilter` |
+| SERVICE-AUTHORIZATOR | core | aleatória | `arch_demo_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
+| SERVICE-RULES | core | aleatória | `arch_demo_rules` | Regras de uso (`POST /check-rules`) |
+| SERVICE-POSTAL-CODE | core | aleatória | `arch_demo_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
+| SERVICE-USERS | users | aleatória | `arch_demo_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
+| SERVICE-USER-ADDRESSES | users | aleatória | `arch_demo_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
+| SERVICE-MAILER | users | aleatória | `arch_demo_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
+| SERVICE-PARTNER-INTEGRATION | integration | aleatória | `arch_demo_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
+| SERVICE-ORDER | sales | aleatória | `arch_demo_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
+| SERVICE-PAYMENT | sales | aleatória | `arch_demo_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| SERVICE-INVOICE | sales | aleatória | `arch_demo_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| SERVICE-PARTNER-SIMULATOR | externo | 33010 | `arch_demo_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
+
+Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025).
+
+## Comunicação e segurança
+
+- Cliente → `SERVICE-ROUTER :33001` → serviço (rotas Zuul por service-id → Eureka/Ribbon).
+- Chamadas **entre serviços** também passam pelo ROUTER, repassando `Authorization: Bearer` e `Access-Code`
+  (`RouterClient` nos serviços novos; `rules/RulesService` no POSTAL-CODE). Sem usuário (callbacks, jobs), a conta de
+  serviço interna (`arch_demo_internal` + `SYS-INTERNAL`). Não há mensageria: os eventos são callbacks HTTP internos
+  idempotentes, com retentativa e reconciliação.
+- O `AccessControlRouterFilter` executa, nesta ordem:
+  1. Path suspeito (`;`, `%2F`, `..`) → 400 (`50008`); `X-Partner-Code` (`50010`) ou `X-Customer-Id` (`50012`)
+     enviados pelo cliente → 400.
+  2. Status do serviço: `GET {path}/arch-demo-status` com basic auth = `eureka.security.login`.
+  3. Access-Code (tabela `access_control_router`: `basicAuth`, `grantType`, `urlCheckToken`, `allowedRoutes`,
+     `partnerCode`, `internalAccess`, `customerAccess`, `anonymousRoutes`). Uma rota `/internal/` com Access-Code não
+     interno gera `50011` e uma rota fora das `allowedRoutes` gera `50009` (padrões por segmento; `*` = um segmento,
+     `$` = path exato).
+  4. Token: `check_token` no AUTHORIZATOR. O `client_id` do token tem de ser o client do Access-Code e token de
+     cliente só vale em Access-Code de cliente (`50014`). Em Access-Code de cliente, o ROUTER injeta `X-Customer-Id`
+     (`user_name = customer:{id}`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`) (spec 015).
+- Access-Codes de demonstração: `XYZ-123`, `XYZ-456` (grant `password`), `PTN-CINE-DEMO` (parceiro CINE-DEMO,
+  `client_credentials`, restrito a `/huntercodexs/arch-demo/service-partner-integration/`; o ROUTER injeta
+  `X-Partner-Code: CINE-DEMO`) e `SYS-INTERNAL` (conta de serviço `arch_demo_internal`, `client_credentials`,
+  `internalAccess=1`: único aceito em rotas `/internal/`; spec 003) e `APP-WEB` (app do cliente final,
+  `arch_demo_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015).
+
+## Conta do cliente final (spec 015)
+
+1. Sem login, o app usa token `client_credentials` do `arch_demo_customer_app` com `APP-WEB`: termo
+   (`GET /accounts/terms`), cadastro, validação e catálogo.
+2. `POST /accounts/sign-up` (USERS, saga com compensação, conta de serviço interna): usuário `PENDING_VERIFICATION`
+   (CPF único, termo vigente) → endereço (USER-ADDRESSES + CEP) → credencial (AUTHORIZATOR,
+   `POST /internal/customers`) → token de validação (só o SHA-256 em `user_email_verifications`, 24 h, uso único) por
+   e-mail (MAILER). Falha no endereço/credencial desfaz o que foi criado; falha só no e-mail mantém a conta (reenvio).
+3. `POST /accounts/verification`: ativa a credencial e depois a conta (`ACTIVE`). Login bloqueado antes disso; 5
+   senhas erradas bloqueiam por 15 min.
+4. Login `password` no client do app → token `customer:{userId}`; o ROUTER injeta `X-Customer-Id`. `GET/PUT
+   /accounts/me`; no ORDER o pedido é do cliente (`userId` diferente → `5021`), a lista traz só os dele e pedido alheio
+   → 404 `5001`. Em requisição de cliente, o `RouterClient` do ORDER chama os demais serviços com a conta interna.
+
+## Fluxo de vendas (spec 003)
+
+1. `POST /orders` (header `Idempotency-Key` opcional): o ORDER valida o usuário (USERS), busca a sessão (tipos de
+   ingresso e preços do parceiro) e reserva os assentos no parceiro com a mesma chave (PARTNER-INTEGRATION → conector →
+   sistema do parceiro), por 10 min. O pedido nasce `RESERVED` com `expiresAt`.
+2. `PUT /orders/{id}/tickets`: tipo de ingresso por assento → `total`. `POST /orders/{id}/confirm`: confere a reserva
+   no parceiro → `CONFIRMED`.
+3. `POST /orders/{id}/pay` (só `CONFIRMED`):
+   - cartão aprovado: confirma a reserva no parceiro → `PAID` → INVOICE emite a nota em nome do parceiro → MAILER
+     envia os ingressos; se o parceiro não confirmar, estorno + `CANCELED(RESERVATION_LOST)` (409 `5018`);
+   - cartão recusado: libera os assentos → `CANCELED(PAYMENT_REFUSED)`;
+   - PIX: `PAYMENT_PENDING` com QR code; o PAYMENT liquida (adquirente simulada) e avisa o ORDER em
+     `POST /internal/orders/{id}/payment-events` (aprovado → mesmo caminho do cartão; recusado/vencido → `CANCELED`;
+     pago depois de o pedido terminar → estorno).
+4. `POST /orders/{id}/cancel`: só `RESERVED`/`CONFIRMED`; libera os assentos → `CANCELED(CUSTOMER)`.
+5. Parceiro → plataforma: o simulador envia eventos (`RESERVATION_EXPIRED`, `RESERVATION_RELEASED`,
+   `SHOWTIME_CANCELED`, `SEATS_CHANGED`) ao ROUTER com `client_credentials` + `PTN-CINE-DEMO` e assinatura HMAC; o
+   PARTNER-INTEGRATION verifica, grava (`partner_events`) e repassa ao ORDER (`POST /internal/partner-events`), que
+   cancela os pedidos abertos e estorna os pagos de sessão cancelada (`REFUNDED`).
+6. Reconciliação do ORDER (60 s): reservas vencidas → `CANCELED(EXPIRED)`; PIX sem aviso → consulta o PAYMENT;
+   estornos pendentes → reenvia. O parceiro também consulta seus dados pela plataforma (`GET /partners/me`, sessões e
+   reservas) com `PTN-CINE-DEMO`.
+
+Transições (`OrderStatus.canChangeTo`): `RESERVED → CONFIRMED | CANCELED`; `CONFIRMED → PAID | PAYMENT_PENDING |
+CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
+
+## Convenções
+
+- Pacote `com.huntercodexs.archdemo.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/arch-demo/<service-name>/api`.
+- Status check obrigatório: `@GetMapping("/**/arch-demo-status")`; ids nos paths restritos a dígitos (`{id:[0-9]+}`).
+- Serviços novos seguem `service-users`: `config/error` (`ApiError` com faixa própria, `ApiException`,
+  `ApiExceptionHandler`), erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper estático, timestamps UTC
+  truncados em segundos.
+- Faixas de erro: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
+  INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (rotas
+  internas); próximo serviço: 11000–11099. ROUTER: 50001–50014.
+- OOP (domínio de vendas): value objects imutáveis em `domain/` (`Money`, `SeatCode`, `SeatSelection`, ids tipados),
+  validados no construtor e persistidos por `AttributeConverter`; entidades sem setters de status, com fábrica e
+  transições.
+- Provedores externos atrás de interface no serviço dono; a implementação simulada é um `@Component` trocável.
+- SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
+- Um banco por serviço, sem FK entre serviços; DDL em `src/main/resources/database.sql`; criação em
+  `resources/support/docker/mysql/init/00-arch-demo.sh`.
+- Configuração sensível por variável de ambiente com default de demonstração (`${DB_PASSWORD:root123}`).
+- Actuator: apenas `health,info,metrics,prometheus`.
+
+## Stack
+
+Java 1.8, Spring Boot 2.0.1.RELEASE, Spring Cloud Finchley.RC1 (ROUTER: Finchley.M9), Eureka, Zuul, Ribbon, Hystrix,
+Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + MySQL 8 (driver 5.1.46), Lombok, springdoc-openapi 1.6.4,
+JUnit 4 + Mockito. Divergências com o planning (Java 11, JWT, API-first, observabilidade, K8s, frontend) estão no
+[`ROADMAP.md`](ROADMAP.md).
