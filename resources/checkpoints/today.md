@@ -1,0 +1,1 @@
+vamos para por hoje, para isso lei o arquivo de checkpoint e execute as instrucoes contidas nele (checkpoint-template-hoje.md)
