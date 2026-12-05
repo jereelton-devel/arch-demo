@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.invoice.database.model;
 
+import com.huntercodexs.cinegate.invoice.database.converter.EncryptedCpfConverter;
 import com.huntercodexs.cinegate.invoice.database.converter.InvoiceNumberConverter;
 import com.huntercodexs.cinegate.invoice.database.converter.MoneyConverter;
 import com.huntercodexs.cinegate.invoice.database.converter.OrderIdConverter;
@@ -11,9 +12,11 @@ import lombok.NoArgsConstructor;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
- * Invoice issued for an order (one per order). Immutable once issued (cancellation is out of scope).
+ * Invoice issued for an order (one per order). Immutable once issued (cancellation is out of scope). The buyer
+ * (spec 016) is optional; its CPF is encrypted in the column (AES-256-GCM).
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -52,6 +55,13 @@ public class InvoiceEntity {
     @Column(nullable = false)
     private LocalDateTime issuedAt;
 
+    @Column(length = Buyer.NAME_MAX)
+    private String buyerName;
+
+    @Convert(converter = EncryptedCpfConverter.class)
+    @Column(length = 120)
+    private Cpf buyerDocument;
+
     public static InvoiceEntity issued(InvoiceDraft draft, IssuedInvoice issued, LocalDateTime now) {
         InvoiceEntity invoice = new InvoiceEntity();
         invoice.orderId = draft.getOrderId();
@@ -61,6 +71,18 @@ public class InvoiceEntity {
         invoice.number = issued.getNumber();
         invoice.verificationCode = issued.getVerificationCode();
         invoice.issuedAt = now;
+        if (draft.hasBuyer()) {
+            invoice.buyerName = draft.getBuyer().name();
+            invoice.buyerDocument = draft.getBuyer().document();
+        }
         return invoice;
+    }
+
+    public Optional<Buyer> buyer() {
+        return buyerDocument == null ? Optional.empty() : Optional.of(Buyer.of(buyerName, buyerDocument));
+    }
+
+    public boolean issuedOnBehalfOf(PartnerId partner) {
+        return partnerId.equals(partner);
     }
 }

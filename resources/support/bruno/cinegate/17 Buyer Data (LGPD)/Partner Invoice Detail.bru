@@ -1,0 +1,35 @@
+meta {
+  name: Partner Invoice Detail
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/{{buyerInvoiceId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("comprador", function () {
+    expect(res.body.buyer.name).to.equal("Lia Compradora Souza");
+  });
+  test("CPF completo", function () {
+    expect(res.body.buyer.document).to.equal(bru.getVar("buyerDocument"));
+  });
+}
+
+docs {
+  Spec 016 (R6/R7): o parceiro emissor ve o comprador completo da nota dele; o acesso fica registrado no INVOICE.
+}

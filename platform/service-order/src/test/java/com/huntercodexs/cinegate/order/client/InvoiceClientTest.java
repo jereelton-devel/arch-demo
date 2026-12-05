@@ -112,4 +112,18 @@ public class InvoiceClientTest {
             assertEquals(ApiError.INVOICE_SERVICE_FAIL.getErrorCode(), e.getErrorCode());
         }
     }
+
+    /*spec 016: the buyer goes in the body only with "CPF na nota"*/
+    @Test
+    public void buyerOnlyWhenChosen() {
+        org.mockito.ArgumentCaptor<Object> body = org.mockito.ArgumentCaptor.forClass(Object.class);
+        when(routerClient.exchange(eq(HttpMethod.POST), eq(InvoiceClient.INVOICES_PATH), body.capture(),
+                eq(InvoiceCallResponseDto.class))).thenReturn(ResponseEntity.ok(invoice("SIM-2026-AAAA0001")));
+        issue();
+        assertNull(((com.huntercodexs.cinegate.order.dto.sales.InvoiceCallRequestDto) body.getValue()).getBuyer());
+        com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto buyer =
+                new com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto("Maria", "52998224725");
+        client.issue(10L, PartnerId.of(1L), Money.of(new BigDecimal("50.00")), "Pedido 10", buyer);
+        assertSame(buyer, ((com.huntercodexs.cinegate.order.dto.sales.InvoiceCallRequestDto) body.getValue()).getBuyer());
+    }
 }

@@ -176,7 +176,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Jobs
   `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
   banco em `resources/support/docker/mysql/init/00-cinegate.sh`.
-- Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:root123}`.
+- Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:cinegate_users_pwd}`.
+  Cada serviço usa o próprio usuário MySQL (`cinegate_<serviço>`, `GRANT` só no próprio banco, spec 016); serviço
+  novo com banco ganha o usuário pelo `01-cinegate-users.sh` (todo banco `cinegate_*`).
 - Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
 - Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul, módulo no POM raiz, `env.sh`, seed,
   collection Bruno, testes de fluxo, README).
@@ -209,7 +211,7 @@ platform/                 # um projeto Maven por serviço
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
 resources/diagrams/       # diagramas atuais (old/ = histórico)
-resources/midias/         # imagens usadas no README
+resources/midias/         # imagens da documentação original (fora do README desde 2026-12-04)
 resources/support/        # docker, scripts, bruno, postman, .run (runtime, ignorado)
 .claude/skills/           # skills do projeto (spec, run-local, new-service)
 ```

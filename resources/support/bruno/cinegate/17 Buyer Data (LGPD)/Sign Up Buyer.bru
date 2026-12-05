@@ -1,0 +1,65 @@
+meta {
+  name: Sign Up Buyer
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/sign-up
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "name": "Lia Compradora Souza",
+    "email": "{{buyerEmail}}",
+    "password": "{{buyerPassword}}",
+    "document": "{{buyerDocument}}",
+    "phone": "12999991111",
+    "birthDate": "1992-07-15",
+    "postalCode": "{{postalCode}}",
+    "number": "300",
+    "acceptedTermsVersion": "{{termsVersion}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("buyerEmail", "lia." + Date.now() + "@example.com");
+  bru.setVar("buyerPassword", "secret123");
+  const d = [];
+  for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));
+  for (const n of [9, 10]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);
+    const r = (s * 10) % 11;
+    d.push(r === 10 ? 0 : r);
+  }
+  const cpf = d.join("");
+  bru.setVar("buyerDocument", cpf);
+  bru.setVar("buyerMasked", "***." + cpf.substring(3, 6) + "." + cpf.substring(6, 9) + "-**");
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("buyerId", res.body.userId);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Cliente com CPF valido (gerado) que vai pedir o CPF na nota.
+}

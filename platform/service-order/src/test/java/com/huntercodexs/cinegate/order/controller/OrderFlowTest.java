@@ -24,6 +24,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -52,6 +54,7 @@ public class OrderFlowTest {
     private PaymentClient paymentClient;
     private InvoiceClient invoiceClient;
     private MailerClient mailerClient;
+    private UsersClient usersClient;
     private final AtomicReference<OrderEntity> stored = new AtomicReference<>();
     private MockMvc mvc;
 
@@ -87,9 +90,11 @@ public class OrderFlowTest {
         ReflectionTestUtils.setField(settlement, "paymentClient", paymentClient);
         ReflectionTestUtils.setField(settlement, "invoiceClient", invoiceClient);
         ReflectionTestUtils.setField(settlement, "mailerClient", mailerClient);
+        usersClient = mock(UsersClient.class);
+        ReflectionTestUtils.setField(settlement, "usersClient", usersClient);
         service = new OrderService();
         ReflectionTestUtils.setField(service, "repository", repository);
-        ReflectionTestUtils.setField(service, "usersClient", mock(UsersClient.class));
+        ReflectionTestUtils.setField(service, "usersClient", usersClient);
         ReflectionTestUtils.setField(service, "partnerClient", partnerClient);
         ReflectionTestUtils.setField(service, "paymentClient", paymentClient);
         ReflectionTestUtils.setField(service, "settlement", settlement);
@@ -136,7 +141,7 @@ public class OrderFlowTest {
         chooseAndConfirm();
         when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
                 .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any()))
+        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
 
@@ -313,5 +318,137 @@ public class OrderFlowTest {
         mvc.perform(get(API + "/orders").header(CUSTOMER, "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
+    }
+
+    /* ---------- "CPF na nota" and holder of the tickets (spec 016) ---------- */
+
+    private void chooseTickets() throws Exception {
+        reserve();
+        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
+                .andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions confirm(String body) throws Exception {
+        return mvc.perform(body == null ? post(API + "/orders/3/confirm")
+                : post(API + "/orders/3/confirm").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private void user(String maskedDocument) {
+        com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto user =
+                new com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto();
+        user.setId(7L);
+        user.setName("Maria da Silva Souza");
+        user.setDocument(maskedDocument);
+        when(usersClient.summary(UserId.of(7L))).thenReturn(user);
+    }
+
+    private String payByCard() throws Exception {
+        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(mailerClient.send(any(), any(), any())).thenReturn(true);
+        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.invoiceNumber").value("SIM-2026-ABCDEF12"));
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(mailerClient).send(eq(UserId.of(7L)), eq("Seus ingressos - pedido 3"), body.capture());
+        return body.getValue();
+    }
+
+    @Test
+    public void documentOnInvoiceSendsTheBuyerToTheInvoiceAndMasksTheHolder() throws Exception {
+        user("***.982.247-**");
+        chooseTickets();
+        confirm("{\"documentOnInvoice\":true}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.documentOnInvoice").value(true));
+        com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto buyer =
+                new com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto("Maria da Silva Souza", "52998224725");
+        when(usersClient.invoiceIdentity(UserId.of(7L), 3L)).thenReturn(Optional.of(buyer));
+        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), eq(buyer)))
+                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+
+        String email = payByCard();
+        org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
+        org.junit.Assert.assertFalse(email.contains("52998224725"));
+        org.junit.Assert.assertFalse(email.contains("Maria da Silva Souza"));
+        verify(usersClient).invoiceIdentity(UserId.of(7L), 3L);
+
+        /*after the payment the choice cannot change*/
+        confirm("{\"documentOnInvoice\":false}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5019));
+    }
+
+    @Test
+    public void withoutTheChoiceNoPersonalDataGoesToTheInvoice() throws Exception {
+        user("***.982.247-**");
+        chooseTickets();
+        confirm(null).andExpect(status().isOk()).andExpect(jsonPath("$.documentOnInvoice").value(false));
+        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+
+        String email = payByCard();
+        org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
+        verify(usersClient, never()).invoiceIdentity(any(), anyLong());
+    }
+
+    @Test
+    public void accountWithoutCpfCannotChooseIt() throws Exception {
+        user(null);
+        chooseTickets();
+        confirm("{\"documentOnInvoice\":true}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errorCode").value(5022))
+                .andExpect(jsonPath("$.message").value("The account has no CPF to put on the invoice"));
+        mvc.perform(get(API + "/orders/3"))
+                .andExpect(jsonPath("$.status").value("RESERVED"))
+                .andExpect(jsonPath("$.documentOnInvoice").value(false));
+        /*false needs no CPF*/
+        confirm("{\"documentOnInvoice\":false}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+    }
+
+    @Test
+    public void choiceCanChangeUntilThePayment() throws Exception {
+        user("***.982.247-**");
+        chooseTickets();
+        confirm(null).andExpect(jsonPath("$.documentOnInvoice").value(false));
+        confirm("{\"documentOnInvoice\":true}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentOnInvoice").value(true));
+        /*without the field (or without body) the choice stays*/
+        confirm("{}").andExpect(jsonPath("$.documentOnInvoice").value(true));
+        confirm(null).andExpect(jsonPath("$.documentOnInvoice").value(true));
+        confirm("{\"documentOnInvoice\":true}").andExpect(jsonPath("$.documentOnInvoice").value(true));
+        confirm("{\"documentOnInvoice\":false}").andExpect(jsonPath("$.documentOnInvoice").value(false));
+        verify(usersClient, times(1)).summary(UserId.of(7L));
+        confirm("{\"documentOnInvoice\":\"yes\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(5000));
+    }
+
+    @Test
+    public void usersFailureKeepsTheOrderAsItWas() throws Exception {
+        when(usersClient.summary(UserId.of(7L)))
+                .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
+                        com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
+        chooseTickets();
+        confirm("{\"documentOnInvoice\":true}").andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.errorCode").value(5008));
+        mvc.perform(get(API + "/orders/3")).andExpect(jsonPath("$.status").value("RESERVED"));
+    }
+
+    @Test
+    public void holderUnavailableOnlyLeavesTheLineOut() throws Exception {
+        when(usersClient.summary(UserId.of(7L)))
+                .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
+                        com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
+        chooseTickets();
+        confirm(null).andExpect(status().isOk());
+        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        String email = payByCard();
+        org.junit.Assert.assertFalse(email.contains("Titular"));
     }
 }

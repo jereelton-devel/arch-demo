@@ -16,6 +16,7 @@ import java.util.HashSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
 
 /**
  * Orders in each state of the checkout, for the tests of the callbacks and the reconciliation.
@@ -78,6 +79,7 @@ public final class OrderFixtures {
         ReflectionTestUtils.setField(settlement, "paymentClient", paymentClient);
         ReflectionTestUtils.setField(settlement, "invoiceClient", invoiceClient);
         ReflectionTestUtils.setField(settlement, "mailerClient", mailerClient);
+        ReflectionTestUtils.setField(settlement, "usersClient", mock(UsersClient.class));
         at(settlement, now);
         return settlement;
     }

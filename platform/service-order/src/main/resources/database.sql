@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `version` bigint NOT NULL DEFAULT 0,
   `invoiceNumber` varchar(30) DEFAULT NULL,
   `ticketsSent` bit(1) NOT NULL DEFAULT b'0',
+  `documentOnInvoice` bit(1) NOT NULL DEFAULT b'0',
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,
   PRIMARY KEY (`id`),

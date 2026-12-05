@@ -23,6 +23,7 @@ public enum ApiError {
     CUSTOMER_REQUIRED(HttpStatus.UNAUTHORIZED, 2009, "Customer login required"),
     CUSTOMER_EMAIL_LOCKED(HttpStatus.UNPROCESSABLE_ENTITY, 2010,
             "The email of a customer account is its login and cannot be changed here"),
+    CUSTOMER_DOCUMENT_MISSING(HttpStatus.UNPROCESSABLE_ENTITY, 2011, "The account has no CPF"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 2099, "Unknown error");
 
     private final HttpStatus httpStatus;

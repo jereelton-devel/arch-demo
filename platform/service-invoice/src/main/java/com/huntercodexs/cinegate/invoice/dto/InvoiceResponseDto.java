@@ -25,4 +25,7 @@ public class InvoiceResponseDto {
     private String number;
     private String verificationCode;
     private LocalDateTime issuedAt;
+    @Schema(description = "Present only when the customer asked for the CPF on the invoice (masked CPF, except in "
+            + "the internal route of the issuing partner)")
+    private BuyerDto buyer;
 }

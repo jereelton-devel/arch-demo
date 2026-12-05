@@ -1,0 +1,38 @@
+meta {
+  name: Accept Current Terms
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+body:json {
+  {
+    "acceptedTermsVersion": "{{termsVersion}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("termo 1.1", function () {
+    expect(res.body.termsVersion).to.equal("1.1");
+  });
+}
+
+docs {
+  Aceitar de novo a versao vigente nao muda nada.
+}

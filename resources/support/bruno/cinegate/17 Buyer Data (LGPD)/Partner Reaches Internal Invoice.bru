@@ -1,0 +1,39 @@
+meta {
+  name: Partner Reaches Internal Invoice
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-invoice/api/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1
+  body: none
+  auth: bearer
+}
+
+params:query {
+  partnerId: 1
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("code = 50011", function () {
+    expect(res.body.code).to.equal(50011);
+  });
+  test("sem o CPF completo", function () {
+    expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
+  });
+}
+
+docs {
+  O parceiro nao chama a rota interna do INVOICE (50011 no ROUTER).
+}

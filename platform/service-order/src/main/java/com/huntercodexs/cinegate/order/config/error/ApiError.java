@@ -33,6 +33,7 @@ public enum ApiError {
     ORDER_NOT_EDITABLE(HttpStatus.CONFLICT, 5019, "Ticket types can only be chosen and confirmed while the order is RESERVED"),
     CONCURRENT_UPDATE(HttpStatus.CONFLICT, 5020, "The order was changed at the same time; try again"),
     CUSTOMER_MISMATCH(HttpStatus.FORBIDDEN, 5021, "The order must be created for the logged customer"),
+    CUSTOMER_DOCUMENT_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, 5022, "The account has no CPF to put on the invoice"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 5099, "Unknown error");
 
     private final HttpStatus httpStatus;

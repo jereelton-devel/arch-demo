@@ -10,6 +10,7 @@ import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
 import com.huntercodexs.cinegate.order.dto.OrderTicketsRequestDto;
+import com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto;
 import com.huntercodexs.cinegate.order.mapper.OrderMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -108,8 +109,20 @@ public class OrderService {
     }
 
     public OrderResponseDto confirm(Long id, UserId customer) {
+        return confirm(id, customer, null);
+    }
+
+    /**
+     * documentOnInvoice (spec 016): null keeps the choice; true needs a CPF in the account (5022). Repeating the
+     * confirmation only changes the choice (until the payment).
+     */
+    public OrderResponseDto confirm(Long id, UserId customer, Boolean documentOnInvoice) {
         OrderEntity order = find(id, customer);
         if (order.getStatus() == OrderStatus.CONFIRMED) {
+            ensureDocumentIfChosen(order, documentOnInvoice);
+            if (documentOnInvoice != null && order.chooseDocumentOnInvoice(documentOnInvoice, now())) {
+                order = repository.save(order);
+            }
             return OrderMapper.toResponse(order);
         }
         ensureAlive(order);
@@ -120,8 +133,23 @@ public class OrderService {
                 throw expire(order);
             }
         }
+        if (documentOnInvoice != null && order.getStatus() == OrderStatus.RESERVED) {
+            ensureDocumentIfChosen(order, documentOnInvoice);
+            order.chooseDocumentOnInvoice(documentOnInvoice, now());
+        }
         order.confirm(now());
         return OrderMapper.toResponse(repository.save(order));
+    }
+
+    /*the account must have a CPF for "CPF na nota" (only the masked value is read here)*/
+    private void ensureDocumentIfChosen(OrderEntity order, Boolean documentOnInvoice) {
+        if (!Boolean.TRUE.equals(documentOnInvoice) || order.isDocumentOnInvoice()) {
+            return;
+        }
+        UserCallResponseDto user = usersClient.summary(order.getUserId());
+        if (user.getDocument() == null || user.getDocument().trim().isEmpty()) {
+            throw new ApiException(ApiError.CUSTOMER_DOCUMENT_REQUIRED);
+        }
     }
 
     public List<OrderResponseDto> list(Long userId) {

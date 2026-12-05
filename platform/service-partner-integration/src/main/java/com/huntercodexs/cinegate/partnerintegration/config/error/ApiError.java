@@ -23,6 +23,8 @@ public enum ApiError {
     INVALID_EVENT(HttpStatus.BAD_REQUEST, 8009, "Invalid partner event"),
     INVALID_SIGNATURE(HttpStatus.UNAUTHORIZED, 8010, "Missing or invalid event signature"),
     TIMESTAMP_OUT_OF_WINDOW(HttpStatus.UNAUTHORIZED, 8011, "Event timestamp out of the accepted window"),
+    INVOICE_NOT_FOUND(HttpStatus.NOT_FOUND, 8012, "Invoice not found"),
+    INVOICE_SERVICE_FAIL(HttpStatus.BAD_GATEWAY, 8013, "SERVICE-INVOICE request failed"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 8099, "Unknown error");
 
     private final HttpStatus httpStatus;

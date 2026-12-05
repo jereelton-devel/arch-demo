@@ -211,6 +211,25 @@ public class AccountService {
         return toAccount(users.save(user));
     }
 
+    /**
+     * The logged customer accepts the terms in force (spec 016, R10, D3: accounts of an older version only get a
+     * notice, nothing is blocked). Another version -> 2003, as in the sign-up.
+     */
+    @Transactional
+    public AccountDto acceptTerms(String customerHeader, TermsAcceptanceRequestDto request) {
+        UserEntity user = customer(customerHeader);
+        if (!terms.isCurrent(request.getAcceptedTermsVersion())) {
+            throw new ApiException(ApiError.TERMS_NOT_ACCEPTED);
+        }
+        boolean changed = !terms.version().equals(user.getTermsVersion());
+        user.acceptTerms(terms.version(), now());
+        if (changed) {
+            log.info("Terms " + terms.version() + " accepted: user " + user.getId());
+            user = users.save(user);
+        }
+        return toAccount(user);
+    }
+
     /*X-Customer-Id is set only by the router (customer token on the app Access-Code)*/
     private UserEntity customer(String customerHeader) {
         if (customerHeader == null || !customerHeader.trim().matches("[1-9][0-9]{0,18}")) {
@@ -220,7 +239,7 @@ public class AccountService {
                 .orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
     }
 
-    private static AccountDto toAccount(UserEntity user) {
+    private AccountDto toAccount(UserEntity user) {
         AccountDto dto = new AccountDto();
         dto.setUserId(user.getId());
         dto.setName(user.getName());
@@ -230,6 +249,7 @@ public class AccountService {
         dto.setDocument(user.getDocument() == null ? null : user.getDocument().masked());
         dto.setStatus(user.getStatus());
         dto.setTermsVersion(user.getTermsVersion());
+        dto.setTermsUpdateAvailable(!terms.isCurrent(user.getTermsVersion()));
         dto.setEmailVerifiedAt(user.getEmailVerifiedAt());
         return dto;
     }

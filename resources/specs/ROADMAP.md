@@ -9,7 +9,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 
 | RF | Resumo | Situação | Base atual | Spec |
 |---|---|---|---|---|
-| RF001 | Compra online, formas de pagamento | parcial | checkout em etapas (reserva 10 min → tipos → confirmação → pagamento), cartão síncrono e PIX assíncrono com estorno (adquirente simulada) + INVOICE + MAILER (spec 003, concluída); conta, login e compra pelo cliente final (spec 015, concluída) | 017 (conta), 018 (pós-venda), 014 (frontend), BACKLOG (boleto, carteiras) |
+| RF001 | Compra online, formas de pagamento | parcial | checkout em etapas (reserva 10 min → tipos → confirmação → pagamento), cartão síncrono e PIX assíncrono com estorno (adquirente simulada) + INVOICE + MAILER (spec 003, concluída); conta, login e compra pelo cliente final (spec 015, concluída); CPF na nota por escolha do cliente (spec 016, concluída) | 017 (conta), 018 (pós-venda), 014 (frontend), BACKLOG (boleto, carteiras) |
 | RF002 | Horários e disponibilidade por sala | parcial | sessões e assentos vêm do sistema do parceiro (PARTNER-INTEGRATION); mudanças chegam por eventos do parceiro (spec 003) | 009 |
 | RF003 | Gestão de salas (assentos, horários, capacidade) | não iniciado | hoje é responsabilidade do parceiro (questão aberta) | 009 |
 | RF004 | Catálogo de filmes | não iniciado | — | 008 |
@@ -19,7 +19,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | RF008 | Promoções, cupons, códigos promocionais | não iniciado | — | 010 |
 | RF009 | Redes sociais | não iniciado | — | BACKLOG |
 | RF010 | Acessibilidade (legendas, audiodescrição, UI adaptada) | parcial | tipo de ingresso `PCD` e assentos `WHEELCHAIR`/`COMPANION` do parceiro (spec 003) | 008 (metadados) / 014 (UI) |
-| RF011 | Segurança (autenticação, criptografia, proteção) | parcial | OAuth2 + Access-Code + filtro do ROUTER; token amarrado ao client do Access-Code, identidade do cliente final (`X-Customer-Id`), senhas BCrypt com bloqueio por tentativas (spec 015) | 016 (LGPD), 017 (direitos do titular), 006, 013 |
+| RF011 | Segurança (autenticação, criptografia, proteção) | parcial | OAuth2 + Access-Code + filtro do ROUTER; token amarrado ao client do Access-Code, identidade do cliente final (`X-Customer-Id`), senhas BCrypt com bloqueio por tentativas (spec 015); CPF da nota cifrado (AES-256-GCM) e mascarado, registro de acesso a dado pessoal, usuário MySQL por serviço (spec 016) | 017 (direitos do titular), 006, 013 |
 | RF012 | Escalabilidade | parcial | Eureka/Ribbon, um banco por serviço | 012 |
 | RF013 | Monitoramento e manutenção | parcial | actuator (`health,info,metrics,prometheus`), Sleuth | 007 |
 | RF014 | Dispositivos móveis | não iniciado | — | BACKLOG (depois da 014) |
@@ -71,7 +71,7 @@ Concluídas:
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
 | 1 | 019 | [Renomeação da plataforma para CineGate](019-renomeacao-para-cinegate.md) (**concluída**) | Trocar ARCH DEMO (nome anterior) por CineGate em marca e identificadores (pacotes, prefixos das APIs, status check, bancos, clients OAuth2, compose, collections, docs), sem mudar comportamento; aceite = mesmos testes e mesma Bruno completa | — (melhoria técnica / marca) | — |
-| 2 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) (**rascunho**) | CPF na nota por escolha do cliente (cifrado em repouso, mascarado nas respostas), notas do parceiro com o comprador, verificação sim/não do titular na entrada, registro de acesso e termo 1.1 | IMPL015/033 | 015, 003 |
+| 2 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) (**concluída**) | CPF na nota por escolha do cliente (cifrado em repouso, mascarado nas respostas), notas do parceiro com o comprador, registro de acesso, termo 1.1 (aviso, sem bloqueio) e usuário MySQL por serviço; verificação do titular na entrada → BACKLOG | IMPL015/033 | 015, 003 |
 | 3 | 018 | Consistência do pós-venda | Estorno cancela a nota fiscal, a reconciliação reemite a nota de pedido `PAID` sem nota, idempotency key no estorno junto à adquirente, MAILER grava `FAILED` em toda falha de envio; **bloqueio distribuído dos jobs `@Scheduled`** (5 jobs; ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 003 (antes da 016 alterar o INVOICE, ou junto) |
 | 4 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos e notas pelo cliente, exportação e exclusão da conta (art. 18 da LGPD; a nota fica retida pela obrigação fiscal), limpeza de dados órfãos (endereços, verificações) na exclusão | IMPL005/015 | 015, 016 |
 | 5 | 008 | Catálogo de filmes | Novo serviço de catálogo (sinopse, elenco, duração, classificação, acessibilidade); questão aberta: fonte = plataforma ou parceiro | IMPL008/014 | 003 |
@@ -83,7 +83,7 @@ Concluídas:
 Por que esta ordem:
 0. **019** (renomeação) vem antes de tudo: cada spec nova acrescenta código com o nome antigo. Não é upgrade nem
    ferramenta, então não fere o portão.
-1. **016** já está escrita e trata obrigação legal (LGPD) e a nota fiscal da compra que já existe.
+1. **016** concluída (2026-12-04): CPF na nota, notas do parceiro, registro de acesso, termo 1.1 e usuário MySQL por serviço.
 2. **018** corrige lacunas do fluxo de venda atual (nota que fica válida após o estorno, pedido pago sem nota); é
    pequena e mexe no INVOICE, então convém fazer junto ou logo depois da 016.
 3. **017** completa a conta do cliente (sem recuperação de senha a plataforma não opera de verdade) e os direitos do

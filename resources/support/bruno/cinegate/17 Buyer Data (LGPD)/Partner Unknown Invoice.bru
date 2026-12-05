@@ -1,0 +1,32 @@
+meta {
+  name: Partner Unknown Invoice
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/999999999
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("code = 8012", function () {
+    expect(res.body.errorCode).to.equal(8012);
+  });
+}
+
+docs {
+  Nota inexistente ou de outro parceiro: 8012, sem revelar se existe.
+}

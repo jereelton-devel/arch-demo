@@ -1,0 +1,38 @@
+meta {
+  name: Accept Old Terms
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+body:json {
+  {
+    "acceptedTermsVersion": "1.0"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("code = 2003", function () {
+    expect(res.body.errorCode).to.equal(2003);
+  });
+}
+
+docs {
+  Spec 016 (R10): so a versao vigente pode ser aceita (2003).
+}

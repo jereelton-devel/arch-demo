@@ -23,6 +23,7 @@ import java.util.Collections;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -45,7 +46,7 @@ public class OrderReconciliationJobTest {
         InvoiceClient invoiceClient = mock(InvoiceClient.class);
         MailerClient mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any()))
+        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, LATER);
         OrderEventService events = new OrderEventService();

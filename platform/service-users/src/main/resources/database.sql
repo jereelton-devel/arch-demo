@@ -31,3 +31,16 @@ CREATE TABLE IF NOT EXISTS `user_email_verifications` (
   UNIQUE KEY `uk_user_email_verifications_token` (`tokenHash`),
   KEY `ix_user_email_verifications_user` (`userId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Spec 016 (R7): registro de cada resposta com o CPF completo (sem o CPF). Ex.: identidade do comprador da nota.
+CREATE TABLE IF NOT EXISTS `personal_data_access_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `accessCode` varchar(40) DEFAULT NULL,
+  `subjectType` varchar(20) NOT NULL,
+  `subjectId` bigint NOT NULL,
+  `purpose` varchar(40) NOT NULL,
+  `reference` varchar(60) DEFAULT NULL,
+  `accessedAt` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_personal_data_access_subject` (`subjectType`,`subjectId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

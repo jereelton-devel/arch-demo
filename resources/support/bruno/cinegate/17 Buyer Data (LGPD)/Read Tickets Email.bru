@@ -1,0 +1,27 @@
+meta {
+  name: Read Tickets Email
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/message/{{ticketsMessageId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("titular mascarado", function () {
+    expect(res.body.Text.indexOf("Titular: Lia S. (CPF " + bru.getVar("buyerMasked") + ")") >= 0).to.equal(true);
+  });
+  test("sem o CPF completo", function () {
+    expect(res.body.Text.indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
+  });
+}
+
+docs {
+  Spec 016 (R9): titular mascarado no e-mail (primeiro nome + inicial, CPF mascarado).
+}

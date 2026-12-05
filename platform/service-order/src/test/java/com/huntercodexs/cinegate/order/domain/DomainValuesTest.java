@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.util.Arrays;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 public class DomainValuesTest {
 
@@ -26,5 +27,17 @@ public class DomainValuesTest {
     @Test
     public void seatSelectionSize() {
         assertEquals(2, SeatSelection.of(Arrays.asList("A1", "A2")).size());
+    }
+
+    /*spec 016 (R9): holder of the tickets e-mail, never the complete CPF*/
+    @Test
+    public void ticketHolder() {
+        assertEquals("Maria S. (CPF ***.982.247-**)", TicketHolder.of(" Maria  da Silva Souza ", "***.982.247-**").toString());
+        assertEquals("Maria", TicketHolder.of("Maria", null).toString());
+        /*anything that is not a masked CPF is not shown*/
+        assertEquals("Maria S.", TicketHolder.of("Maria Souza", "52998224725").toString());
+        assertEquals("Maria S.", TicketHolder.of("Maria Souza", "529.982.247-25").toString());
+        assertNull(TicketHolder.of(" ", "***.982.247-**"));
+        assertNull(TicketHolder.of(null, null));
     }
 }

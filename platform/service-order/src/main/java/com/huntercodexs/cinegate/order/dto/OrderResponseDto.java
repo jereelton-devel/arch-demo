@@ -53,6 +53,8 @@ public class OrderResponseDto {
     private String invoiceNumber;
     @Schema(description = "One ticket per seat (PAID only)")
     private List<TicketDto> tickets;
+    @Schema(description = "Spec 016: name and CPF of the customer on the invoice (chosen on the confirmation)")
+    private boolean documentOnInvoice;
     @Schema(description = "Tickets e-mailed to the buyer by SERVICE-MAILER")
     private boolean ticketsSent;
     private LocalDateTime createdAt;

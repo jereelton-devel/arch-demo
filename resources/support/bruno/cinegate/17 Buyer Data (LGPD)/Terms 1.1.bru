@@ -1,0 +1,41 @@
+meta {
+  name: Terms 1.1
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/terms
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("termsVersion", res.body.version);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("versao 1.1", function () {
+    expect(res.body.version).to.equal("1.1");
+  });
+  test("fala do CPF na nota", function () {
+    expect(res.body.content.indexOf("CPF na nota") >= 0).to.equal(true);
+  });
+}
+
+docs {
+  Spec 016 (R10): termo 1.1 vigente, com o CPF na nota e o que o parceiro recebe.
+}

@@ -12,8 +12,11 @@ opções para microsserviços distribuídos e ambiente clusterizado). Atualize a
   seeds no `database.sql` de cada serviço.
 - **Sem acesso cruzado:** nenhuma consulta entre bancos, nenhuma chave estrangeira entre serviços (verificado em
   2026-12-04). Dado de outro serviço só pela API, via ROUTER.
-- **Compartilhado:** o servidor (ponto único de falha) e o **usuário `root`** em todos os serviços (`DB_USERNAME`).
-  O isolamento é por convenção, não por permissão: qualquer serviço conseguiria ler outro banco.
+- **Usuário por serviço (spec 016, R13):** cada serviço conecta com o próprio usuário MySQL (`cinegate_<serviço>`,
+  senha de demonstração `cinegate_<serviço>_pwd`, `mysql_native_password`), com `GRANT ALL` **só** no próprio banco;
+  ler outro banco dá `SELECT command denied`. Criação em `resources/support/docker/mysql/init/01-cinegate-users.sh`
+  (idempotente). O `root` (`DB_ROOT_PASSWORD` no compose) fica só para administração.
+- **Compartilhado:** o servidor (ponto único de falha).
 - **Configuração por ambiente:** `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` em todos os
   `application.properties`. Distribuir os bancos é configuração, não código.
 - **Pool de conexões (Hikari):** `maximum-pool-size=3` em todos os serviços com banco.
@@ -26,11 +29,16 @@ opções para microsserviços distribuídos e ambiente clusterizado). Atualize a
 | Campo | Valor (demonstração) |
 |---|---|
 | Host / porta | `localhost` / **`3708`** |
-| Usuário / senha | `root` / `root123` (ou `DB_PASSWORD`) |
+| Administração | `root` / `root123` (ou `DB_ROOT_PASSWORD` no compose) |
+| Serviço | `cinegate_<serviço>` / `cinegate_<serviço>_pwd` (ex.: `cinegate_order` / `cinegate_order_pwd`), só o próprio banco |
+
+Volume criado antes da spec 016 (sem os usuários dos serviços): rode uma vez, sem perder dados,
+`docker exec cinegate-mysql bash /docker-entrypoint-initdb.d/01-cinegate-users.sh`.
 
 ```bash
 docker exec -it cinegate-mysql mysql -uroot -proot123                    # cliente dentro do container
 docker exec -it cinegate-mysql mysql -uroot -proot123 cinegate_order -e "SELECT id, status, total FROM orders;"
+docker exec -it cinegate-mysql mysql -ucinegate_order -pcinegate_order_pwd cinegate_order   # como o serviço vê
 ```
 
 Interface gráfica (IntelliJ *Database*, DBeaver, Workbench): mesmos dados; se pedir, use `allowPublicKeyRetrieval=true`
@@ -41,8 +49,8 @@ resources/support/docker/docker-compose.yml down -v && ... up -d` (**apaga todos
 
 | Opção | Isolamento | Custo/operação | Uso |
 |---|---|---|---|
-| 1. Servidor único, bancos separados, mesmo usuário (**hoje**) | convenção | mínimo | desenvolvimento local |
-| 2. Servidor único, bancos separados, **usuário por serviço** | lógico com permissão | mínimo | dev, homologação, produção pequena |
+| 1. Servidor único, bancos separados, mesmo usuário (até a spec 016) | convenção | mínimo | desenvolvimento local |
+| 2. Servidor único, bancos separados, **usuário por serviço** (**hoje**, spec 016) | lógico com permissão | mínimo | dev, homologação, produção pequena |
 | 3. **Grupos de instâncias por domínio**, schema + usuário por serviço | físico entre domínios | médio (3–4 instâncias) | **produção distribuída (recomendado)** |
 | 4. Uma instância por serviço | total | alto (12 instâncias, backups, upgrades) | escala grande ou exigência própria |
 
@@ -91,7 +99,7 @@ Kubernetes (3–4 nós, zonas diferentes)          Bancos gerenciados (fora do c
 
 | Item | Spec | Bloco |
 |---|---|---|
-| Usuário MySQL por serviço (opção 2) | 016 (decisão D4: proposta) ou 013 | negócio (016) / técnico (013) |
+| Usuário MySQL por serviço (opção 2) | **016 (D4 do usuário; feito)** | negócio |
 | Bloqueio distribuído dos jobs agendados | 018 (proposta) ou 012 | negócio (018) |
 | Grupos de instâncias, banco gerenciado com réplica/failover, pools | 012 | técnico |
 | Réplica de leitura para relatórios | 011 (se a carga pedir) ou 012 | negócio / técnico |
@@ -103,3 +111,4 @@ O ambiente **local continua com um servidor só** enquanto o bloco de negócio e
 | Data | O que mudou |
 |---|---|
 | 2026-12-04 | Primeira versão: estado atual (12 bancos lógicos, 1 servidor, usuário `root`, pool 3, 5 jobs sem bloqueio), conexão local, opções e recomendação para cluster |
+| 2026-12-04 | Spec 016 (R13): usuário MySQL por serviço com `GRANT` só no próprio banco (opção 2); `root` só para administração (`DB_ROOT_PASSWORD`); tabelas `personal_data_access_log` no USERS e no INVOICE e CPF do comprador cifrado no INVOICE |

@@ -16,11 +16,13 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
      e, se chamar outros serviços, `config/router/RouterClient` + `client/*`.
    - Ids nos paths restritos a dígitos: `/{id:[0-9]+}`.
 2. `application.properties`: `server.port=0`, `spring.application.name=SERVICE-<NOME>`,
-   `api.prefix=/huntercodexs/cinegate/service-<nome>/api`, banco `cinegate_<nome>`, bloco Eureka/actuator igual
+   `api.prefix=/huntercodexs/cinegate/service-<nome>/api`, banco `cinegate_<nome>` com o usuário próprio
+   (`${DB_USERNAME:cinegate_<nome>}` / `${DB_PASSWORD:cinegate_<nome>_pwd}`, spec 016), bloco Eureka/actuator igual
    aos serviços novos, springdoc (`/huntercodexs/cinegate/service-<nome>/swagger-ui` e `/api-docs/service-<nome>`).
 3. `src/main/resources/database.sql` (DDL InnoDB) e o banco no mapa de
    `resources/support/docker/mysql/init/00-cinegate.sh`. Volumes existentes não recebem o seed, por isso
-   `ddl-auto=update` cria as tabelas.
+   `ddl-auto=update` cria as tabelas. O usuário do banco vem do `01-cinegate-users.sh` (todo banco `cinegate_*`; em volume
+   existente, rodar `docker exec cinegate-mysql bash /docker-entrypoint-initdb.d/01-cinegate-users.sh`).
 4. Testes (JUnit 4 + Mockito, sem banco/rede), obrigatórios:
    - Unitários de domínio, services e clients.
    - **De fluxo**: controller com MockMvc e `RouterClient`/clients/gateways/repositórios mockados, cobrindo o caminho

@@ -28,6 +28,7 @@ import java.util.Optional;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -60,7 +61,7 @@ public class InternalOrderFlowTest {
         mailerClient = mock(MailerClient.class);
         InvoiceClient invoiceClient = mock(InvoiceClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
         OrderEventService service = new OrderEventService();

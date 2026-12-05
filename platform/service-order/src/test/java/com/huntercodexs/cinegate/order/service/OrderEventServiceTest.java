@@ -22,6 +22,7 @@ import java.util.Optional;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -46,7 +47,7 @@ public class OrderEventServiceTest {
         invoiceClient = mock(InvoiceClient.class);
         mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
         service = new OrderEventService();
@@ -96,17 +97,17 @@ public class OrderEventServiceTest {
     @Test
     public void repeatedApprovalOnlyCompletesWhatIsMissing() {
         OrderEntity order = stored(pixPending(3L));
-        when(invoiceClient.issue(anyLong(), any(), any(), any())).thenThrow(new ApiException(ApiError.INVOICE_SERVICE_FAIL));
+        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenThrow(new ApiException(ApiError.INVOICE_SERVICE_FAIL));
         assertError(5012, () -> service.onPaymentEvent(3L, payment(13L, "APPROVED")));
         assertEquals(OrderStatus.PAID, order.getStatus());
 
         reset(invoiceClient);
-        when(invoiceClient.issue(anyLong(), any(), any(), any())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         service.onPaymentEvent(3L, payment(13L, "APPROVED"));
         service.onPaymentEvent(3L, payment(13L, "APPROVED"));
 
         verify(partnerClient, times(1)).confirm(PARTNER, CODE);
-        verify(invoiceClient, times(1)).issue(anyLong(), any(), any(), any());
+        verify(invoiceClient, times(1)).issue(anyLong(), any(), any(), any(), isNull());
         verify(mailerClient, times(1)).send(any(), any(), any());
     }
 

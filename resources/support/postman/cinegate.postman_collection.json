@@ -5288,7 +5288,7 @@
          "  pm.response.to.have.status(200);",
          "});",
          "pm.test(\"versao vigente\", function () {",
-         "  pm.expect(pm.response.json().version).to.eql(\"1.0\");",
+         "  pm.expect(pm.response.json().version).to.eql(\"1.1\");",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
@@ -5598,7 +5598,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"1.0\"\n}",
+       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -5667,7 +5667,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"1.0\"\n}",
+       "raw": "{\n  \"name\": \"Joana Cliente\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"document\": \"{{customerDocument}}\",\n  \"phone\": \"12999990000\",\n  \"birthDate\": \"1995-03-10\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"200\",\n  \"complement\": \"Casa\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -7000,6 +7000,1732 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "17 Buyer Data (LGPD)",
+   "item": [
+    {
+     "name": "App Anonymous Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"appAnonToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Token anonimo do app (client_credentials) para cadastro e vitrine.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Terms 1.1",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"versao 1.1\", function () {",
+         "  pm.expect(pm.response.json().version).to.eql(\"1.1\");",
+         "});",
+         "pm.test(\"fala do CPF na nota\", function () {",
+         "  pm.expect(pm.response.json().content.indexOf(\"CPF na nota\") >= 0).to.eql(true);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"termsVersion\", body.version);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/terms",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "terms"
+       ]
+      },
+      "description": "Spec 016 (R10): termo 1.1 vigente, com o CPF na nota e o que o parceiro recebe.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Sign Up Buyer",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"buyerEmail\", \"lia.\" + Date.now() + \"@example.com\");",
+         "pm.collectionVariables.set(\"buyerPassword\", \"secret123\");",
+         "const d = [];",
+         "for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));",
+         "for (const n of [9, 10]) {",
+         "  let s = 0;",
+         "  for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);",
+         "  const r = (s * 10) % 11;",
+         "  d.push(r === 10 ? 0 : r);",
+         "}",
+         "const cpf = d.join(\"\");",
+         "pm.collectionVariables.set(\"buyerDocument\", cpf);",
+         "pm.collectionVariables.set(\"buyerMasked\", \"***.\" + cpf.substring(3, 6) + \".\" + cpf.substring(6, 9) + \"-**\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"buyerId\", body.userId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "description": "Cliente com CPF valido (gerado) que vai pedir o CPF na nota.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Lia Compradora Souza\",\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{buyerPassword}}\",\n  \"document\": \"{{buyerDocument}}\",\n  \"phone\": \"12999991111\",\n  \"birthDate\": \"1992-07-15\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"300\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Verification Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"um e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"mailpitMessageId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{buyerEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "E-mail de validacao no Mailpit."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Verification Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Token: (\\S+)/);",
+         "pm.collectionVariables.set(\"verificationToken\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{mailpitMessageId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{mailpitMessageId}}"
+       ]
+      },
+      "description": "Le a linha 'Token: <valor>' do e-mail."
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "verification"
+       ]
+      },
+      "description": "Ativa a conta.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Buyer Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"buyerAccessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Login do cliente (password).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{buyerEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{buyerPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Buyer Account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"termo 1.1\", function () {",
+         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.1\");",
+         "});",
+         "pm.test(\"sem aviso\", function () {",
+         "  pm.expect(pm.response.json().termsUpdateAvailable).to.eql(false);",
+         "});",
+         "pm.test(\"CPF mascarado\", function () {",
+         "  pm.expect(pm.response.json().document).to.eql(pm.collectionVariables.get(\"buyerMasked\"));",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "me"
+       ]
+      },
+      "description": "Conta criada no termo 1.1: sem aviso de termo novo; CPF mascarado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Accept Old Terms",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"code = 2003\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2003);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "me",
+        "terms"
+       ]
+      },
+      "description": "Spec 016 (R10): so a versao vigente pode ser aceita (2003).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"acceptedTermsVersion\": \"1.0\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Accept Current Terms",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"termo 1.1\", function () {",
+         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.1\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "accounts",
+        "me",
+        "terms"
+       ]
+      },
+      "description": "Aceitar de novo a versao vigente nao muda nada.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"buyerShowtimeId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "1",
+        "showtimes"
+       ]
+      },
+      "description": "Sessoes do parceiro (vitrine).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pick Buyer Seat",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const free = body.seats.filter(s => s.status === \"AVAILABLE\" && /^[AB]/.test(s.code)).map(s => s.code);",
+         "pm.collectionVariables.set(\"buyerSeat\", free[free.length - 1]);",
+         "pm.collectionVariables.set(\"buyerTicketType\", body.ticketTypes[0].code);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes/{{buyerShowtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "1",
+        "showtimes",
+        "{{buyerShowtimeId}}"
+       ]
+      },
+      "description": "Assento livre das fileiras A/B (as demais pastas usam as outras).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Buyer Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"sem CPF na nota por padrao\", function () {",
+         "  pm.expect(pm.response.json().documentOnInvoice).to.eql(false);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"buyerOrderId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-order",
+        "api",
+        "orders"
+       ]
+      },
+      "description": "Pedido do cliente logado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{buyerShowtimeId}}\",\n  \"seats\": [\"{{buyerSeat}}\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Buyer Ticket",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-order",
+        "api",
+        "orders",
+        "{{buyerOrderId}}",
+        "tickets"
+       ]
+      },
+      "description": "Tipo de ingresso.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"{{buyerSeat}}\", \"ticketType\": \"{{buyerTicketType}}\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm With CPF On Invoice",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"confirmado\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});",
+         "pm.test(\"CPF na nota\", function () {",
+         "  pm.expect(pm.response.json().documentOnInvoice).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-order",
+        "api",
+        "orders",
+        "{{buyerOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Spec 016 (R2): o cliente escolhe o CPF na nota ao confirmar.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"documentOnInvoice\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Buyer Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"pago\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"nota emitida\", function () {",
+         "  pm.expect(typeof pm.response.json().invoiceNumber).to.eql(\"string\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-order",
+        "api",
+        "orders",
+        "{{buyerOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Pagamento no cartao: nota emitida com o comprador (nome + CPF, cifrado no INVOICE).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change Choice After Payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"code = 5019\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5019);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-order",
+        "api",
+        "orders",
+        "{{buyerOrderId}}",
+        "confirm"
+       ]
+      },
+      "description": "Depois do pagamento a escolha nao muda (5019).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{buyerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"documentOnInvoice\": false\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Operator Invoice (masked)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"comprador\", function () {",
+         "  pm.expect(pm.response.json()[0].buyer.name).to.eql(\"Lia Compradora Souza\");",
+         "});",
+         "pm.test(\"CPF mascarado\", function () {",
+         "  pm.expect(pm.response.json()[0].buyer.document).to.eql(pm.collectionVariables.get(\"buyerMasked\"));",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"buyerInvoiceId\", body[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/invoices?orderId={{buyerOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-invoice",
+        "api",
+        "invoices"
+       ],
+       "query": [
+        {
+         "key": "orderId",
+         "value": "{{buyerOrderId}}"
+        }
+       ]
+      },
+      "description": "Spec 016 (R5): nas consultas comuns o comprador aparece com o CPF mascarado.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerAccessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-authorizator",
+        "api",
+        "rest",
+        "oauth",
+        "v1",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Token do parceiro (client_credentials).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{partnerClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{partnerClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Invoices (masked)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"uma nota\", function () {",
+         "  pm.expect(pm.response.json().length).to.eql(1);",
+         "});",
+         "pm.test(\"CPF mascarado\", function () {",
+         "  pm.expect(pm.response.json()[0].buyer.document).to.eql(pm.collectionVariables.get(\"buyerMasked\"));",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices?orderId={{buyerOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "me",
+        "invoices"
+       ],
+       "query": [
+        {
+         "key": "orderId",
+         "value": "{{buyerOrderId}}"
+        }
+       ]
+      },
+      "description": "Spec 016 (R6): a lista de notas do parceiro traz o CPF mascarado (minimo necessario).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Invoice Detail",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"comprador\", function () {",
+         "  pm.expect(pm.response.json().buyer.name).to.eql(\"Lia Compradora Souza\");",
+         "});",
+         "pm.test(\"CPF completo\", function () {",
+         "  pm.expect(pm.response.json().buyer.document).to.eql(pm.collectionVariables.get(\"buyerDocument\"));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/{{buyerInvoiceId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "me",
+        "invoices",
+        "{{buyerInvoiceId}}"
+       ]
+      },
+      "description": "Spec 016 (R6/R7): o parceiro emissor ve o comprador completo da nota dele; o acesso fica registrado no INVOICE.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Unknown Invoice",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 404\", function () {",
+         "  pm.response.to.have.status(404);",
+         "});",
+         "pm.test(\"code = 8012\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(8012);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/999999999",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-partner-integration",
+        "api",
+        "partners",
+        "me",
+        "invoices",
+        "999999999"
+       ]
+      },
+      "description": "Nota inexistente ou de outro parceiro: 8012, sem revelar se existe.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Reaches Internal Invoice",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"code = 50011\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50011);",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-invoice",
+        "api",
+        "internal",
+        "invoices",
+        "{{buyerInvoiceId}}",
+        "full"
+       ],
+       "query": [
+        {
+         "key": "partnerId",
+         "value": "1"
+        }
+       ]
+      },
+      "description": "O parceiro nao chama a rota interna do INVOICE (50011 no ROUTER).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Reaches Buyer Identity",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"code = 50011\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50011);",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{partnerAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/internal/users/{{buyerId}}/invoice-identity?orderId={{buyerOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "internal",
+        "users",
+        "{{buyerId}}",
+        "invoice-identity"
+       ],
+       "query": [
+        {
+         "key": "orderId",
+         "value": "{{buyerOrderId}}"
+        }
+       ]
+      },
+      "description": "O parceiro nao le a identidade do cliente no USERS (50011 no ROUTER).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{partnerAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Tickets Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 1000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"um e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"ticketsMessageId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{buyerEmail}} subject:ingressos",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "E-mail de ingressos do pedido."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Tickets Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"titular mascarado\", function () {",
+         "  pm.expect(pm.response.json().Text.indexOf(\"Titular: Lia S. (CPF \" + bru.getVar(\"buyerMasked\") + \")\") >= 0).to.eql(true);",
+         "});",
+         "pm.test(\"sem o CPF completo\", function () {",
+         "  pm.expect(pm.response.json().Text.indexOf(bru.getVar(\"buyerDocument\"))).to.eql(-1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{ticketsMessageId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{ticketsMessageId}}"
+       ]
+      },
+      "description": "Spec 016 (R9): titular mascarado no e-mail (primeiro nome + inicial, CPF mascarado)."
+     },
+     "response": []
+    },
+    {
+     "name": "Delete Buyer",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{buyerId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "cinegate",
+        "service-users",
+        "api",
+        "users",
+        "{{buyerId}}"
+       ]
+      },
+      "description": "Limpeza: remove o cliente (a nota fica, por obrigacao fiscal).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [
@@ -7257,6 +8983,54 @@
   },
   {
    "key": "customerRefreshToken",
+   "value": ""
+  },
+  {
+   "key": "buyerAccessToken",
+   "value": ""
+  },
+  {
+   "key": "buyerShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "buyerInvoiceId",
+   "value": ""
+  },
+  {
+   "key": "ticketsMessageId",
+   "value": ""
+  },
+  {
+   "key": "buyerOrderId",
+   "value": ""
+  },
+  {
+   "key": "buyerSeat",
+   "value": ""
+  },
+  {
+   "key": "buyerTicketType",
+   "value": ""
+  },
+  {
+   "key": "buyerEmail",
+   "value": ""
+  },
+  {
+   "key": "buyerPassword",
+   "value": ""
+  },
+  {
+   "key": "buyerDocument",
+   "value": ""
+  },
+  {
+   "key": "buyerMasked",
+   "value": ""
+  },
+  {
+   "key": "buyerId",
    "value": ""
   }
  ]

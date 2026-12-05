@@ -1,0 +1,46 @@
+meta {
+  name: Create Buyer Order
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+body:json {
+  {
+    "partnerId": 1,
+    "showtimeId": "{{buyerShowtimeId}}",
+    "seats": ["{{buyerSeat}}"]
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("buyerOrderId", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("sem CPF na nota por padrao", function () {
+    expect(res.body.documentOnInvoice).to.equal(false);
+  });
+}
+
+docs {
+  Pedido do cliente logado.
+}

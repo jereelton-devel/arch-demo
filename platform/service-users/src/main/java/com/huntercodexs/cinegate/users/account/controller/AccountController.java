@@ -92,4 +92,18 @@ public class AccountController {
             @Valid @RequestBody ProfileRequestDto request) {
         return accountService.updateMe(customer, request);
     }
+
+    @Operation(summary = "Accept the terms of use in force (logged customer)",
+            description = "Spec 016: accounts of an older version keep buying (termsUpdateAvailable in GET /me); "
+                    + "accepting the version already accepted changes nothing")
+    @ApiResponse(responseCode = "401", description = "No logged customer (2009)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "422", description = "Not the version in force (2003)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(path = "/me/terms", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public AccountDto acceptTerms(
+            @Parameter(hidden = true) @RequestHeader(value = CUSTOMER_HEADER, required = false) String customer,
+            @Valid @RequestBody TermsAcceptanceRequestDto request) {
+        return accountService.acceptTerms(customer, request);
+    }
 }

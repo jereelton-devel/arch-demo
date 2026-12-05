@@ -5,8 +5,11 @@ import com.huntercodexs.cinegate.invoice.config.cinegate.AliveController;
 import com.huntercodexs.cinegate.invoice.config.cinegate.AliveService;
 import com.huntercodexs.cinegate.invoice.config.error.ApiExceptionHandler;
 import com.huntercodexs.cinegate.invoice.database.model.InvoiceEntity;
+import com.huntercodexs.cinegate.invoice.database.model.PersonalDataAccessLogEntity;
 import com.huntercodexs.cinegate.invoice.database.repository.InvoiceRepository;
+import com.huntercodexs.cinegate.invoice.database.repository.PersonalDataAccessLogRepository;
 import com.huntercodexs.cinegate.invoice.domain.OrderId;
+import com.huntercodexs.cinegate.invoice.domain.PartnerId;
 import com.huntercodexs.cinegate.invoice.issuer.InvoiceIssuer;
 import com.huntercodexs.cinegate.invoice.issuer.SimulatedInvoiceIssuer;
 import com.huntercodexs.cinegate.invoice.service.InvoiceService;
@@ -37,16 +40,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Spec 002 (R11 e R1): /invoices with the real InvoiceService and the simulated issuer (SIMULADOR) over an
  * in-memory repository. Called by SERVICE-ORDER after the payment (repetition -> 7002, reused by the ORDER).
+ * Spec 016: optional buyer ("CPF na nota", masked in the responses) and the internal route of the issuing partner
+ * (complete CPF, access recorded).
  */
 public class InvoiceFlowTest {
 
     private static final String PREFIX = "/huntercodexs/cinegate/service-invoice/api";
     private static final String INVOICES = PREFIX + "/invoices";
+    private static final String INTERNAL = PREFIX + "/internal/invoices";
+    private static final String BUYER = "\"buyer\":{\"name\":\"Maria Souza\",\"document\":\"529.982.247-25\"}";
     private static final String LOGIN = "cinegate:secret";
 
     private final Map<Long, InvoiceEntity> table = new TreeMap<>();
     private InvoiceRepository repository;
     private InvoiceIssuer issuer;
+    private final List<PersonalDataAccessLogEntity> accessLog = new ArrayList<>();
+    private PersonalDataAccessLogRepository accessLogRepository;
     private MockMvc mvc;
 
     @Before
@@ -64,25 +73,44 @@ public class InvoiceFlowTest {
                 .thenAnswer(i -> table.values().stream().anyMatch(v -> v.getOrderId().equals(i.getArgument(0))));
         when(repository.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(table.get(i.<Long>getArgument(0))));
         when(repository.findAllByOrderByIdAsc()).thenAnswer(i -> new ArrayList<>(table.values()));
+        when(repository.findByPartnerIdOrderByIdAsc(any(PartnerId.class))).thenAnswer(i -> {
+            List<InvoiceEntity> found = new ArrayList<>();
+            table.values().stream().filter(v -> v.getPartnerId().equals(i.getArgument(0))).forEach(found::add);
+            return found;
+        });
+        when(repository.findByPartnerIdAndOrderIdOrderByIdAsc(any(PartnerId.class), any(OrderId.class))).thenAnswer(i -> {
+            List<InvoiceEntity> found = new ArrayList<>();
+            table.values().stream().filter(v -> v.getPartnerId().equals(i.getArgument(0))
+                    && v.getOrderId().equals(i.getArgument(1))).forEach(found::add);
+            return found;
+        });
         when(repository.findByOrderIdOrderByIdAsc(any(OrderId.class))).thenAnswer(i -> {
             List<InvoiceEntity> found = new ArrayList<>();
             table.values().stream().filter(v -> v.getOrderId().equals(i.getArgument(0))).forEach(found::add);
             return found;
         });
         issuer = spy(new SimulatedInvoiceIssuer());
+        accessLogRepository = mock(PersonalDataAccessLogRepository.class);
+        when(accessLogRepository.save(any(PersonalDataAccessLogEntity.class))).thenAnswer(i -> {
+            accessLog.add(i.getArgument(0));
+            return i.getArgument(0);
+        });
 
         InvoiceService service = new InvoiceService();
         ReflectionTestUtils.setField(service, "repository", repository);
         ReflectionTestUtils.setField(service, "issuer", issuer);
+        ReflectionTestUtils.setField(service, "accessLog", accessLogRepository);
         InvoiceController controller = new InvoiceController();
         ReflectionTestUtils.setField(controller, "service", service);
+        InternalInvoiceController internal = new InternalInvoiceController();
+        ReflectionTestUtils.setField(internal, "service", service);
 
         AliveService aliveService = new AliveService();
         ReflectionTestUtils.setField(aliveService, "basicAuthService", LOGIN);
         AliveController alive = new AliveController();
         ReflectionTestUtils.setField(alive, "aliveService", aliveService);
 
-        mvc = MockMvcBuilders.standaloneSetup(controller, alive)
+        mvc = MockMvcBuilders.standaloneSetup(controller, internal, alive)
                 .addPlaceholderValue("api.prefix", PREFIX)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(), new MappingJackson2HttpMessageConverter(
@@ -167,6 +195,127 @@ public class InvoiceFlowTest {
         assertTrue(table.isEmpty());
     }
 
+    /* ---------- buyer on the invoice (spec 016) ---------- */
+
+    private static String invoiceWithBuyer(long orderId, long partnerId, String buyer) {
+        return "{\"orderId\":" + orderId + ",\"partnerId\":" + partnerId + ",\"amount\":32.00," + buyer + "}";
+    }
+
+    @Test
+    public void withoutBuyerNoPersonalData() throws Exception {
+        issue(invoice(10, "32.00", null)).andExpect(status().isCreated()).andExpect(jsonPath("$.buyer").doesNotExist());
+        assertEquals(null, table.get(1L).getBuyerDocument());
+        assertEquals(null, table.get(1L).getBuyerName());
+    }
+
+    @Test
+    public void buyerIsKeptAndMaskedInTheResponses() throws Exception {
+        issue(invoiceWithBuyer(10, 1, BUYER))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.buyer.name").value("Maria Souza"))
+                .andExpect(jsonPath("$.buyer.document").value("***.982.247-**"))
+                .andExpect(content().string(not(containsString("52998224725"))))
+                .andExpect(content().string(not(containsString("529.982.247-25"))));
+        assertEquals("52998224725", table.get(1L).getBuyerDocument().value());
+        assertEquals("Maria Souza", table.get(1L).getBuyerName());
+
+        mvc.perform(get(INVOICES + "/1")).andExpect(jsonPath("$.buyer.document").value("***.982.247-**"));
+        mvc.perform(get(INVOICES)).andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"));
+        mvc.perform(get(INVOICES).param("orderId", "10")).andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"));
+        assertTrue(accessLog.isEmpty());
+    }
+
+    @Test
+    public void buyerValidation() throws Exception {
+        error(issue(invoiceWithBuyer(10, 1, "\"buyer\":{\"name\":\"Maria\",\"document\":\"52998224726\"}")), 400, 7000)
+                .andExpect(jsonPath("$.message").value("Invalid data, please check the request [Invalid CPF]"));
+        error(issue(invoiceWithBuyer(10, 1, "\"buyer\":{\"name\":\"Maria\",\"document\":\"1234\"}")), 400, 7000)
+                .andExpect(jsonPath("$.message", containsString("CPF must have 11 digits")));
+        error(issue(invoiceWithBuyer(10, 1, "\"buyer\":{}")), 400, 7000)
+                .andExpect(jsonPath("$.message").value("Invalid data, please check the request [buyer.document, buyer.name]"));
+        error(issue(invoiceWithBuyer(10, 1, "\"buyer\":{\"name\":\" \",\"document\":\"529.982.247-25\"}")), 400, 7000)
+                .andExpect(jsonPath("$.message", containsString("[buyer.name]")));
+        verifyZeroInteractions(issuer);
+        assertTrue(table.isEmpty());
+    }
+
+    /* ---------- internal: invoice of the issuing partner (spec 016, R6/R7) ---------- */
+
+    @Test
+    public void issuingPartnerSeesTheCompleteBuyerAndTheAccessIsRecorded() throws Exception {
+        issue(invoiceWithBuyer(10, 1, BUYER)).andExpect(status().isCreated());
+
+        mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "1").header("Access-Code", "SYS-INTERNAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.partnerId").value(1))
+                .andExpect(jsonPath("$.number").isString())
+                .andExpect(jsonPath("$.buyer.name").value("Maria Souza"))
+                .andExpect(jsonPath("$.buyer.document").value("52998224725"));
+
+        assertEquals(1, accessLog.size());
+        PersonalDataAccessLogEntity entry = accessLog.get(0);
+        assertEquals("SYS-INTERNAL", entry.getAccessCode());
+        assertEquals(Long.valueOf(1), entry.getRequesterPartnerId());
+        assertEquals("INVOICE", entry.getSubjectType());
+        assertEquals(Long.valueOf(1), entry.getSubjectId());
+        assertEquals("PARTNER_OWN_INVOICE", entry.getPurpose());
+        assertEquals(0, entry.getAccessedAt().getNano());
+    }
+
+    @Test
+    public void otherPartnerDoesNotSeeTheInvoice() throws Exception {
+        issue(invoiceWithBuyer(10, 1, BUYER)).andExpect(status().isCreated());
+        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "2")), 404, 7001)
+                .andExpect(jsonPath("$.message").value("Invoice not found"))
+                .andExpect(content().string(not(containsString("52998224725"))));
+        error(mvc.perform(get(INTERNAL + "/99/full").param("partnerId", "1")), 404, 7001);
+        assertTrue(accessLog.isEmpty());
+    }
+
+    @Test
+    public void invoiceWithoutBuyerIsNotRecorded() throws Exception {
+        issue(invoice(10, "32.00", null)).andExpect(status().isCreated());
+        mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.buyer").doesNotExist());
+        assertTrue(accessLog.isEmpty());
+    }
+
+    @Test
+    public void partnerListsOnlyItsInvoicesWithTheBuyerMasked() throws Exception {
+        issue(invoiceWithBuyer(10, 1, BUYER)).andExpect(status().isCreated());
+        issue(invoice(11, "32.00", null)).andExpect(status().isCreated());
+        issue(invoiceWithBuyer(12, 2, BUYER)).andExpect(status().isCreated());
+
+        mvc.perform(get(INTERNAL).param("partnerId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].orderId").value(10))
+                .andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"))
+                .andExpect(jsonPath("$[1].orderId").value(11))
+                .andExpect(jsonPath("$[1].buyer").doesNotExist())
+                .andExpect(content().string(not(containsString("52998224725"))));
+        mvc.perform(get(INTERNAL).param("partnerId", "1").param("orderId", "10")).andExpect(jsonPath("$", hasSize(1)));
+        /*order of another partner: empty, as if it did not exist*/
+        mvc.perform(get(INTERNAL).param("partnerId", "1").param("orderId", "12")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get(INTERNAL).param("partnerId", "2"))
+                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].orderId").value(12));
+        error(mvc.perform(get(INTERNAL)), 400, 7000);
+        error(mvc.perform(get(INTERNAL).param("partnerId", "0")), 400, 7000);
+        assertTrue(accessLog.isEmpty());
+    }
+
+    @Test
+    public void internalRouteValidation() throws Exception {
+        error(mvc.perform(get(INTERNAL + "/1/full")), 400, 7000);
+        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "0")), 400, 7000)
+                .andExpect(jsonPath("$.message", containsString("invalid partnerId: 0")));
+        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "x")), 400, 7000);
+        mvc.perform(get(INTERNAL + "/abc/full").param("partnerId", "1")).andExpect(status().isNotFound());
+        verifyZeroInteractions(accessLogRepository);
+    }
+
     /* ---------- read ---------- */
 
     @Test
@@ -206,7 +355,7 @@ public class InvoiceFlowTest {
     @Test
     public void statusCheck() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/invoices", "/invoices/1"}) {
+        for (String path : new String[]{"/invoices", "/invoices/1", "/internal/invoices", "/internal/invoices/1/full"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));
@@ -214,6 +363,6 @@ public class InvoiceFlowTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(""));
         }
-        verifyZeroInteractions(repository, issuer);
+        verifyZeroInteractions(repository, issuer, accessLogRepository);
     }
 }

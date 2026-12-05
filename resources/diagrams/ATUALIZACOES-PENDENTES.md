@@ -5,7 +5,7 @@ editados pelo usuário; este arquivo **só anota** o que mudou na plataforma e a
 revisão.
 
 - **Revisão base:** diagrama do commit `92432e8` (sem mudanças desde o início das implementações).
-- **Comparado com:** o código e as specs 000, 001, 003, 015 e 002 (fases 0 e 1), em 2026-12-04.
+- **Comparado com:** o código e as specs 000, 001, 003, 015, 002 (fases 0 e 1) e 016, em 2026-12-04.
 - **Como usar:** ao concluir uma mudança que afete a arquitetura, acrescente um item aqui, com a spec de origem.
   Depois que o diagrama for atualizado, marque o item `[x]` e registre a data na seção "Histórico".
 
@@ -131,6 +131,19 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   e-mail → login → compra) e "o ROUTER injeta `X-Customer-Id`".
 - [ ] **L3 — "sem eventos/mensageria por enquanto"**: continua verdadeiro (os eventos do parceiro são webhooks HTTP
   com retentativa por job). Pode ficar.
+
+### Dados do comprador e LGPD (spec 016)
+
+- [ ] **D1 — Rotas internas novas** (seta "*", conta interna `SYS-INTERNAL`):
+  - ORDER → USERS `GET /internal/users/{id}/invoice-identity?orderId=` (nome + CPF da nota, só quando o cliente
+    escolhe "CPF na nota");
+  - PARTNER-INTEGRATION → INVOICE `GET /internal/invoices?partnerId=` (lista, CPF mascarado) e
+    `GET /internal/invoices/{id}/full?partnerId=` (detalhe com o CPF completo).
+- [ ] **D2 — Parceiro consulta as próprias notas pelo ROUTER:** `PTN-CINE-DEMO` → `/partners/me/invoices[/{id}]` no
+  PARTNER-INTEGRATION (seta de entrada do parceiro; o PARTNER-INTEGRATION continua sem exposição direta).
+- [ ] **D3 — Bancos:** `cinegate_users` e `cinegate_invoice` ganham `personal_data_access_log`; o CPF da nota fica
+  cifrado no INVOICE (nota opcional junto ao banco). Cada serviço conecta com o próprio usuário MySQL
+  (`cinegate_<serviço>`, `GRANT` só no próprio banco); pode virar uma nota na legenda dos bancos.
 
 ### Nome da plataforma (spec 019)
 

@@ -1,0 +1,42 @@
+meta {
+  name: Partner Invoices (masked)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices?orderId={{buyerOrderId}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  orderId: {{buyerOrderId}}
+}
+
+headers {
+  Access-Code: {{partnerAccessCode}}
+}
+
+auth:bearer {
+  token: {{partnerAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("uma nota", function () {
+    expect(res.body.length).to.equal(1);
+  });
+  test("CPF mascarado", function () {
+    expect(res.body[0].buyer.document).to.equal(bru.getVar("buyerMasked"));
+  });
+  test("sem o CPF completo", function () {
+    expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
+  });
+}
+
+docs {
+  Spec 016 (R6): a lista de notas do parceiro traz o CPF mascarado (minimo necessario).
+}

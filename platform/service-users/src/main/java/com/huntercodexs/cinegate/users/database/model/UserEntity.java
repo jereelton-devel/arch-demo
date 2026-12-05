@@ -85,6 +85,22 @@ public class UserEntity {
         return entity;
     }
 
+    /**
+     * New version of the terms of use accepted by the customer (spec 016, R10). Accepting the version already
+     * accepted changes nothing (keeps the original date).
+     */
+    public void acceptTerms(String version, LocalDateTime now) {
+        if (version == null || version.trim().isEmpty()) {
+            throw new IllegalArgumentException("terms version is required");
+        }
+        if (version.equals(termsVersion)) {
+            return;
+        }
+        termsVersion = version;
+        termsAcceptedAt = now;
+        updatedAt = now;
+    }
+
     public boolean isActive() {
         return status == AccountStatus.ACTIVE;
     }

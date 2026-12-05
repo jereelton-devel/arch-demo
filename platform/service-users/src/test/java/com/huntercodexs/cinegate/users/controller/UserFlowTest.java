@@ -2,6 +2,10 @@ package com.huntercodexs.cinegate.users.controller;
 
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.huntercodexs.cinegate.users.account.AccountFixtures;
+import com.huntercodexs.cinegate.users.account.controller.AccountController;
+import com.huntercodexs.cinegate.users.database.repository.PersonalDataAccessLogRepository;
+import com.huntercodexs.cinegate.users.identity.controller.InternalUserController;
+import com.huntercodexs.cinegate.users.identity.service.InvoiceIdentityService;
 import com.huntercodexs.cinegate.users.config.cinegate.AliveController;
 import com.huntercodexs.cinegate.users.config.cinegate.AliveService;
 import com.huntercodexs.cinegate.users.config.error.ApiExceptionHandler;
@@ -27,6 +31,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -71,7 +76,11 @@ public class UserFlowTest {
         AliveController alive = new AliveController();
         ReflectionTestUtils.setField(alive, "aliveService", aliveService);
 
-        mvc = MockMvcBuilders.standaloneSetup(controller, alive)
+        AccountController accounts = new AccountController(f.terms, f.service);
+        InternalUserController internal = new InternalUserController(
+                new InvoiceIdentityService(f.users, mock(PersonalDataAccessLogRepository.class), f.clock));
+
+        mvc = MockMvcBuilders.standaloneSetup(controller, accounts, internal, alive)
                 .addPlaceholderValue("api.prefix", PREFIX)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(), new MappingJackson2HttpMessageConverter(Jackson2ObjectMapperBuilder.json()
@@ -219,6 +228,18 @@ public class UserFlowTest {
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"));
     }
 
+    /*spec 016: the CPF of the customer only masked (SERVICE-ORDER checks it before "CPF na nota")*/
+    @Test
+    public void customerCpfIsMaskedAndOperatorUserHasNone() throws Exception {
+        UserEntity customer = f.pendingUser("cliente@example.com", AccountFixtures.CPF);
+        mvc.perform(get(USERS + "/" + customer.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.document").value("***.982.247-**"))
+                .andExpect(content().string(not(containsString("52998224725"))));
+        create(MARIA).andExpect(status().isCreated()).andExpect(jsonPath("$.document").doesNotExist());
+        mvc.perform(get(USERS)).andExpect(content().string(not(containsString("52998224725"))));
+    }
+
     /* ---------- delete ---------- */
 
     @Test
@@ -255,7 +276,8 @@ public class UserFlowTest {
     @Test
     public void statusCheckOfEveryRoute() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/users", "/users/1", "/accounts/sign-up", "/accounts/me"}) {
+        for (String path : new String[]{"/users", "/users/1", "/accounts/sign-up", "/accounts/me", "/accounts/me/terms",
+                "/accounts/terms", "/internal/users/1/invoice-identity"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));

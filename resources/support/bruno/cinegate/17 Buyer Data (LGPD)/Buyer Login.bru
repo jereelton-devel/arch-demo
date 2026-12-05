@@ -1,0 +1,38 @@
+meta {
+  name: Buyer Login
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{appClientId}}
+  password: {{appClientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{buyerEmail}}
+  password: {{buyerPassword}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("buyerAccessToken", res.body.access_token);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Login do cliente (password).
+}

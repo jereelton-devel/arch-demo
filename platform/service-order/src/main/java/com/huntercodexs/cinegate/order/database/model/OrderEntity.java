@@ -116,6 +116,10 @@ public class OrderEntity {
     @Column(nullable = false)
     private boolean ticketsSent;
 
+    /*spec 016: "CPF na nota" chosen by the customer on the confirmation (changeable until the payment)*/
+    @Column(nullable = false, columnDefinition = "bit(1) not null default b'0'")
+    private boolean documentOnInvoice;
+
     /*refund requested to SERVICE-PAYMENT (reservation lost, late PIX, showtime canceled) and when it was done*/
     private LocalDateTime refundRequestedAt;
 
@@ -206,6 +210,22 @@ public class OrderEntity {
         }
         status = OrderStatus.CONFIRMED;
         confirmedAt = now;
+        updatedAt = now;
+        return true;
+    }
+
+    /**
+     * "CPF na nota" (spec 016): chosen on the confirmation and changeable until the payment (RESERVED or CONFIRMED).
+     * Returns whether it changed.
+     */
+    public boolean chooseDocumentOnInvoice(boolean choice, LocalDateTime now) {
+        if (status != OrderStatus.RESERVED && status != OrderStatus.CONFIRMED) {
+            throw stateError(ApiError.ORDER_NOT_EDITABLE);
+        }
+        if (documentOnInvoice == choice) {
+            return false;
+        }
+        documentOnInvoice = choice;
         updatedAt = now;
         return true;
     }

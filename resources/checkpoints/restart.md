@@ -1,0 +1,1 @@
+leia resources/checkpoints/CONTEXT.md e retome de onde paramos

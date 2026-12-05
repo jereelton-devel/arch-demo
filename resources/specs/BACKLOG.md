@@ -18,6 +18,7 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Sistemas de fidelidade e marketing | RF005 / IMPL009 | via conectores, como `PartnerConnector` |
 | Outras formas de pagamento (Pix, boleto, carteiras) | RF001 | evolução do `PaymentGateway` |
 | Testes de carga e Selenium | IMPL025 | depois do frontend (014) e da containerização (012) |
+| Verificação do titular na entrada sem revelar dados (parceiro envia código do ingresso + CPF apresentado e recebe só `{"match": bool}`; limite de tentativas; registro de acesso sem o CPF tentado) | RF011 / IMPL015/033 | tirada da spec 016 (D1 do usuário, 2026-12-04); retomar com meia-entrada ou ingresso nominal. Desenho no histórico da 016 (antigo R8: `POST /partners/me/tickets/{code}/holder-check`, `document-check` interno no USERS, titular do ingresso no ORDER) |
 
 ## Melhorias técnicas
 
@@ -41,3 +42,6 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Troca do e-mail do cliente final (com nova validação e atualização da credencial no AUTHORIZATOR) | spec 002, B5: hoje o CRUD do operador recusa (`2010`) e o perfil (`/accounts/me`) não altera o e-mail — **reservado na spec 017** (ROADMAP, 2026-12-04) |
 | MAILER: gravar como `FAILED` também falhas que não sejam `MailException` (ex.: endereço inválido) | spec 002, fase 0: hoje respondem `4099` sem histórico — **reservado na spec 018** (ROADMAP, 2026-12-04) |
 | Remover as verificações de e-mail (`user_email_verifications`) ao remover o usuário | spec 002, fase 0: hoje ficam órfãs (o token responde `2005`, sem efeito para o cliente) — **reservado na spec 017** (ROADMAP, 2026-12-04) |
+| Bloqueio por tentativas no login do operador (`password` do `operator_authorizator`), como o do cliente final (`failedAttempts`/`lockedUntil`), e fim do caminho de senha em texto puro legado (`isValidCredentials`) | análise de 2026-12-04 (após a spec 016): hoje o operador, que alcança todas as rotas, não tem bloqueio, e o código ainda aceita senha sem hash |
+| Papéis do operador aplicados nas rotas (`ROLE_ADMIN`/`ROLE_USER`/`ROLE_CLIENT` existem no `operator_authorizator`, mas nenhum serviço nem o ROUTER os confere) | análise de 2026-12-04: `OAUTH2DEMO_USER` pode o mesmo que o `ADMIN`; o `XYZ-123` tem `allowedRoutes` vazio (todas). Definir a matriz papel × rota (ex.: no ROUTER, a partir das authorities do `check_token`) |
+| Secrets dos clients OAuth2 com hash (hoje em base64, reversível, comparados com `NoOpPasswordEncoder`), rotação e limite de tentativas no `client_credentials` (parceiro e conta interna) | análise de 2026-12-04: ligado à spec 013 (segredos/cifra) e à 006 (troca do OAuth2 legado); também o basic do Access-Code na tabela do ROUTER |

@@ -1,0 +1,35 @@
+meta {
+  name: Pick Buyer Seat
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes/{{buyerShowtimeId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  const free = res.body.seats.filter(s => s.status === "AVAILABLE" && /^[AB]/.test(s.code)).map(s => s.code);
+  bru.setVar("buyerSeat", free[free.length - 1]);
+  bru.setVar("buyerTicketType", res.body.ticketTypes[0].code);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Assento livre das fileiras A/B (as demais pastas usam as outras).
+}

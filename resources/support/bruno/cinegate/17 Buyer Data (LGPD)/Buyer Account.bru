@@ -1,0 +1,41 @@
+meta {
+  name: Buyer Account
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("termo 1.1", function () {
+    expect(res.body.termsVersion).to.equal("1.1");
+  });
+  test("sem aviso", function () {
+    expect(res.body.termsUpdateAvailable).to.equal(false);
+  });
+  test("CPF mascarado", function () {
+    expect(res.body.document).to.equal(bru.getVar("buyerMasked"));
+  });
+  test("sem o CPF completo", function () {
+    expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
+  });
+}
+
+docs {
+  Conta criada no termo 1.1: sem aviso de termo novo; CPF mascarado.
+}

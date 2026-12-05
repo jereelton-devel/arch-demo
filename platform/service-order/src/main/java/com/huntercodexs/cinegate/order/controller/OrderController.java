@@ -4,6 +4,7 @@ import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.OrderKey;
 import com.huntercodexs.cinegate.order.domain.UserId;
+import com.huntercodexs.cinegate.order.dto.OrderConfirmRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
@@ -84,17 +85,21 @@ public class OrderController {
     }
 
     @Operation(summary = "Confirm the order (ticket types and total locked; idempotent)",
-            description = "Checks that the seat reservation is still alive in the partner")
+            description = "Checks that the seat reservation is still alive in the partner. Optional body (spec 016): "
+                    + "{\"documentOnInvoice\": true} puts the name and CPF of the customer on the invoice; it can be "
+                    + "changed by confirming again until the payment")
     @ApiResponse(responseCode = "404", description = "Order not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "Reservation expired (5013, order canceled) or order not "
             + "RESERVED (5019)", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @ApiResponse(responseCode = "422", description = "Ticket types not chosen for every seat (5014)",
+    @ApiResponse(responseCode = "422", description = "Ticket types not chosen for every seat (5014) or "
+            + "\"CPF na nota\" without a CPF in the account (5022)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @PostMapping("/{id:[0-9]+}/confirm")
     public OrderResponseDto confirm(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                    @PathVariable Long id) {
-        return service.confirm(id, customerOf(customer));
+                                    @PathVariable Long id,
+                                    @RequestBody(required = false) OrderConfirmRequestDto request) {
+        return service.confirm(id, customerOf(customer), request == null ? null : request.getDocumentOnInvoice());
     }
 
     @Operation(summary = "List orders (optionally of one user; a logged customer only sees its own)")

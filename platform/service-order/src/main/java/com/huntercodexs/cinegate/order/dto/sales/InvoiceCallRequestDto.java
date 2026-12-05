@@ -18,4 +18,10 @@ public class InvoiceCallRequestDto {
     private Long partnerId;
     private BigDecimal amount;
     private String description;
+    /*spec 016: only with "CPF na nota"; null = no personal data sent*/
+    private InvoiceBuyerCallDto buyer;
+
+    public InvoiceCallRequestDto(Long orderId, Long partnerId, BigDecimal amount, String description) {
+        this(orderId, partnerId, amount, description, null);
+    }
 }

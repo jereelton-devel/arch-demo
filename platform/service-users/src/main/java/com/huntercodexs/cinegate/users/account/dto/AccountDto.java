@@ -23,5 +23,8 @@ public class AccountDto {
     private String document;
     private AccountStatus status;
     private String termsVersion;
+    @Schema(description = "Spec 016: true when a newer version of the terms is in force (GET /accounts/terms); the "
+            + "customer keeps buying and may accept it with POST /accounts/me/terms")
+    private boolean termsUpdateAvailable;
     private LocalDateTime emailVerifiedAt;
 }

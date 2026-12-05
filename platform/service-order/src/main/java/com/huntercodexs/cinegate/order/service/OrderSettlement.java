@@ -4,6 +4,7 @@ import com.huntercodexs.cinegate.order.client.InvoiceClient;
 import com.huntercodexs.cinegate.order.client.MailerClient;
 import com.huntercodexs.cinegate.order.client.PartnerIntegrationClient;
 import com.huntercodexs.cinegate.order.client.PaymentClient;
+import com.huntercodexs.cinegate.order.client.UsersClient;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
@@ -13,6 +14,9 @@ import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.CancelReason;
 import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
 import com.huntercodexs.cinegate.order.domain.PaymentId;
+import com.huntercodexs.cinegate.order.domain.TicketHolder;
+import com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto;
+import com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +49,9 @@ public class OrderSettlement {
 
     @Autowired
     MailerClient mailerClient;
+
+    @Autowired
+    UsersClient usersClient;
 
     @Autowired
     Clock clock;
@@ -106,13 +113,18 @@ public class OrderSettlement {
     /** Invoice and tickets e-mail of a PAID order, each only once (a repeated callback completes what is missing). */
     public OrderEntity completePaid(OrderEntity order) {
         if (order.getInvoiceNumber() == null) {
+            /*spec 016: buyer only with "CPF na nota"; otherwise no personal data goes to SERVICE-INVOICE*/
+            InvoiceBuyerCallDto buyer = order.isDocumentOnInvoice()
+                    ? usersClient.invoiceIdentity(order.getUserId(), order.getId()).orElse(null)
+                    : null;
             InvoiceNumber invoice = invoiceClient.issue(order.getId(), order.getPartnerId(), order.getTotal(),
-                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getId());
+                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getId(), buyer);
             order.attachInvoice(invoice, now());
             order = repository.save(order);
         }
         if (!order.isTicketsSent()
-                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getId(), ticketsMessage(order))) {
+                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getId(),
+                ticketsMessage(order, holder(order)))) {
             order.markTicketsSent(now());
             order = repository.save(order);
         }
@@ -157,13 +169,32 @@ public class OrderSettlement {
         return repository.save(order);
     }
 
+    /*holder of the tickets e-mail (spec 016, R9): masked; a failure only leaves the line out*/
+    private TicketHolder holder(OrderEntity order) {
+        try {
+            UserCallResponseDto user = usersClient.summary(order.getUserId());
+            return user == null ? null : TicketHolder.of(user.getName(), user.getDocument());
+        } catch (ApiException e) {
+            log.warn("Order " + order.getId() + ": holder of the tickets not read (" + e.getMessage() + ")");
+            return null;
+        }
+    }
+
     static String ticketsMessage(OrderEntity order) {
+        return ticketsMessage(order, null);
+    }
+
+    static String ticketsMessage(OrderEntity order, TicketHolder holder) {
         StringBuilder body = new StringBuilder()
                 .append("Pagamento aprovado! Pedido ").append(order.getId()).append("\n\n")
                 .append("Filme: ").append(order.getMovieTitle()).append("\n")
                 .append("Sessão: ").append(order.getStartsAt()).append(" (UTC)\n")
                 .append("Total: R$ ").append(order.getTotal().amount().toPlainString()).append("\n")
-                .append("Nota: ").append(order.getInvoiceNumber()).append("\n\n")
+                .append("Nota: ").append(order.getInvoiceNumber()).append("\n");
+        if (holder != null) {
+            body.append("Titular: ").append(holder).append("\n");
+        }
+        body.append("\n")
                 .append("Ingressos (apresente o código na entrada):\n");
         for (Ticket ticket : order.getTickets()) {
             body.append("- assento ").append(ticket.getSeat().value());

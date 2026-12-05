@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.partnerintegration.controller;
 
 import com.huntercodexs.cinegate.partnerintegration.config.cinegate.AliveController;
 import com.huntercodexs.cinegate.partnerintegration.config.cinegate.AliveService;
+import com.huntercodexs.cinegate.partnerintegration.invoice.PartnerInvoiceService;
 import com.huntercodexs.cinegate.partnerintegration.service.PartnerEventService;
 import com.huntercodexs.cinegate.partnerintegration.service.PartnerService;
 import org.junit.Before;
@@ -37,11 +38,14 @@ public class StatusCheckFlowTest {
             "/partners/1/reservations",
             "/partners/1/reservations/abc-123/confirm",
             "/partners/1/reservations/abc-123/release",
-            "/partners/events"
+            "/partners/events",
+            "/partners/me/invoices",
+            "/partners/me/invoices/1"
     };
 
     private PartnerService partnerService;
     private PartnerEventService partnerEventService;
+    private PartnerInvoiceService partnerInvoiceService;
 
     private MockMvc mvc;
 
@@ -59,7 +63,10 @@ public class StatusCheckFlowTest {
         AliveController alive = new AliveController();
         ReflectionTestUtils.setField(alive, "aliveService", aliveService);
 
-        mvc = MockMvcBuilders.standaloneSetup(partnerController, partnerEventController, alive)
+        partnerInvoiceService = mock(PartnerInvoiceService.class);
+        PartnerInvoiceController partnerInvoiceController = new PartnerInvoiceController(partnerInvoiceService);
+
+        mvc = MockMvcBuilders.standaloneSetup(partnerController, partnerEventController, partnerInvoiceController, alive)
                 .addPlaceholderValue("api.prefix", PREFIX)
                 .build();
     }
@@ -72,7 +79,7 @@ public class StatusCheckFlowTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));
         }
-        verifyZeroInteractions(partnerService, partnerEventService);
+        verifyZeroInteractions(partnerService, partnerEventService, partnerInvoiceService);
     }
 
     /*Current behavior (spec 002, "Riscos e decisoes"): 200 with an empty body; the ROUTER only accepts "alive"*/
@@ -87,6 +94,6 @@ public class StatusCheckFlowTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(""));
         }
-        verifyZeroInteractions(partnerService, partnerEventService);
+        verifyZeroInteractions(partnerService, partnerEventService, partnerInvoiceService);
     }
 }

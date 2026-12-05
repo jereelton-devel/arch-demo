@@ -223,4 +223,23 @@ public class OrderEntityTest {
             assertEquals(errorCode, e.getErrorCode());
         }
     }
+
+    /*spec 016: "CPF na nota" changes only until the payment*/
+    @Test
+    public void documentOnInvoiceUntilThePayment() {
+        assertFalse(order.isDocumentOnInvoice());
+        assertTrue(order.chooseDocumentOnInvoice(true, NOW));
+        assertFalse(order.chooseDocumentOnInvoice(true, NOW));
+        OrderEntity confirmed = com.huntercodexs.cinegate.order.OrderFixtures.confirmed(4L);
+        assertTrue(confirmed.chooseDocumentOnInvoice(true, NOW));
+        assertTrue(confirmed.chooseDocumentOnInvoice(false, NOW));
+        OrderEntity paid = com.huntercodexs.cinegate.order.OrderFixtures.paid(5L);
+        try {
+            paid.chooseDocumentOnInvoice(true, NOW);
+            fail();
+        } catch (com.huntercodexs.cinegate.order.config.error.ApiException e) {
+            assertEquals(5019, e.getErrorCode());
+        }
+        assertFalse(paid.isDocumentOnInvoice());
+    }
 }

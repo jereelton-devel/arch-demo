@@ -1,0 +1,26 @@
+meta {
+  name: Read Verification Token
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/message/{{mailpitMessageId}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const found = res.body.Text.match(/Token: (\S+)/);
+  bru.setVar("verificationToken", found ? found[1] : "");
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Le a linha 'Token: <valor>' do e-mail.
+}

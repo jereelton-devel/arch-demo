@@ -23,6 +23,7 @@ import java.util.*;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -86,6 +87,7 @@ public class OrderServiceTest {
         settlement.paymentClient = paymentClient;
         settlement.invoiceClient = invoiceClient;
         settlement.mailerClient = mailerClient;
+        settlement.usersClient = mock(UsersClient.class);
         return settlement;
     }
 
@@ -321,7 +323,7 @@ public class OrderServiceTest {
         confirmedOrder();
         OrderPaymentRequestDto payment = card("tok_visa");
         when(paymentClient.pay(3L, Money.of("48"), payment, EXPIRES)).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any()))
+        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(eq(UserId.of(7L)), any(), any())).thenReturn(true);
 
@@ -357,7 +359,7 @@ public class OrderServiceTest {
     public void mailerFailureKeepsThePaidOrder() {
         confirmedOrder();
         when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), any(), any(), any())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(eq(3L), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(false);
 
         OrderResponseDto order = service.pay(3L, card("tok_visa"));

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import javax.validation.Valid;
 import javax.validation.constraints.*;
 import java.math.BigDecimal;
 
@@ -35,4 +36,8 @@ public class InvoiceRequestDto {
     @Schema(description = "Optional; default \"Ingressos de cinema - pedido {orderId}\"")
     @Size(max = 200)
     private String description;
+
+    @Schema(description = "Optional (spec 016): only when the customer asked for the CPF on the invoice")
+    @Valid
+    private BuyerDto buyer;
 }

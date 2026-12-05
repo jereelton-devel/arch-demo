@@ -48,7 +48,15 @@ public class AccountFixtures {
     public final AccountService service;
     private final AtomicLong ids = new AtomicLong(100);
 
+    public final TermsService terms;
+
     public AccountFixtures() {
+        this("1.0");
+    }
+
+    /*termsVersion: version in force (spec 016: "1.1" with accounts of "1.0")*/
+    public AccountFixtures(String termsVersion) {
+        terms = new TermsService(termsVersion);
         when(users.saveAndFlush(any(UserEntity.class))).thenAnswer(i -> store(i.getArgument(0)));
         when(users.save(any(UserEntity.class))).thenAnswer(i -> store(i.getArgument(0)));
         when(users.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(userTable.get(i.<Long>getArgument(0))));
@@ -80,7 +88,7 @@ public class AccountFixtures {
         when(addresses.create(anyLong(), any(), any(), any())).thenReturn(500L);
         when(mailer.send(anyLong(), any(), any())).thenReturn(true);
 
-        service = new AccountService(users, verifications, new TermsService("1.0"), addresses, credentials, mailer,
+        service = new AccountService(users, verifications, terms, addresses, credentials, mailer,
                 clock, 24, 60, "http://app/verify?token=");
     }
 

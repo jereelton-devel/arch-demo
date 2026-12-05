@@ -1,0 +1,41 @@
+meta {
+  name: Confirm With CPF On Invoice
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+body:json {
+  {
+    "documentOnInvoice": true
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("confirmado", function () {
+    expect(res.body.status).to.equal("CONFIRMED");
+  });
+  test("CPF na nota", function () {
+    expect(res.body.documentOnInvoice).to.equal(true);
+  });
+}
+
+docs {
+  Spec 016 (R2): o cliente escolhe o CPF na nota ao confirmar.
+}

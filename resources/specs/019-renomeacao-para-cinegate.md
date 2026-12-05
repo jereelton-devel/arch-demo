@@ -137,6 +137,7 @@ inteiro).
 | 2026-12-04 | Risco: volume antigo do docker fica órfão (`arch-demo_mysql-data`) | removê-lo no `down -v`, com autorização |
 | 2026-12-04 | Risco: a memória do Claude Code é indexada pelo caminho da pasta; renomear a pasta (D1) "perde" a memória e o contexto salvos | antes de renomear a pasta, copiar `~/.claude/projects/<caminho-antigo>/memory` para o caminho novo; o `CONTEXT.md` do repositório não é afetado |
 | 2026-12-04 | **D1 (sem resposta na aprovação):** pasta local e repositório GitHub continuam `arch-demo`; renomear é ação do usuário, quando quiser (copiar a memória do Claude Code antes) | a spec não depende disso |
+| 2026-12-04 | **D1 (usuário, depois da conclusão):** a pasta e o repositório **não serão renomeados**; no futuro o CineGate vira um projeto e um repositório novos | encerra a pendência D1 |
 | 2026-12-04 | **D2 decidida (usuário): manter** os registros históricos com "ARCH DEMO", com a nota de nome anterior. Antes: **D2:** registros históricos (linhas datadas de "Registro de execução" e "Riscos e decisões" das specs concluídas, histórico do `CONTEXT.md`, a parte "documentação original" do README) mantêm "ARCH DEMO"? Proposta: **manter** como estão, com uma nota única "ARCH DEMO = nome anterior da CineGate (até 2026-12-04)" | reescrever histórico falsifica o registro do que foi feito com o nome da época |
 
 ## Registro de execução

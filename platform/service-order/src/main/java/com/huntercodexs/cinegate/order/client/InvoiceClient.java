@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
 import com.huntercodexs.cinegate.order.domain.Money;
 import com.huntercodexs.cinegate.order.domain.PartnerId;
+import com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto;
 import com.huntercodexs.cinegate.order.dto.sales.InvoiceCallRequestDto;
 import com.huntercodexs.cinegate.order.dto.sales.InvoiceCallResponseDto;
 import lombok.extern.slf4j.Slf4j;
@@ -31,8 +32,14 @@ public class InvoiceClient {
     RouterClient routerClient;
 
     public InvoiceNumber issue(long orderId, PartnerId partnerId, Money amount, String description) {
+        return issue(orderId, partnerId, amount, description, null);
+    }
+
+    /** buyer: spec 016, only when the customer asked for the CPF on the invoice (null = invoice without buyer). */
+    public InvoiceNumber issue(long orderId, PartnerId partnerId, Money amount, String description,
+                               InvoiceBuyerCallDto buyer) {
         InvoiceCallRequestDto request = new InvoiceCallRequestDto(orderId, partnerId.value(), amount.amount(),
-                description);
+                description, buyer);
         try {
             InvoiceCallResponseDto response = routerClient.exchange(HttpMethod.POST, INVOICES_PATH, request,
                     InvoiceCallResponseDto.class).getBody();

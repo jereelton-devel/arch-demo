@@ -44,6 +44,7 @@ public final class OrderMapper {
                 .map(ticket -> new TicketDto(ticket.getSeat().value(), ticket.getCode().value()))
                 .collect(Collectors.toList()));
         response.setTicketsSent(entity.isTicketsSent());
+        response.setDocumentOnInvoice(entity.isDocumentOnInvoice());
         response.setCreatedAt(entity.getCreatedAt());
         response.setUpdatedAt(entity.getUpdatedAt());
         return response;

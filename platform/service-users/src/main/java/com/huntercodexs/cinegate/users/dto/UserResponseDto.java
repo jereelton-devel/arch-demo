@@ -25,4 +25,7 @@ public class UserResponseDto {
     private LocalDateTime updatedAt;
     @Schema(description = "Account status (spec 015): ACTIVE, or PENDING_VERIFICATION after a self sign-up")
     private AccountStatus status;
+    @Schema(description = "CPF, masked (spec 016); null when the user has no CPF (operator CRUD users)",
+            example = "***.982.247-**")
+    private String document;
 }
