@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
   body: formUrlEncoded
   auth: basic
 }
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Gera o access token (grant password). Basic auth = client OAuth2; corpo = operador cadastrado no SERVICE-AUTHORIZATOR. Nao exige Access-Code.
+  Gera o access token (grant password). Basic auth = client OAuth2; corpo = operador cadastrado no CINEGATE-AUTHORIZATOR. Nao exige Access-Code.
 }

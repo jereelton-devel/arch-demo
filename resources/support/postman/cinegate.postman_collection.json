@@ -33,23 +33,20 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
       },
-      "description": "Gera o access token (grant password). Basic auth = client OAuth2; corpo = operador cadastrado no SERVICE-AUTHORIZATOR. Nao exige Access-Code.",
+      "description": "Gera o access token (grant password). Basic auth = client OAuth2; corpo = operador cadastrado no CINEGATE-AUTHORIZATOR. Nao exige Access-Code.",
       "auth": {
        "type": "basic",
        "basic": [
@@ -112,18 +109,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -187,23 +181,20 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/check_token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "check_token"
        ]
       },
-      "description": "Valida um token (o SERVICE-ROUTER faz essa chamada automaticamente em toda requisicao).",
+      "description": "Valida um token (o CINEGATE-ROUTER faz essa chamada automaticamente em toda requisicao).",
       "auth": {
        "type": "basic",
        "basic": [
@@ -257,19 +248,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/test",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/test",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
+        "v1",
+        "cinegate",
         "test"
        ]
       },
-      "description": "Endpoint de teste do SERVICE-AUTHORIZATOR.",
+      "description": "Endpoint de teste do CINEGATE-AUTHORIZATOR.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -286,7 +277,7 @@
    ]
   },
   {
-   "name": "02 CEP (SERVICE-POSTAL-CODE)",
+   "name": "02 CEP (CINEGATE-POSTAL-CODE)",
    "item": [
     {
      "name": "Address (sync)",
@@ -318,19 +309,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-postal-code/api/address",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/address",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-postal-code",
         "api",
+        "v1",
+        "cinegate",
         "address"
        ]
       },
-      "description": "Consulta de CEP (ViaCEP + cache local). Valida o rulesCode no SERVICE-RULES.",
+      "description": "Consulta de CEP (ViaCEP + cache local). Valida o rulesCode no CINEGATE-RULES.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -383,15 +374,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-postal-code/api/address",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/address",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-postal-code",
         "api",
+        "v1",
+        "cinegate",
         "address"
        ]
       },
@@ -421,7 +412,7 @@
    ]
   },
   {
-   "name": "03 Rules (SERVICE-RULES)",
+   "name": "03 Rules (CINEGATE-RULES)",
    "item": [
     {
      "name": "Check Rules",
@@ -453,19 +444,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-rules/api/check-rules",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/check-rules",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-rules",
         "api",
+        "v1",
+        "cinegate",
         "check-rules"
        ]
       },
-      "description": "Verifica se um servico/rulesCode esta liberado (usado internamente pelo SERVICE-POSTAL-CODE).",
+      "description": "Verifica se um servico/rulesCode esta liberado (usado internamente pelo CINEGATE-POSTAL-CODE).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -478,7 +469,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"serviceId\": \"SERVICE-POSTAL-CODE\",\n  \"rulesCode\": \"{{rulesCode}}\"\n}",
+       "raw": "{\n  \"serviceId\": \"CINEGATE-POSTAL-CODE\",\n  \"rulesCode\": \"{{rulesCode}}\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -536,15 +527,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users"
        ]
       },
@@ -596,15 +587,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users"
        ]
       },
@@ -647,15 +638,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users?email={{userEmail}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users?email={{userEmail}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users"
        ],
        "query": [
@@ -704,15 +695,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users/{{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users",
         "{{userId}}"
        ]
@@ -761,15 +752,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users/{{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users",
         "{{userId}}"
        ]
@@ -836,19 +827,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/addresses",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-user-addresses",
         "api",
+        "v1",
+        "cinegate",
         "addresses"
        ]
       },
-      "description": "Cria um endereco. Rua, bairro, cidade e UF vem do CEP (SERVICE-POSTAL-CODE); o usuario e validado no SERVICE-USERS.",
+      "description": "Cria um endereco. Rua, bairro, cidade e UF vem do CEP (CINEGATE-POSTAL-CODE); o usuario e validado no CINEGATE-USERS.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -896,15 +887,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses?userId={{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/addresses?userId={{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-user-addresses",
         "api",
+        "v1",
+        "cinegate",
         "addresses"
        ],
        "query": [
@@ -953,15 +944,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses/{{addressId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/addresses/{{addressId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-user-addresses",
         "api",
+        "v1",
+        "cinegate",
         "addresses",
         "{{addressId}}"
        ]
@@ -1019,15 +1010,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-mailer/api/messages",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/messages",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-mailer",
         "api",
+        "v1",
+        "cinegate",
         "messages"
        ]
       },
@@ -1079,15 +1070,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-mailer/api/messages?userId={{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/messages?userId={{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-mailer",
         "api",
+        "v1",
+        "cinegate",
         "messages"
        ],
        "query": [
@@ -1136,15 +1127,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-mailer/api/messages/{{messageId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/messages/{{messageId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-mailer",
         "api",
+        "v1",
+        "cinegate",
         "messages",
         "{{messageId}}"
        ]
@@ -1197,19 +1188,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners"
        ]
       },
-      "description": "Parceiros (cinemas) integrados. URL e credenciais do parceiro nunca sao expostas. Salva o primeiro em partnerId (CINE-DEMO, atendido pelo SERVICE-PARTNER-SIMULATOR).",
+      "description": "Parceiros (cinemas) integrados. URL e credenciais do parceiro nunca sao expostas. Salva o primeiro em partnerId (CINE-DEMO, atendido pelo CINEGATE-PARTNER-SIMULATOR).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -1252,15 +1243,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "{{partnerId}}",
         "showtimes"
@@ -1305,15 +1296,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{showtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{showtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "{{partnerId}}",
         "showtimes",
@@ -1393,19 +1384,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
-      "description": "Cria o pedido: valida o usuario (SERVICE-USERS), busca a sessao e reserva os assentos no parceiro (SERVICE-PARTNER-INTEGRATION) por 10 min. O header Idempotency-Key (gerado no pre-request) torna a chamada repetivel: a mesma chave devolve o mesmo pedido. Status RESERVED, com expiresAt e os tipos de ingresso da sessao (ticketTypes); total = null ate a escolha dos tipos (PUT /orders/{id}/tickets).",
+      "description": "Cria o pedido: valida o usuario (CINEGATE-USERS), busca a sessao e reserva os assentos no parceiro (CINEGATE-PARTNER-INTEGRATION) por 10 min. O header Idempotency-Key (gerado no pre-request) torna a chamada repetivel: a mesma chave devolve o mesmo pedido. Status RESERVED, com expiresAt e os tipos de ingresso da sessao (ticketTypes); total = null ate a escolha dos tipos (PUT /orders/{id}/tickets).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -1466,15 +1457,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -1526,15 +1517,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{orderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{orderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{orderId}}"
        ]
@@ -1578,15 +1569,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders?userId={{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders?userId={{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ],
        "query": [
@@ -1641,15 +1632,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{orderId}}/cancel",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{orderId}}/cancel",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{orderId}}",
         "cancel"
@@ -1702,15 +1693,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{orderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{orderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{orderId}}",
         "pay"
@@ -1781,15 +1772,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{showtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{showtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "{{partnerId}}",
         "showtimes",
@@ -1864,15 +1855,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -1927,15 +1918,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "confirm"
@@ -1988,15 +1979,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "tickets"
@@ -2061,15 +2052,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "tickets"
@@ -2131,15 +2122,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "pay"
@@ -2196,15 +2187,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "confirm"
@@ -2260,21 +2251,21 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "pay"
        ]
       },
-      "description": "Paga o pedido: SERVICE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o SERVICE-INVOICE emite a nota e o SERVICE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).",
+      "description": "Paga o pedido: CINEGATE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o CINEGATE-INVOICE emite a nota e o CINEGATE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2328,15 +2319,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}"
        ]
@@ -2388,15 +2379,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{paidOrderId}}",
         "pay"
@@ -2457,15 +2448,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments?orderId={{paidOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments?orderId={{paidOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-payment",
         "api",
+        "v1",
+        "cinegate",
         "payments"
        ],
        "query": [
@@ -2475,7 +2466,7 @@
         }
        ]
       },
-      "description": "Pagamentos do pedido no SERVICE-PAYMENT (o token do cartao nunca e gravado).",
+      "description": "Pagamentos do pedido no CINEGATE-PAYMENT (o token do cartao nunca e gravado).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2517,15 +2508,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{paymentId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{paymentId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-payment",
         "api",
+        "v1",
+        "cinegate",
         "payments",
         "{{paymentId}}"
        ]
@@ -2573,15 +2564,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/invoices?orderId={{paidOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices?orderId={{paidOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-invoice",
         "api",
+        "v1",
+        "cinegate",
         "invoices"
        ],
        "query": [
@@ -2591,7 +2582,7 @@
         }
        ]
       },
-      "description": "Nota do pedido no SERVICE-INVOICE, emitida em nome do parceiro (emissor simulado).",
+      "description": "Nota do pedido no CINEGATE-INVOICE, emitida em nome do parceiro (emissor simulado).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2630,15 +2621,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/invoices/{{invoiceId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices/{{invoiceId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-invoice",
         "api",
+        "v1",
+        "cinegate",
         "invoices",
         "{{invoiceId}}"
        ]
@@ -2716,15 +2707,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -2781,15 +2772,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{refusedOrderId}}",
         "tickets"
@@ -2846,15 +2837,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{refusedOrderId}}",
         "confirm"
@@ -2907,21 +2898,21 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{refusedOrderId}}",
         "pay"
        ]
       },
-      "description": "CREDIT_CARD exige cardToken: o SERVICE-PAYMENT recusa (6003) e o ORDER responde 400 (errorCode 5000). O pedido continua CONFIRMED.",
+      "description": "CREDIT_CARD exige cardToken: o CINEGATE-PAYMENT recusa (6003) e o ORDER responde 400 (errorCode 5000). O pedido continua CONFIRMED.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2980,15 +2971,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{refusedOrderId}}",
         "pay"
@@ -3045,18 +3036,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -3118,15 +3106,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "me"
        ]
@@ -3170,15 +3158,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "{{partnerId}}",
         "showtimes"
@@ -3226,15 +3214,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/999999/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/999999/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "999999",
         "showtimes"
@@ -3282,19 +3270,19 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users"
        ]
       },
-      "description": "O Access-Code do parceiro so alcanca /service-partner-integration/: o ROUTER responde 403 (code 50009).",
+      "description": "O Access-Code do parceiro so alcanca /cinegate-partner-integration/: o ROUTER responde 403 (code 50009).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3367,15 +3355,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -3432,15 +3420,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixOrderId}}",
         "tickets"
@@ -3497,15 +3485,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixOrderId}}",
         "confirm"
@@ -3565,21 +3553,21 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixOrderId}}",
         "pay"
        ]
       },
-      "description": "PIX: o pedido fica PAYMENT_PENDING com pix.qrCode, valido ate o fim da reserva (pix.expiresAt). A adquirente simulada liquida o PIX em ~5 s (payment.simulator.pix-settle-seconds) e o SERVICE-PAYMENT avisa o ORDER pela rota interna (Access-Code SYS-INTERNAL).",
+      "description": "PIX: o pedido fica PAYMENT_PENDING com pix.qrCode, valido ate o fim da reserva (pix.expiresAt). A adquirente simulada liquida o PIX em ~5 s (payment.simulator.pix-settle-seconds) e o CINEGATE-PAYMENT avisa o ORDER pela rota interna (Access-Code SYS-INTERNAL).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3630,15 +3618,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}/cancel",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}/cancel",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixOrderId}}",
         "cancel"
@@ -3698,15 +3686,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixOrderId}}"
        ]
@@ -3756,15 +3744,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{pixPaymentId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{pixPaymentId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-payment",
         "api",
+        "v1",
+        "cinegate",
         "payments",
         "{{pixPaymentId}}"
        ]
@@ -3837,15 +3825,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -3902,15 +3890,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixRefusedOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixRefusedOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixRefusedOrderId}}",
         "tickets"
@@ -3967,15 +3955,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixRefusedOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixRefusedOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixRefusedOrderId}}",
         "confirm"
@@ -4032,15 +4020,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixRefusedOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixRefusedOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixRefusedOrderId}}",
         "pay"
@@ -4102,15 +4090,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{pixRefusedPaymentId}}/simulate-pix",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{pixRefusedPaymentId}}/simulate-pix",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-payment",
         "api",
+        "v1",
+        "cinegate",
         "payments",
         "{{pixRefusedPaymentId}}",
         "simulate-pix"
@@ -4179,20 +4167,20 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixRefusedOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixRefusedOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{pixRefusedOrderId}}"
        ]
       },
-      "description": "O aviso do SERVICE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).",
+      "description": "O aviso do CINEGATE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4306,15 +4294,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -4423,15 +4411,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{releaseOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{releaseOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{releaseOrderId}}"
        ]
@@ -4478,15 +4466,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/{{partnerId}}/showtimes/{{cancelShowtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{cancelShowtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "{{partnerId}}",
         "showtimes",
@@ -4561,15 +4549,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -4626,15 +4614,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{canceledShowtimeOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{canceledShowtimeOrderId}}",
         "tickets"
@@ -4691,15 +4679,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{canceledShowtimeOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{canceledShowtimeOrderId}}",
         "confirm"
@@ -4752,15 +4740,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{canceledShowtimeOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{canceledShowtimeOrderId}}",
         "pay"
@@ -4871,20 +4859,20 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{canceledShowtimeOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{canceledShowtimeOrderId}}"
        ]
       },
-      "description": "Pedido pago de sessao cancelada: estorno no SERVICE-PAYMENT, REFUNDED e e-mail ao cliente (pre-request de 8 s). Pedidos ainda abertos da sessao ficam CANCELED (SHOWTIME_CANCELED).",
+      "description": "Pedido pago de sessao cancelada: estorno no CINEGATE-PAYMENT, REFUNDED e e-mail ao cliente (pre-request de 8 s). Pedidos ainda abertos da sessao ficam CANCELED (SHOWTIME_CANCELED).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4989,15 +4977,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/events",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/events",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "events"
        ]
@@ -5058,15 +5046,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/internal/partner-events",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/partner-events",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "internal",
         "partner-events"
        ]
@@ -5124,15 +5112,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses/{{addressId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/addresses/{{addressId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-user-addresses",
         "api",
+        "v1",
+        "cinegate",
         "addresses",
         "{{addressId}}"
        ]
@@ -5176,15 +5164,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{userId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users/{{userId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users",
         "{{userId}}"
        ]
@@ -5231,18 +5219,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -5308,15 +5293,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/terms",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/terms",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "terms"
        ]
@@ -5368,15 +5353,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -5436,15 +5421,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners"
        ]
       },
@@ -5490,15 +5475,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -5572,15 +5557,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/sign-up",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "sign-up"
        ]
@@ -5641,15 +5626,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/sign-up",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "sign-up"
        ]
@@ -5699,18 +5684,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -5799,7 +5781,7 @@
         "search"
        ]
       },
-      "description": "Busca no Mailpit (API local, :8025) o e-mail de validacao enviado pelo SERVICE-MAILER."
+      "description": "Busca no Mailpit (API local, :8025) o e-mail de validacao enviado pelo CINEGATE-MAILER."
      },
      "response": []
     },
@@ -5873,15 +5855,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/verification",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "verification"
        ]
@@ -5942,15 +5924,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/verification",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "verification"
        ]
@@ -6002,18 +5984,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -6080,18 +6059,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -6161,15 +6137,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "me"
        ]
@@ -6221,15 +6197,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "me"
        ]
@@ -6286,15 +6262,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "1",
         "showtimes"
@@ -6343,15 +6319,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes/{{appShowtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes/{{appShowtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "1",
         "showtimes",
@@ -6405,15 +6381,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -6477,15 +6453,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -6542,15 +6518,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{appOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{appOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{appOrderId}}",
         "tickets"
@@ -6607,15 +6583,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{appOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{appOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{appOrderId}}",
         "confirm"
@@ -6668,15 +6644,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{appOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{appOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{appOrderId}}",
         "pay"
@@ -6734,15 +6710,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -6789,15 +6765,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -6843,15 +6819,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{otherOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{otherOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{otherOrderId}}"
        ]
@@ -6895,15 +6871,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{customerId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users/{{customerId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users",
         "{{customerId}}"
        ]
@@ -6944,18 +6920,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -7027,18 +7000,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -7107,15 +7077,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/terms",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/terms",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "terms"
        ]
@@ -7189,15 +7159,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/sign-up",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "sign-up"
        ]
@@ -7341,15 +7311,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/verification",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "verification"
        ]
@@ -7400,18 +7370,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -7492,15 +7459,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "me"
        ]
@@ -7552,15 +7519,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/terms",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "me",
         "terms"
@@ -7622,15 +7589,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/accounts/me/terms",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/terms",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "accounts",
         "me",
         "terms"
@@ -7688,15 +7655,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "1",
         "showtimes"
@@ -7745,15 +7712,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/1/showtimes/{{buyerShowtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes/{{buyerShowtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "1",
         "showtimes",
@@ -7811,15 +7778,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders"
        ]
       },
@@ -7876,15 +7843,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/tickets",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}/tickets",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{buyerOrderId}}",
         "tickets"
@@ -7949,15 +7916,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{buyerOrderId}}",
         "confirm"
@@ -8022,15 +7989,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/pay",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}/pay",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{buyerOrderId}}",
         "pay"
@@ -8092,15 +8059,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{buyerOrderId}}/confirm",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}/confirm",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-order",
         "api",
+        "v1",
+        "cinegate",
         "orders",
         "{{buyerOrderId}}",
         "confirm"
@@ -8167,15 +8134,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/invoices?orderId={{buyerOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices?orderId={{buyerOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-invoice",
         "api",
+        "v1",
+        "cinegate",
         "invoices"
        ],
        "query": [
@@ -8222,18 +8189,15 @@
       "method": "POST",
       "header": [],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-authorizator",
         "api",
-        "rest",
-        "oauth",
         "v1",
+        "cinegate",
         "oauth",
         "token"
        ]
@@ -8301,15 +8265,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices?orderId={{buyerOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices?orderId={{buyerOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "me",
         "invoices"
@@ -8366,15 +8330,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/{{buyerInvoiceId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices/{{buyerInvoiceId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "me",
         "invoices",
@@ -8423,15 +8387,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-partner-integration/api/partners/me/invoices/999999999",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices/999999999",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-partner-integration",
         "api",
+        "v1",
+        "cinegate",
         "partners",
         "me",
         "invoices",
@@ -8483,15 +8447,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-invoice/api/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-invoice",
         "api",
+        "v1",
+        "cinegate",
         "internal",
         "invoices",
         "{{buyerInvoiceId}}",
@@ -8549,15 +8513,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/internal/users/{{buyerId}}/invoice-identity?orderId={{buyerOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/users/{{buyerId}}/invoice-identity?orderId={{buyerOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "internal",
         "users",
         "{{buyerId}}",
@@ -8698,15 +8662,15 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/cinegate/service-users/api/users/{{buyerId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users/{{buyerId}}",
        "host": [
         "{{baseUrl}}"
        ],
        "path": [
         "huntercodexs",
-        "cinegate",
-        "service-users",
         "api",
+        "v1",
+        "cinegate",
         "users",
         "{{buyerId}}"
        ]

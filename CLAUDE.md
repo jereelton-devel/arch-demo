@@ -8,8 +8,8 @@
 - Skills do projeto em `.claude/skills/`:
   - `spec`: criar/atualizar uma spec em `resources/specs/` antes de implementar (consulte o `ROADMAP.md`).
   - `run-local`: subir, verificar e diagnosticar a plataforma local (scripts de `resources/support/scripts/`).
-  - `new-service`: checklist para adicionar um microsserviço ou uma rota atrás do SERVICE-ROUTER.
+  - `new-service`: checklist para adicionar um microsserviço ou uma rota atrás do CINEGATE-ROUTER.
 - JDK 8 desta máquina: `~/.jdk/jdk1.8.0_212`. Maven: use `./mvnw` (há também `~/maven/bin/mvn`).
-- Antes de editar um serviço, leia seu `application.properties` e, se envolver roteamento, o do `service-router`.
+- Antes de editar um serviço, leia seu `application.properties` e, se envolver roteamento, o do `cinegate-router`.
 - Ao concluir uma tarefa, liste os serviços afetados e o que foi verificado (testes unitários e de fluxo via
   `./mvnw clean package`, e a collection Bruno quando o contrato HTTP mudar). Registre a execução na spec.

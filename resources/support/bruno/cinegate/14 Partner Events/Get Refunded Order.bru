@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{canceledShowtimeOrderId}}
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}
   body: none
   auth: bearer
 }
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Pedido pago de sessao cancelada: estorno no SERVICE-PAYMENT, REFUNDED e e-mail ao cliente (pre-request de 8 s). Pedidos ainda abertos da sessao ficam CANCELED (SHOWTIME_CANCELED).
+  Pedido pago de sessao cancelada: estorno no CINEGATE-PAYMENT, REFUNDED e e-mail ao cliente (pre-request de 8 s). Pedidos ainda abertos da sessao ficam CANCELED (SHOWTIME_CANCELED).
 }

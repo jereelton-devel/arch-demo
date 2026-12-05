@@ -31,28 +31,28 @@ reserva de assentos no parceiro, pagamento (adquirente simulada), nota (emissor 
 
 # Objetivo da plataforma
 
-- Cadastro de **dados pessoais básicos** dos usuários → `SERVICE-USERS`
-- Cadastro de **endereços** dos usuários, preenchidos a partir do CEP → `SERVICE-USER-ADDRESSES` (usa o `SERVICE-POSTAL-CODE`)
-- **Envio de mensagens por e-mail** para usuários cadastrados → `SERVICE-MAILER`
-- **Integração com os sistemas dos parceiros** (cinemas): sessões, mapa de assentos e reservas → `SERVICE-PARTNER-INTEGRATION`
-  (o parceiro de demonstração é o `SERVICE-PARTNER-SIMULATOR`)
+- Cadastro de **dados pessoais básicos** dos usuários → `CINEGATE-USERS`
+- Cadastro de **endereços** dos usuários, preenchidos a partir do CEP → `CINEGATE-USER-ADDRESSES` (usa o `CINEGATE-POSTAL-CODE`)
+- **Envio de mensagens por e-mail** para usuários cadastrados → `CINEGATE-MAILER`
+- **Integração com os sistemas dos parceiros** (cinemas): sessões, mapa de assentos e reservas → `CINEGATE-PARTNER-INTEGRATION`
+  (o parceiro de demonstração é o `CINEGATE-PARTNER-SIMULATOR`)
 - **Pedidos de ingressos** do cliente final: reserva os assentos no parceiro, cobra, emite a nota e envia os ingressos
-  → `SERVICE-ORDER`
-- **Pagamentos** dos pedidos (adquirente simulada) → `SERVICE-PAYMENT`
-- **Notas** dos pedidos, emitidas em nome do parceiro (emissor simulado) → `SERVICE-INVOICE`
+  → `CINEGATE-ORDER`
+- **Pagamentos** dos pedidos (adquirente simulada) → `CINEGATE-PAYMENT`
+- **Notas** dos pedidos, emitidas em nome do parceiro (emissor simulado) → `CINEGATE-INVOICE`
 - **Acesso dos parceiros** pela plataforma: client OAuth2 próprio e Access-Code que só alcança a integração, com o
-  parceiro identificado pela credencial → `SERVICE-ROUTER` + `SERVICE-AUTHORIZATOR`
+  parceiro identificado pela credencial → `CINEGATE-ROUTER` + `CINEGATE-AUTHORIZATOR`
 - **Conta do cliente final** (spec 015): cadastro pelo app com termo de uso, CEP e CPF, validação por e-mail, login e
-  compra no nome do cliente do token → `SERVICE-USERS` + `SERVICE-AUTHORIZATOR` + `SERVICE-ROUTER` + `SERVICE-ORDER`
+  compra no nome do cliente do token → `CINEGATE-USERS` + `CINEGATE-AUTHORIZATOR` + `CINEGATE-ROUTER` + `CINEGATE-ORDER`
 
 Cada função fica em um microsserviço com banco próprio. A comunicação entre serviços é síncrona (REST), sempre
-passando pelo `SERVICE-ROUTER`. Ainda não há eventos/mensageria (veja as limitações conhecidas em [resources/specs/ESTADO-ATUAL.md](resources/specs/ESTADO-ATUAL.md)).
+passando pelo `CINEGATE-ROUTER`. Ainda não há eventos/mensageria (veja as limitações conhecidas em [resources/specs/ESTADO-ATUAL.md](resources/specs/ESTADO-ATUAL.md)).
 
 O plano de trabalho e o registro do que foi feito estão em [`resources/specs/`](resources/specs/README.md); a evolução
 prevista pelo planning (catálogo, salas, promoções, JWT, API-first, observabilidade, K8s, frontend etc.) está no
 [`ROADMAP.md`](resources/specs/ROADMAP.md).
 
-**Integração com parceiros:** nos dois sentidos e **sempre pelo ROUTER**; o SERVICE-PARTNER-INTEGRATION nunca é exposto
+**Integração com parceiros:** nos dois sentidos e **sempre pelo ROUTER**; o CINEGATE-PARTNER-INTEGRATION nunca é exposto
 diretamente. A plataforma chama o sistema do parceiro (`X-Api-Key`), e o parceiro acessa a plataforma pelo ROUTER
 (`client_credentials` + Access-Code de parceiro). Os eventos do parceiro (webhooks, spec 003) também são assinados com
 HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
@@ -68,19 +68,19 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 
 | Namespace | Serviço | Pasta | Porta | Banco (MySQL :3708) | Função |
 |---|---|---|---|---|---|
-| — | SERVICE-DISCOVERY | `platform` | 33000 | — | Eureka Server (basic auth) |
-| — | SERVICE-ROUTER | `platform` | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
-| core | SERVICE-AUTHORIZATOR | `platform` | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
-| core | SERVICE-RULES | `platform` | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
-| core | SERVICE-POSTAL-CODE | `platform` | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
-| users | SERVICE-USERS | `platform` | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
-| users | SERVICE-USER-ADDRESSES | `platform` | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
-| users | SERVICE-MAILER | `platform` | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
-| integration | SERVICE-PARTNER-INTEGRATION | `platform` | aleatória | `cinegate_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
-| sales | SERVICE-ORDER | `platform` | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
-| sales | SERVICE-PAYMENT | `platform` | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
-| sales | SERVICE-INVOICE | `platform` | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
-| externo (simulador) | SERVICE-PARTNER-SIMULATOR | `platform` | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
+| — | CINEGATE-DISCOVERY | `platform` | 33000 | — | Eureka Server (basic auth) |
+| — | CINEGATE-ROUTER | `platform` | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
+| core | CINEGATE-AUTHORIZATOR | `platform` | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
+| core | CINEGATE-RULES | `platform` | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
+| core | CINEGATE-POSTAL-CODE | `platform` | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
+| users | CINEGATE-USERS | `platform` | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| users | CINEGATE-USER-ADDRESSES | `platform` | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
+| users | CINEGATE-MAILER | `platform` | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
+| integration | CINEGATE-PARTNER-INTEGRATION | `platform` | aleatória | `cinegate_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
+| sales | CINEGATE-ORDER | `platform` | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
+| sales | CINEGATE-PAYMENT | `platform` | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
+| sales | CINEGATE-INVOICE | `platform` | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
+| externo (simulador) | CINEGATE-PARTNER-SIMULATOR | `platform` | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
 
@@ -109,9 +109,9 @@ sem usuário (callbacks, jobs) usam a conta de serviço interna (`cinegate_inter
 pelo ROUTER em rotas `/internal/`.
 
 **Acesso do parceiro:** o parceiro usa o próprio client OAuth2 (grant `client_credentials`) e o Access-Code
-`PTN-CINE-DEMO`. O ROUTER só deixa esse Access-Code alcançar `/service-partner-integration/` (403 `50009` fora dela) e
+`PTN-CINE-DEMO`. O ROUTER só deixa esse Access-Code alcançar `/cinegate-partner-integration/` (403 `50009` fora dela) e
 envia ao serviço o header `X-Partner-Code`, derivado da credencial e nunca aceito do cliente (400 `50010`). Com ele o
-SERVICE-PARTNER-INTEGRATION só mostra os dados do próprio parceiro, em modo leitura (403 `8008`).
+CINEGATE-PARTNER-INTEGRATION só mostra os dados do próprio parceiro, em modo leitura (403 `8008`).
 
 **Conta do cliente final** (spec 015): o app usa o client OAuth2 `cinegate_customer_app` e o Access-Code `APP-WEB`.
 
@@ -192,7 +192,7 @@ resources/support/scripts/stop-all.sh
 - E-mails enviados: http://localhost:8025 (Mailpit).
 - Logs: `resources/support/.run/logs/<servico>.out` (saída do processo) e `~/logs/SERVICE-*/` (`logging.file`).
 - Reset do banco (recarrega todos os `database.sql`): `docker compose -f resources/support/docker/docker-compose.yml down -v`.
-  Necessário também em ambientes criados antes da renomeação SERVICE-DEMO → SERVICE-POSTAL-CODE (banco
+  Necessário também em ambientes criados antes da renomeação SERVICE-DEMO → CINEGATE-POSTAL-CODE (banco
   `cinegate_postal_code` e regra do RULES vêm dos seeds). Os serviços de vendas/integração criam o próprio banco se ele não
   existir (`createDatabaseIfNotExist`); o parceiro e as sessões de demonstração são criados na subida.
 - Para rodar pela IDE, suba primeiro a infraestrutura (passo 1), depois DISCOVERY → ROUTER → demais serviços.
@@ -234,32 +234,32 @@ resources/support/scripts/stop-all.sh
 | `PLATFORM_ROUTER_URL`, `PLATFORM_CLIENT_ID`, `PLATFORM_CLIENT_SECRET`, `PLATFORM_ACCESS_CODE` | `http://localhost:33001`, `cinegate_partner_cine_demo`, `11111111-2222-3333-4444-777777777777`, `PTN-CINE-DEMO` | Credencial com que o simulador envia os eventos à plataforma (via ROUTER) |
 | `PARTNER_HOLD_MINUTES`, `PARTNER_EXPIRATION_JOB_ENABLED`, `PARTNER_EXPIRATION_JOB_INTERVAL_MS`, `PARTNER_NOTIFICATIONS_ENABLED` | `10`, `true`, `30000`, `true` | Reserva no simulador: tempo de retenção, job de expiração e envio de eventos |
 | `INTERNAL_CLIENT_ID`, `INTERNAL_CLIENT_SECRET`, `INTERNAL_ACCESS_CODE` | `cinegate_internal`, `11111111-2222-3333-4444-888888888888`, `SYS-INTERNAL` | Conta de serviço interna (ORDER, PAYMENT, PARTNER-INTEGRATION, USERS) |
-| `USERS_TERMS_VERSION` | `1.0` | Termo de uso vigente (texto em `service-users/src/main/resources/terms/terms-<versao>.md`) |
+| `USERS_TERMS_VERSION` | `1.0` | Termo de uso vigente (texto em `cinegate-users/src/main/resources/terms/terms-<versao>.md`) |
 | `USERS_VERIFICATION_TTL_HOURS`, `USERS_VERIFICATION_RESEND_INTERVAL_SECONDS`, `USERS_VERIFICATION_LINK` | `24`, `60`, `http://localhost:4200/account/verify?token=` | Token de validação do e-mail: validade, intervalo mínimo do reenvio e link do e-mail |
 | `AUTH_CUSTOMER_MAX_FAILED_ATTEMPTS`, `AUTH_CUSTOMER_LOCK_MINUTES` | `5`, `15` | Bloqueio do login do cliente final por senhas erradas |
 | `PAYMENT_PIX_SETTLE_SECONDS` | `5` | Liquidação automática do PIX na adquirente simulada (`0` desliga; use `simulate-pix`) |
 | `ORDER_RECONCILE_ENABLED`, `ORDER_RECONCILE_INTERVAL_MS`, `ORDER_PIX_GRACE_SECONDS` | `true`, `60000`, `30` | Reconciliação do ORDER e tolerância do PIX após o fim da reserva |
-| `WEBHOOK_BLOCK_PRIVATE_NETWORK` | `false` | `true` bloqueia webhooks para rede privada/loopback no SERVICE-POSTAL-CODE (use `true` fora do ambiente local) |
+| `WEBHOOK_BLOCK_PRIVATE_NETWORK` | `false` | `true` bloqueia webhooks para rede privada/loopback no CINEGATE-POSTAL-CODE (use `true` fora do ambiente local) |
 | `CINEGATE_LOG_DIR` | `~/logs` | Diretório dos arquivos de log |
 | `JAVA_HOME`, `MVN` | `~/.jdk/jdk1.8.0_212`, `./mvnw` | Usados pelos scripts de `resources/support/scripts` |
 
 
 # Como consumir as APIs
 
-Todas as chamadas passam pelo **SERVICE-ROUTER** (`http://localhost:33001`).
+Todas as chamadas passam pelo **CINEGATE-ROUTER** (`http://localhost:33001`).
 
 1. **Gerar o token** (basic auth = client OAuth2; corpo = operador):
 
 ```bash
 curl -X POST -u 'cinegate_client_1:11111111-2222-3333-4444-555555555555' \
-  'http://localhost:33001/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/token' \
+  'http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/token' \
   -d 'grant_type=password&username=OAUTH2DEMO_USER&password=1234567890'
 ```
 
 2. **Chamar um serviço** com `Access-Code` e `Authorization: Bearer <access_token>`:
 
 ```bash
-curl -X POST 'http://localhost:33001/huntercodexs/cinegate/service-users/api/users' \
+curl -X POST 'http://localhost:33001/huntercodexs/api/v1/cinegate/users' \
   -H 'Access-Code: XYZ-123' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"Maria da Silva","email":"maria@example.com","phone":"12999998888","birthDate":"1990-05-20"}'
 ```
@@ -271,56 +271,56 @@ curl -X POST 'http://localhost:33001/huntercodexs/cinegate/service-users/api/use
 | Clients OAuth2 | `cinegate_client_1` / `11111111-2222-3333-4444-555555555555` (read, write) e `cinegate_client_2` / `11111111-2222-3333-4444-666666666666` (read) |
 | Client OAuth2 do parceiro | `cinegate_partner_cine_demo` / `11111111-2222-3333-4444-777777777777` (scope `partner`: somente `client_credentials`) |
 | Operadores | `OAUTH2DEMO_ADMIN`, `OAUTH2DEMO_USER`, `OAUTH2DEMO_CLIENT` — senha `1234567890` (armazenada em BCrypt) |
-| Access-Codes (router) | `XYZ-123` (client 1) e `XYZ-456` (client 2), acesso a todas as rotas; `PTN-CINE-DEMO` (parceiro `CINE-DEMO`), só `/huntercodexs/cinegate/service-partner-integration/` |
+| Access-Codes (router) | `XYZ-123` (client 1) e `XYZ-456` (client 2), acesso a todas as rotas; `PTN-CINE-DEMO` (parceiro `CINE-DEMO`), só `/huntercodexs/api/v1/cinegate/partners` |
 | Adquirente simulada (PAYMENT) | `PIX` sempre aprova; `CREDIT_CARD` exige `cardToken`: `tok_declined` e `tok_insufficient_funds` são recusados, qualquer outro token (ex.: `tok_visa`) é aprovado |
-| Regras (rules) | `SERVICE-POSTAL-CODE` + `XYZ12345` |
-| Parceiro (criado na subida) | `1` / `CINE-DEMO` / "Cine Demo" → SERVICE-PARTNER-SIMULATOR |
+| Regras (rules) | `CINEGATE-POSTAL-CODE` + `XYZ12345` |
+| Parceiro (criado na subida) | `1` / `CINE-DEMO` / "Cine Demo" → CINEGATE-PARTNER-SIMULATOR |
 | Sessões do simulador (criadas na subida) | 2 sessões no dia seguinte, salas com filas A–E e 8 assentos por fila |
 
 ### Endpoints
 
-Prefixo de cada serviço: `/huntercodexs/cinegate/<service-name>/api`.
+Prefixo único de todos os serviços (spec 020): `/huntercodexs/api/v1/cinegate`, seguido do recurso; `...` nas tabelas = `http://localhost:33001/huntercodexs/api/v1/cinegate`. O ROUTER encaminha cada recurso ao serviço dono (ex.: `/accounts`, `/users` → USERS; `/orders` → ORDER).
 
 | Serviço | Método e path | Descrição |
 |---|---|---|
-| AUTHORIZATOR | `POST .../service-authorizator/api/rest/oauth/v1/oauth/token` | token (`grant_type=password` ou `refresh_token`; parceiros: `client_credentials`) |
-| AUTHORIZATOR | `POST .../service-authorizator/api/rest/oauth/v1/oauth/check_token` | valida um token (basic auth do client) |
-| AUTHORIZATOR | `GET .../service-authorizator/api/test` | endpoint de teste |
-| AUTHORIZATOR | `POST .../service-authorizator/api/internal/customers`, `.../internal/customers/{userId}/activate`, `DELETE .../internal/customers/{userId}` | credencial do cliente final (só Access-Code `SYS-INTERNAL`; usadas pelo USERS) |
-| USERS | `GET .../service-users/api/accounts/terms` | termo de uso vigente `{version, content}` (anônimo no `APP-WEB`) |
-| USERS | `POST .../service-users/api/accounts/sign-up` | cadastro `{name, email, password, document, phone, birthDate, postalCode, number, complement, acceptedTermsVersion}` → 201 `PENDING_VERIFICATION` |
+| AUTHORIZATOR | `POST .../oauth/token` | token (`grant_type=password` ou `refresh_token`; parceiros: `client_credentials`) |
+| AUTHORIZATOR | `POST .../oauth/check_token` | valida um token (basic auth do client) |
+| AUTHORIZATOR | `GET .../test` | endpoint de teste |
+| AUTHORIZATOR | `POST .../internal/customers`, `.../internal/customers/{userId}/activate`, `DELETE .../internal/customers/{userId}` | credencial do cliente final (só Access-Code `SYS-INTERNAL`; usadas pelo USERS) |
+| USERS | `GET .../accounts/terms` | termo de uso vigente `{version, content}` (anônimo no `APP-WEB`) |
+| USERS | `POST .../accounts/sign-up` | cadastro `{name, email, password, document, phone, birthDate, postalCode, number, complement, acceptedTermsVersion}` → 201 `PENDING_VERIFICATION` |
 | USERS | `POST .../accounts/verification` `{token}`, `POST .../accounts/verification/resend` `{email}` | valida o e-mail (→ `ACTIVE`) / reenvia (sempre 202) |
-| USERS | `GET`, `PUT .../service-users/api/accounts/me` | dados do cliente logado (CPF mascarado; `termsUpdateAvailable` quando há termo novo) / altera nome, telefone e nascimento |
-| USERS | `POST .../service-users/api/accounts/me/terms` | aceita o termo vigente `{acceptedTermsVersion}` (outra versão → `2003`) |
-| USERS | `GET .../service-users/api/internal/users/{id}/invoice-identity?orderId=` | nome + CPF completo para a nota (só `SYS-INTERNAL`; acesso registrado; sem CPF → `2011`) |
-| RULES | `POST .../service-rules/api/check-rules` | `{serviceId, rulesCode}` → `{status, message}` |
-| POSTAL-CODE | `POST .../service-postal-code/api/address` | `{rulesCode, postalCode, webhook}`; webhook vazio = 200 síncrono, preenchido = 202 e POST no webhook |
-| USERS | `POST`, `GET .../service-users/api/users` (`?email=`) | cria / lista |
-| USERS | `GET`, `PUT`, `DELETE .../service-users/api/users/{id}` | detalhe / atualiza / remove |
-| USER-ADDRESSES | `POST`, `GET .../service-user-addresses/api/addresses` (`?userId=`) | cria `{userId, postalCode, number, complement}` / lista |
-| USER-ADDRESSES | `GET`, `DELETE .../service-user-addresses/api/addresses/{id}` | detalhe / remove |
-| MAILER | `POST`, `GET .../service-mailer/api/messages` (`?userId=`) | envia `{userId, subject, body}` / histórico |
-| MAILER | `GET .../service-mailer/api/messages/{id}` | detalhe |
-| PARTNER-INTEGRATION | `GET .../service-partner-integration/api/partners` | parceiros `{id, code, name}` (com credencial de parceiro: só ele) |
-| PARTNER-INTEGRATION | `GET .../service-partner-integration/api/partners/me` | o parceiro identificado pela credencial (só com Access-Code de parceiro) |
+| USERS | `GET`, `PUT .../accounts/me` | dados do cliente logado (CPF mascarado; `termsUpdateAvailable` quando há termo novo) / altera nome, telefone e nascimento |
+| USERS | `POST .../accounts/me/terms` | aceita o termo vigente `{acceptedTermsVersion}` (outra versão → `2003`) |
+| USERS | `GET .../internal/users/{id}/invoice-identity?orderId=` | nome + CPF completo para a nota (só `SYS-INTERNAL`; acesso registrado; sem CPF → `2011`) |
+| RULES | `POST .../check-rules` | `{serviceId, rulesCode}` → `{status, message}` |
+| POSTAL-CODE | `POST .../address` | `{rulesCode, postalCode, webhook}`; webhook vazio = 200 síncrono, preenchido = 202 e POST no webhook |
+| USERS | `POST`, `GET .../users` (`?email=`) | cria / lista |
+| USERS | `GET`, `PUT`, `DELETE .../users/{id}` | detalhe / atualiza / remove |
+| USER-ADDRESSES | `POST`, `GET .../addresses` (`?userId=`) | cria `{userId, postalCode, number, complement}` / lista |
+| USER-ADDRESSES | `GET`, `DELETE .../addresses/{id}` | detalhe / remove |
+| MAILER | `POST`, `GET .../messages` (`?userId=`) | envia `{userId, subject, body}` / histórico |
+| MAILER | `GET .../messages/{id}` | detalhe |
+| PARTNER-INTEGRATION | `GET .../partners` | parceiros `{id, code, name}` (com credencial de parceiro: só ele) |
+| PARTNER-INTEGRATION | `GET .../partners/me` | o parceiro identificado pela credencial (só com Access-Code de parceiro) |
 | PARTNER-INTEGRATION | `GET .../partners/{partnerId}/showtimes`, `.../showtimes/{showtimeId}` | sessões / sessão com mapa de assentos |
 | PARTNER-INTEGRATION | `POST .../partners/{partnerId}/reservations` | reserva `{showtimeId, seats}` no parceiro (header `Idempotency-Key` opcional; resposta com `expiresAt`) |
-| PARTNER-INTEGRATION | `GET .../service-partner-integration/api/partners/me/invoices` (`?orderId=`), `.../partners/me/invoices/{id}` | notas emitidas em nome do parceiro da credencial: lista com CPF mascarado / detalhe com o CPF completo do comprador (acesso registrado; nota de outro parceiro → 404 `8012`) |
-| PARTNER-INTEGRATION | `POST .../service-partner-integration/api/partners/events` | evento do parceiro (só com credencial de parceiro + `X-Timestamp` + `X-Signature: sha256=<hmac>` do corpo bruto): 202 aceito, 200 repetido |
+| PARTNER-INTEGRATION | `GET .../partners/me/invoices` (`?orderId=`), `.../partners/me/invoices/{id}` | notas emitidas em nome do parceiro da credencial: lista com CPF mascarado / detalhe com o CPF completo do comprador (acesso registrado; nota de outro parceiro → 404 `8012`) |
+| PARTNER-INTEGRATION | `POST .../partners/events` | evento do parceiro (só com credencial de parceiro + `X-Timestamp` + `X-Signature: sha256=<hmac>` do corpo bruto): 202 aceito, 200 repetido |
 | PARTNER-INTEGRATION | `POST .../partners/{partnerId}/reservations/{code}/confirm` ou `/release` | confirma (vende) / libera |
-| ORDER | `POST`, `GET .../service-order/api/orders` (`?userId=`) | cria `{userId, partnerId, showtimeId, seats}` (header `Idempotency-Key` opcional; `RESERVED` com `expiresAt` e `ticketTypes`) / lista. Cliente logado (`APP-WEB`): `userId` opcional (diferente → 403 `5021`) e lista só os pedidos dele |
-| ORDER | `PUT .../service-order/api/orders/{id}/tickets` | `{quantity, items: [{seat, ticketType}]}` → `items` e `total` (só `RESERVED`) |
-| ORDER | `POST .../service-order/api/orders/{id}/confirm` | `CONFIRMED` (exige um tipo por assento e a reserva viva no parceiro); corpo opcional `{documentOnInvoice}` = CPF na nota (conta sem CPF → `5022`; pode mudar até o pagamento) |
-| ORDER | `GET .../service-order/api/orders/{id}`, `POST .../orders/{id}/cancel` | detalhe / cancela (`RESERVED` ou `CONFIRMED`) e libera os assentos |
-| ORDER | `POST .../service-order/api/orders/{id}/pay` | paga um pedido `CONFIRMED` `{method: PIX\|CREDIT_CARD, cardToken}`: cartão aprovado → `PAID` com `paymentId`, `invoiceNumber`, `tickets` e `ticketsSent`; recusado → `CANCELED` (`PAYMENT_REFUSED`); PIX → `PAYMENT_PENDING` com `pix.qrCode` |
-| ORDER | `POST .../service-order/api/internal/orders/{id}/payment-events`, `.../internal/partner-events` | callbacks do PAYMENT e do PARTNER-INTEGRATION (só Access-Code `SYS-INTERNAL`) |
-| PAYMENT | `POST`, `GET .../service-payment/api/payments` (`?orderId=`) | cobra `{orderId, amount, method, cardToken, expiresAt}` (201 `APPROVED`, `REFUSED` ou, no PIX, `PENDING` com `pixQrCode`) / lista |
-| PAYMENT | `POST .../service-payment/api/payments/{id}/simulate-pix` | demonstração: `{approve}` liquida o PIX na hora (senão a adquirente simulada liquida em ~5 s) |
-| PAYMENT | `POST .../service-payment/api/internal/payments/{id}/refund` | estorno (só Access-Code `SYS-INTERNAL`; idempotente) |
-| PAYMENT | `GET .../service-payment/api/payments/{id}` | detalhe (o token do cartão nunca é gravado nem devolvido) |
-| INVOICE | `POST`, `GET .../service-invoice/api/invoices` (`?orderId=`) | emite `{orderId, partnerId, amount, description, buyer?}` (uma por pedido; `buyer {name, document}` com o CPF cifrado no banco) / lista (comprador com CPF mascarado) |
-| INVOICE | `GET .../service-invoice/api/invoices/{id}` | detalhe (`number` `SIM-ano-xxxxxxxx` e `verificationCode`) |
-| INVOICE | `GET .../service-invoice/api/internal/invoices?partnerId=`, `.../internal/invoices/{id}/full?partnerId=` | notas do parceiro (CPF mascarado) / nota com o CPF completo (só `SYS-INTERNAL`; acesso registrado) |
+| ORDER | `POST`, `GET .../orders` (`?userId=`) | cria `{userId, partnerId, showtimeId, seats}` (header `Idempotency-Key` opcional; `RESERVED` com `expiresAt` e `ticketTypes`) / lista. Cliente logado (`APP-WEB`): `userId` opcional (diferente → 403 `5021`) e lista só os pedidos dele |
+| ORDER | `PUT .../orders/{id}/tickets` | `{quantity, items: [{seat, ticketType}]}` → `items` e `total` (só `RESERVED`) |
+| ORDER | `POST .../orders/{id}/confirm` | `CONFIRMED` (exige um tipo por assento e a reserva viva no parceiro); corpo opcional `{documentOnInvoice}` = CPF na nota (conta sem CPF → `5022`; pode mudar até o pagamento) |
+| ORDER | `GET .../orders/{id}`, `POST .../orders/{id}/cancel` | detalhe / cancela (`RESERVED` ou `CONFIRMED`) e libera os assentos |
+| ORDER | `POST .../orders/{id}/pay` | paga um pedido `CONFIRMED` `{method: PIX\|CREDIT_CARD, cardToken}`: cartão aprovado → `PAID` com `paymentId`, `invoiceNumber`, `tickets` e `ticketsSent`; recusado → `CANCELED` (`PAYMENT_REFUSED`); PIX → `PAYMENT_PENDING` com `pix.qrCode` |
+| ORDER | `POST .../internal/orders/{id}/payment-events`, `.../internal/partner-events` | callbacks do PAYMENT e do PARTNER-INTEGRATION (só Access-Code `SYS-INTERNAL`) |
+| PAYMENT | `POST`, `GET .../payments` (`?orderId=`) | cobra `{orderId, amount, method, cardToken, expiresAt}` (201 `APPROVED`, `REFUSED` ou, no PIX, `PENDING` com `pixQrCode`) / lista |
+| PAYMENT | `POST .../payments/{id}/simulate-pix` | demonstração: `{approve}` liquida o PIX na hora (senão a adquirente simulada liquida em ~5 s) |
+| PAYMENT | `POST .../internal/payments/{id}/refund` | estorno (só Access-Code `SYS-INTERNAL`; idempotente) |
+| PAYMENT | `GET .../payments/{id}` | detalhe (o token do cartão nunca é gravado nem devolvido) |
+| INVOICE | `POST`, `GET .../invoices` (`?orderId=`) | emite `{orderId, partnerId, amount, description, buyer?}` (uma por pedido; `buyer {name, document}` com o CPF cifrado no banco) / lista (comprador com CPF mascarado) |
+| INVOICE | `GET .../invoices/{id}` | detalhe (`number` `SIM-ano-xxxxxxxx` e `verificationCode`) |
+| INVOICE | `GET .../internal/invoices?partnerId=`, `.../internal/invoices/{id}/full?partnerId=` | notas do parceiro (CPF mascarado) / nota com o CPF completo (só `SYS-INTERNAL`; acesso registrado) |
 
 Erros:
 - **Router**: `{"code": 5000x, "message": "..."}`. Use o `message` para identificar o erro: os códigos de
@@ -343,15 +343,15 @@ Erros:
 
 ### Swagger (via router)
 
-- SERVICE-POSTAL-CODE: http://localhost:33001/huntercodexs/cinegate/service-postal-code/swagger-ui/index.html
-- SERVICE-USERS: http://localhost:33001/huntercodexs/cinegate/service-users/swagger-ui/index.html
-- SERVICE-USER-ADDRESSES: http://localhost:33001/huntercodexs/cinegate/service-user-addresses/swagger-ui/index.html
-- SERVICE-MAILER: http://localhost:33001/huntercodexs/cinegate/service-mailer/swagger-ui/index.html
-- SERVICE-PARTNER-INTEGRATION: http://localhost:33001/huntercodexs/cinegate/service-partner-integration/swagger-ui/index.html
-- SERVICE-ORDER: http://localhost:33001/huntercodexs/cinegate/service-order/swagger-ui/index.html
-- SERVICE-PAYMENT: http://localhost:33001/huntercodexs/cinegate/service-payment/swagger-ui/index.html
-- SERVICE-INVOICE: http://localhost:33001/huntercodexs/cinegate/service-invoice/swagger-ui/index.html
-- SERVICE-PARTNER-SIMULATOR (acesso direto, fora do router): http://localhost:33010/partner-simulator/swagger-ui/index.html
+- CINEGATE-POSTAL-CODE: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-postal-code/swagger-ui/index.html
+- CINEGATE-USERS: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-users/swagger-ui/index.html
+- CINEGATE-USER-ADDRESSES: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-user-addresses/swagger-ui/index.html
+- CINEGATE-MAILER: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-mailer/swagger-ui/index.html
+- CINEGATE-PARTNER-INTEGRATION: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-partner-integration/swagger-ui/index.html
+- CINEGATE-ORDER: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-order/swagger-ui/index.html
+- CINEGATE-PAYMENT: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-payment/swagger-ui/index.html
+- CINEGATE-INVOICE: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html
+- CINEGATE-PARTNER-SIMULATOR (acesso direto, fora do router): http://localhost:33010/partner-simulator/swagger-ui/index.html
 
 
 # Collections (Bruno e Postman)
@@ -399,17 +399,17 @@ O CI (`.github/workflows/ci.yml`) roda `./mvnw -B clean package` em todo push na
 
 # Como adicionar um novo microsserviço
 
-1. Copie a estrutura de `service-users` (padrão mais recente): `pom.xml`, `application.properties`
+1. Copie a estrutura de `cinegate-users` (padrão mais recente): `pom.xml`, `application.properties`
    (`server.port=0`, `spring.application.name`, `api.prefix`, banco próprio), `config/cinegate` (status) e
    `config/error`.
 2. Crie o banco em `resources/support/docker/mysql/init/00-cinegate.sh` e o `database.sql` do serviço.
-3. Registre as rotas no `service-router` (`zuul.routes.<servico>.*` e `<servico>-swagger`).
+3. Registre as rotas no `cinegate-router` (`zuul.routes.<servico>.*` e `<servico>-swagger`).
 4. Adicione o serviço em `pom.xml` (módulos), `resources/support/scripts/env.sh` (`APP_SERVICES`) e na collection Bruno
    (depois regenere a Postman). Escreva testes unitários e de fluxo (MockMvc) no próprio serviço.
 
-Sistemas externos simulados (como o `SERVICE-PARTNER-SIMULATOR`) não se registram no Eureka nem passam pelo ROUTER:
+Sistemas externos simulados (como o `CINEGATE-PARTNER-SIMULATOR`) não se registram no Eureka nem passam pelo ROUTER:
 usam porta fixa e entram em `EXTERNAL_SERVICES` no `env.sh`. Um novo parceiro real é um novo `PartnerConnector` no
-SERVICE-PARTNER-INTEGRATION, sem mudança nos serviços de vendas.
+CINEGATE-PARTNER-INTEGRATION, sem mudança nos serviços de vendas.
 
 O checklist completo está em `.claude/skills/new-service/SKILL.md`.
 

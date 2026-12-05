@@ -1,0 +1,43 @@
+package com.huntercodexs.cinegate.order.dto.internal;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Partner event forwarded by CINEGATE-PARTNER-INTEGRATION (signature already verified there; may be repeated).
+ */
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
+@Schema(name = "Partner Event", description = "Event of a partner system, forwarded by CINEGATE-PARTNER-INTEGRATION")
+public class PartnerEventDto {
+
+    @NotBlank
+    @Size(max = 100)
+    private String eventId;
+
+    @NotNull
+    private Long partnerId;
+
+    @Schema(allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED"},
+            required = true)
+    @NotBlank
+    private String type;
+
+    private String showtimeId;
+    private String reservationCode;
+    private List<String> seats;
+    private LocalDateTime occurredAt;
+}

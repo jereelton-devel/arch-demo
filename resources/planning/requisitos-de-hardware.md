@@ -42,19 +42,19 @@ Máquina de referência: Intel i5-9300H (4 núcleos / 8 threads), 23 GB de RAM, 
 
 | Processo | RAM real (RSS) em repouso | Threads |
 |---|---|---|
-| SERVICE-MAILER | 397 MB | 42 |
-| SERVICE-POSTAL-CODE | 391 MB | 42 |
-| SERVICE-AUTHORIZATOR | 384 MB | 44 |
-| SERVICE-RULES | 382 MB | 42 |
-| SERVICE-INVOICE | 379 MB | 42 |
-| SERVICE-PARTNER-INTEGRATION | 373 MB | 43 |
-| SERVICE-PAYMENT | 365 MB | 43 |
-| SERVICE-ORDER | 365 MB | 43 |
-| SERVICE-USERS | 364 MB | 42 |
-| SERVICE-ROUTER | 363 MB | 46 |
-| SERVICE-USER-ADDRESSES | 359 MB | 42 |
-| SERVICE-DISCOVERY | 351 MB | 73 |
-| SERVICE-PARTNER-SIMULATOR | 299 MB | 34 |
+| CINEGATE-MAILER | 397 MB | 42 |
+| CINEGATE-POSTAL-CODE | 391 MB | 42 |
+| CINEGATE-AUTHORIZATOR | 384 MB | 44 |
+| CINEGATE-RULES | 382 MB | 42 |
+| CINEGATE-INVOICE | 379 MB | 42 |
+| CINEGATE-PARTNER-INTEGRATION | 373 MB | 43 |
+| CINEGATE-PAYMENT | 365 MB | 43 |
+| CINEGATE-ORDER | 365 MB | 43 |
+| CINEGATE-USERS | 364 MB | 42 |
+| CINEGATE-ROUTER | 363 MB | 46 |
+| CINEGATE-USER-ADDRESSES | 359 MB | 42 |
+| CINEGATE-DISCOVERY | 351 MB | 73 |
+| CINEGATE-PARTNER-SIMULATOR | 299 MB | 34 |
 | **13 JVMs** | **4,77 GB** (pico sob uso: **4,98 GB**) | |
 | MySQL 8 (docker) | 0,45 GB | |
 | Mailpit (docker) | 0,01 GB | |
@@ -93,7 +93,7 @@ Cuidados:
 ## Previsão — ambientes distribuídos (futuro)
 
 Estimativas, **não medidas**. Partem de ~0,4 GB por JVM em repouso, ~0,5 GB com margem, e da CPU alta só na subida.
-Revisar na spec 012 e depois dos testes de carga. O SERVICE-PARTNER-SIMULATOR não vai para homologação nem produção:
+Revisar na spec 012 e depois dos testes de carga. O CINEGATE-PARTNER-SIMULATOR não vai para homologação nem produção:
 é o sistema do parceiro simulado.
 
 ### Docker Compose completo (spec 012, um host)

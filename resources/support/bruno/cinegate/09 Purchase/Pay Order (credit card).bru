@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{paidOrderId}}/pay
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay
   body: json
   auth: bearer
 }
@@ -38,5 +38,5 @@ tests {
 }
 
 docs {
-  Paga o pedido: SERVICE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o SERVICE-INVOICE emite a nota e o SERVICE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).
+  Paga o pedido: CINEGATE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o CINEGATE-INVOICE emite a nota e o CINEGATE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).
 }

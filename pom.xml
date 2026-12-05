@@ -15,18 +15,18 @@
     <name>CineGate</name>
 
     <modules>
-        <module>platform/service-discovery</module>
-        <module>platform/service-router</module>
-        <module>platform/service-authorizator</module>
-        <module>platform/service-rules</module>
-        <module>platform/service-postal-code</module>
-        <module>platform/service-users</module>
-        <module>platform/service-user-addresses</module>
-        <module>platform/service-mailer</module>
-        <module>platform/service-partner-simulator</module>
-        <module>platform/service-partner-integration</module>
-        <module>platform/service-order</module>
-        <module>platform/service-payment</module>
-        <module>platform/service-invoice</module>
+        <module>platform/cinegate-discovery</module>
+        <module>platform/cinegate-router</module>
+        <module>platform/cinegate-authorizator</module>
+        <module>platform/cinegate-rules</module>
+        <module>platform/cinegate-postal-code</module>
+        <module>platform/cinegate-users</module>
+        <module>platform/cinegate-user-addresses</module>
+        <module>platform/cinegate-mailer</module>
+        <module>platform/cinegate-partner-simulator</module>
+        <module>platform/cinegate-partner-integration</module>
+        <module>platform/cinegate-order</module>
+        <module>platform/cinegate-payment</module>
+        <module>platform/cinegate-invoice</module>
     </modules>
 </project>

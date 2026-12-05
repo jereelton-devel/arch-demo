@@ -1,0 +1,29 @@
+package com.huntercodexs.cinegate.partnersimulator.config.error;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+/**
+ * CINEGATE-PARTNER-SIMULATOR error codes (9000-9099).
+ */
+@Getter
+@AllArgsConstructor
+public enum ApiError {
+
+    INVALID_DATA(HttpStatus.BAD_REQUEST, 9000, "Invalid data, please check the request"),
+    SHOWTIME_NOT_FOUND(HttpStatus.NOT_FOUND, 9001, "Showtime not found"),
+    SEAT_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, 9002, "Seat not found in the showtime room"),
+    SEAT_UNAVAILABLE(HttpStatus.CONFLICT, 9003, "Seat unavailable"),
+    RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, 9004, "Reservation not found"),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, 9005, "Invalid or missing X-Api-Key"),
+    INVALID_RESERVATION_STATE(HttpStatus.CONFLICT, 9006, "The reservation does not allow this operation"),
+    RESERVATION_EXPIRED(HttpStatus.CONFLICT, 9007, "The reservation hold time is over"),
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.CONFLICT, 9008, "Idempotency-Key already used for another reservation"),
+    SHOWTIME_CANCELED(HttpStatus.CONFLICT, 9009, "The showtime was canceled"),
+    UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
+
+    private final HttpStatus httpStatus;
+    private final int errorCode;
+    private final String message;
+}

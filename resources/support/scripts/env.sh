@@ -23,23 +23,23 @@ EUREKA_URL="${EUREKA_URL:-http://localhost:33000}"
 ROUTER_URL="${ROUTER_URL:-http://localhost:33001}"
 
 # Infraestrutura da plataforma (sobe primeiro, nesta ordem)
-INFRA_SERVICES=(service-discovery service-router)
+INFRA_SERVICES=(cinegate-discovery cinegate-router)
 
 # Sistemas externos simulados: porta fixa, fora do Eureka e do ROUTER
-EXTERNAL_SERVICES=(service-partner-simulator)
+EXTERNAL_SERVICES=(cinegate-partner-simulator)
 
 # Servicos de aplicacao (registram no Eureka com porta aleatoria)
 APP_SERVICES=(
-  service-authorizator
-  service-rules
-  service-postal-code
-  service-users
-  service-user-addresses
-  service-mailer
-  service-partner-integration
-  service-order
-  service-payment
-  service-invoice
+  cinegate-authorizator
+  cinegate-rules
+  cinegate-postal-code
+  cinegate-users
+  cinegate-user-addresses
+  cinegate-mailer
+  cinegate-partner-integration
+  cinegate-order
+  cinegate-payment
+  cinegate-invoice
 )
 
 ALL_SERVICES=("${INFRA_SERVICES[@]}" "${EXTERNAL_SERVICES[@]}" "${APP_SERVICES[@]}")

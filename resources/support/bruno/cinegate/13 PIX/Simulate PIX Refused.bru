@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-payment/api/payments/{{pixRefusedPaymentId}}/simulate-pix
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{pixRefusedPaymentId}}/simulate-pix
   body: json
   auth: bearer
 }

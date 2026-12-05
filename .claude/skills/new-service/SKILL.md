@@ -1,24 +1,24 @@
 ---
 name: new-service
-description: Checklist para criar um novo microsserviço no CineGate ou expor um novo endpoint/rota atrás do SERVICE-ROUTER (Zuul), incluindo Eureka, status check, banco, rotas, testes de fluxo e collections. Use quando o usuário pedir um novo serviço, nova rota ou integrar algo ao router.
+description: Checklist para criar um novo microsserviço no CineGate ou expor um novo endpoint/rota atrás do CINEGATE-ROUTER (Zuul), incluindo Eureka, status check, banco, rotas, testes de fluxo e collections. Use quando o usuário pedir um novo serviço, nova rota ou integrar algo ao router.
 ---
 
 # Novo microsserviço / nova rota
 
-Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platform/service-users`** (serviço simples) e
-**`platform/service-user-addresses`** (chama outros serviços via `RouterClient`).
+Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platform/cinegate-users`** (serviço simples) e
+**`platform/cinegate-user-addresses`** (chama outros serviços via `RouterClient`).
 
 ## Novo serviço
-1. Crie `platform/service-<nome>` copiando a estrutura de referência:
-   - `pom.xml`: Boot 2.0.1.RELEASE, Java 1.8, Spring Cloud Finchley.RC1, artifactId `SERVICE-<NOME>`.
+1. Crie `platform/cinegate-<nome>` copiando a estrutura de referência:
+   - `pom.xml`: Boot 2.0.1.RELEASE, Java 1.8, Spring Cloud Finchley.RC1, artifactId `CINEGATE-<NOME>`.
    - Pacote `com.huntercodexs.cinegate.<nome>`: `config/cinegate` (status `/**/cinegate-status`), `config/error`
      (`ApiError` com a próxima faixa livre, ver AGENTS.md), `controller`, `service`, `dto`, `mapper`, `database/*`
      e, se chamar outros serviços, `config/router/RouterClient` + `client/*`.
    - Ids nos paths restritos a dígitos: `/{id:[0-9]+}`.
-2. `application.properties`: `server.port=0`, `spring.application.name=SERVICE-<NOME>`,
-   `api.prefix=/huntercodexs/cinegate/service-<nome>/api`, banco `cinegate_<nome>` com o usuário próprio
+2. `application.properties`: `server.port=0`, `spring.application.name=CINEGATE-<NOME>`,
+   `api.prefix=/huntercodexs/api/v1/cinegate` (prefixo único, spec 020; os controllers mapeiam o recurso, ex.: `${api.prefix}/tickets`), banco `cinegate_<nome>` com o usuário próprio
    (`${DB_USERNAME:cinegate_<nome>}` / `${DB_PASSWORD:cinegate_<nome>_pwd}`, spec 016), bloco Eureka/actuator igual
-   aos serviços novos, springdoc (`/huntercodexs/cinegate/service-<nome>/swagger-ui` e `/api-docs/service-<nome>`).
+   aos serviços novos, springdoc (`/huntercodexs/api/v1/cinegate/docs/cinegate-<nome>/swagger-ui` e `/api-docs/cinegate-<nome>`).
 3. `src/main/resources/database.sql` (DDL InnoDB) e o banco no mapa de
    `resources/support/docker/mysql/init/00-cinegate.sh`. Volumes existentes não recebem o seed, por isso
    `ddl-auto=update` cria as tabelas. O usuário do banco vem do `01-cinegate-users.sh` (todo banco `cinegate_*`; em volume
@@ -29,12 +29,15 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
      feliz e os erros (`errorCode`). Eles substituem os antigos smoke tests externos.
 
 ## Integração
-- ROUTER (`platform/service-router/src/main/resources/application.properties`, arquivo **CRLF**): rotas
-  `zuul.routes.service-<nome>.*` (`/huntercodexs/cinegate/service-<nome>/**`) e `zuul.routes.service-<nome>-swagger.*`
-  (`/api-docs/service-<nome>/**`), ambas com `strip-prefix=false` e `sensitive-headers=` vazio.
-- `pom.xml` da raiz (`<module>platform/service-<nome></module>`) e `resources/support/scripts/env.sh` (`APP_SERVICES`).
-- Regras de negócio no SERVICE-RULES, se aplicável (`rules` / `rules_settings`, `serviceId` = `spring.application.name`).
-- Sistema externo simulado (ex.: `service-partner-simulator`): porta fixa, sem Eureka/ROUTER, em `EXTERNAL_SERVICES`
+- ROUTER (`platform/cinegate-router/src/main/resources/application.properties`, arquivo **CRLF**): rotas
+  **uma rota por recurso** `zuul.routes.cinegate-<nome>[-<recurso>].*` (`/huntercodexs/api/v1/cinegate/<recurso>/**`; recursos internos em
+  `/huntercodexs/api/v1/cinegate/internal/<recurso>/**`) e as de documentação `zuul.routes.cinegate-<nome>-docs.*` (`/huntercodexs/api/v1/cinegate/docs/cinegate-<nome>/**`)
+  e `zuul.routes.cinegate-<nome>-api-docs.*` (`/api-docs/cinegate-<nome>/**`), todas com `strip-prefix=false` e
+  `sensitive-headers=` vazio. O recurso não pode colidir com o de outro serviço (cada recurso tem um único dono).
+  Recurso novo em serviço existente também exige rota nova (e, se o Access-Code tiver `allowedRoutes`, o seed).
+- `pom.xml` da raiz (`<module>platform/cinegate-<nome></module>`) e `resources/support/scripts/env.sh` (`APP_SERVICES`).
+- Regras de negócio no CINEGATE-RULES, se aplicável (`rules` / `rules_settings`, `serviceId` = `spring.application.name`).
+- Sistema externo simulado (ex.: `cinegate-partner-simulator`): porta fixa, sem Eureka/ROUTER, em `EXTERNAL_SERVICES`
   no `env.sh`.
 
 ## Verificação e documentação

@@ -3,18 +3,18 @@
 set -euo pipefail
 
 declare -A DATABASES=(
-  [service-authorizator]=cinegate_authorizator
-  [service-router]=cinegate_router
-  [service-rules]=cinegate_rules
-  [service-postal-code]=cinegate_postal_code
-  [service-users]=cinegate_users
-  [service-user-addresses]=cinegate_user_addresses
-  [service-mailer]=cinegate_mailer
-  [service-partner-simulator]=cinegate_partner_simulator
-  [service-partner-integration]=cinegate_partner_integration
-  [service-order]=cinegate_order
-  [service-payment]=cinegate_payment
-  [service-invoice]=cinegate_invoice
+  [cinegate-authorizator]=cinegate_authorizator
+  [cinegate-router]=cinegate_router
+  [cinegate-rules]=cinegate_rules
+  [cinegate-postal-code]=cinegate_postal_code
+  [cinegate-users]=cinegate_users
+  [cinegate-user-addresses]=cinegate_user_addresses
+  [cinegate-mailer]=cinegate_mailer
+  [cinegate-partner-simulator]=cinegate_partner_simulator
+  [cinegate-partner-integration]=cinegate_partner_integration
+  [cinegate-order]=cinegate_order
+  [cinegate-payment]=cinegate_payment
+  [cinegate-invoice]=cinegate_invoice
 )
 
 for service in "${!DATABASES[@]}"; do

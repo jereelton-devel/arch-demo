@@ -1,4 +1,4 @@
-# CONTEXT — checkpoint do trabalho (2026-12-04, spec 016 concluída)
+# CONTEXT — checkpoint do trabalho (2026-12-04, specs 016 e 020 concluídas)
 
 Documento para retomar o trabalho em outra sessão sem o histórico da conversa. Regras gerais do repositório:
 `AGENTS.md` (canônico) e `CLAUDE.md`. Estado do projeto: `resources/specs/ESTADO-ATUAL.md`, `ROADMAP.md`,
@@ -23,7 +23,9 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
   (RF001–RF020, IMPL001–IMPL043).
 - **Forma de trabalho:** spec-driven. Spec em `resources/specs/` aprovada antes de implementar; execução em passos,
   com validação do usuário.
-- **Atividade atual:** nenhuma em execução. A spec **016** foi concluída em 2026-12-04. **Parada obrigatória:** o
+- **Atividade atual:** nenhuma em execução. A spec **020** (serviços `cinegate-<nome>` e prefixo único
+  `/huntercodexs/api/v1/cinegate/<recurso>`, ROUTER por recurso) foi concluída em 2026-12-04, a pedido do usuário, depois
+  da **016**. **Parada obrigatória:** o
   usuário retoma as análises antes de qualquer recurso novo (não iniciar a 018 sem ele).
 
 ## 2. Contexto técnico e arquitetural
@@ -42,7 +44,7 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
   `Authorization: Bearer` e `Access-Code`). Sem mensageria.
 - **Identificadores (após a spec 019):**
   - pacote base `com.huntercodexs.cinegate.<servico>`; pacote de status `config.cinegate` (`AliveController`/`AliveService`);
-  - prefixo `${api.prefix}` = `/huntercodexs/cinegate/<service-name>/api`; status check `.../cinegate-status` (basic
+  - prefixo `${api.prefix}` = `/huntercodexs/api/v1/cinegate` + recurso (spec 020; antes `/huntercodexs/cinegate/service-<nome>/api`); status check `.../cinegate-status` (basic
     auth = `eureka.security.login`; usuário padrão do Eureka `cinegate`);
   - bancos `cinegate_*` (12; o DISCOVERY não tem banco), criados em `resources/support/docker/mysql/init/00-cinegate.sh`;
   - clients OAuth2: `cinegate_internal` + `SYS-INTERNAL`, `cinegate_customer_app` + `APP-WEB`,
@@ -76,7 +78,7 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
 | **Negócio antes da técnica** + **portão:** nenhuma versão de stack/biblioteca sobe e nenhuma ferramenta nova entra até o bloco 1 do ROADMAP estar 100% (specs concluídas, build verde, Bruno completa sem falhas, bancos recriados) | Plataforma funcional como produto antes de modernizar. Dependência nova em spec de negócio deve ser compatível com Java 8 / Boot 2.0.1. Registrado em ROADMAP e AGENTS ("Limites"); memória `business-before-tech` |
 | **Ordem das specs:** bloco 1 = 019 → 016 → 018 → 017 → 008 → 009 → 010 → 011 → 014; bloco 2 = 004 → 006 → 013 → 005 → 007 → 012 | Critério acima. **Descartada:** a recomendação anterior de fazer 004 logo após a 002 |
 | **Cliente é da plataforma**, não do parceiro; nenhum dado pessoal vai ao parceiro fora da spec 016; CPF nunca completo em log | Modelo de "venda como serviço". AGENTS "Dados do cliente e LGPD" |
-| **Nome CineGate** (escolhido pelo apelo comercial, após avaliar CineLink e CineArch) | Spec 019. Regra no AGENTS: nada se chama "gate"; o SERVICE-ROUTER é "o ROUTER"; futuro gateway de parceiros com nome próprio (ex.: `service-partner-edge`) |
+| **Nome CineGate** (escolhido pelo apelo comercial, após avaliar CineLink e CineArch) | Spec 019. Regra no AGENTS: nada se chama "gate"; o CINEGATE-ROUTER é "o ROUTER"; futuro gateway de parceiros com nome próprio (ex.: `cinegate-partner-edge`) |
 | Spec 019 D2: registros históricos mantêm "ARCH DEMO" | Specs concluídas (002, 003, 015), histórico de checkpoints, narrativa original do README, `terms-1.0.md` (texto aceito pelas contas; o nome novo entra no termo 1.1 da 016) |
 | Versão `22.01.1-SNAPSHOT` → `1.0.0-SNAPSHOT` | Pedido do usuário |
 | POM da raiz continua agregador; não virar parent/BOM sem spec | AGENTS "Build Maven" (BOM pode ser avaliado na 004) |
@@ -123,7 +125,7 @@ falhas**; nenhum CPF válido nos logs; CPF cifrado no banco; registros de acesso
   `resources/support/scripts/env.sh`.
 - Collections: `resources/support/bruno/cinegate/`, `resources/support/postman/cinegate.postman_collection.json` (o arquivo antigo
   `arch-demo.postman_collection.json` foi removido).
-- Termo de uso: `platform/service-users/src/main/resources/terms/terms-1.0.md` (mantido).
+- Termo de uso: `platform/cinegate-users/src/main/resources/terms/terms-1.0.md` (mantido).
 - Memória do Claude Code: `~/.claude/projects/-home-jereelton-Documents-Devel-Java-demo-projects-git-jereelton-devel-arch-demo/memory/`
   (`spec-004-path-a.md`, `business-before-tech.md`, `diagram-updates-noted-not-edited.md`, `MEMORY.md`).
 - Checkpoints: `resources/checkpoints/` (`CONTEXT.md`; `now.md` e `today.md` mandam executar

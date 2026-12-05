@@ -1,12 +1,15 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-04 (spec 016 concluída)
+- **Atualizado em:** 2026-12-04 (spec 020 concluída)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
 ## O que existe
 
-- 13 serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
+- 13 serviços em `platform/cinegate-<nome>` (`CINEGATE-<NOME>` no Eureka; spec 020), com as APIs atrás do ROUTER sob o
+  prefixo único `/huntercodexs/api/v1/cinegate/<recurso>` (o ROUTER roteia por recurso); DISCOVERY e o simulador do
+  parceiro ficam fora desse prefixo.
+- Serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
   AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE e
   PARTNER-SIMULATOR (externo simulado).
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP sync/async, cadastro de usuários e
@@ -40,9 +43,9 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 631 testes, sem banco/rede (2026-12-04, spec 016 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 631 testes, sem banco/rede (2026-12-04, spec 020 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–17 em ordem) | asserts verdes (2026-12-04, bancos recriados: 135 requisições / 247 asserts, 0 falhas nas pastas 01–17; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–17 em ordem) | asserts verdes (2026-12-04, spec 020, bancos recriados: 135 requisições / 247 asserts, 0 falhas nas pastas 01–17; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

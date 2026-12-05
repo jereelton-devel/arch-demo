@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{refusedOrderId}}/pay
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}/pay
   body: json
   auth: bearer
 }

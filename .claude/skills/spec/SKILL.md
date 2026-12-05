@@ -9,11 +9,11 @@ description: Cria ou atualiza uma especificação em resources/specs/ antes de i
    origem e dependências) e `resources/specs/_template.md`.
 2. Leia `resources/specs/000-baseline-arquitetura.md`, os trechos relevantes de `resources/planning/planning-0001.md`
    e o código dos serviços afetados em `platform/` (incluindo `application.properties` e, se houver roteamento, o do
-   `service-router`).
+   `cinegate-router`).
 3. Crie `resources/specs/NNN-titulo-curto.md` a partir do template, com status `rascunho`. Use o número reservado no
    ROADMAP ou o próximo livre. Preencha:
    - Origem: RF/IMPL do planning (ou "melhoria técnica").
-   - Contratos: paths completos sob `/huntercodexs/cinegate/<service>/api`, headers `Access-Code`/`Authorization`,
+   - Contratos: paths completos sob `/huntercodexs/api/v1/cinegate/<recurso>` (rota Zuul por recurso), headers `Access-Code`/`Authorization`,
      rotas Zuul, tabelas/colunas e propriedades.
    - Plano em passos pequenos, cada um compilável isoladamente.
    - Critérios de aceite verificáveis por **testes JUnit 4 + Mockito dentro do serviço** (unitários e de fluxo com

@@ -4,8 +4,8 @@
   aprovadas e concluídas)
 - **Data:** 2026-12-03
 - **Origem:** IMPL025 (planning-0001: testes unitários e de integração) — melhoria técnica
-- **Serviços afetados:** SERVICE-DISCOVERY, SERVICE-ROUTER, SERVICE-AUTHORIZATOR, SERVICE-RULES, SERVICE-POSTAL-CODE,
-  SERVICE-USERS, SERVICE-USER-ADDRESSES, SERVICE-MAILER, SERVICE-INVOICE, SERVICE-ORDER (fase 0: correções de bugs
+- **Serviços afetados:** CINEGATE-DISCOVERY, CINEGATE-ROUTER, CINEGATE-AUTHORIZATOR, CINEGATE-RULES, CINEGATE-POSTAL-CODE,
+  CINEGATE-USERS, CINEGATE-USER-ADDRESSES, CINEGATE-MAILER, CINEGATE-INVOICE, CINEGATE-ORDER (fase 0: correções de bugs
   em ROUTER, ORDER, INVOICE, USERS, POSTAL-CODE e RULES; fases 1–4: só testes e, no DISCOVERY, a dependência de
   teste no POM)
 - **Depende de:** nenhuma (003 e 015 concluídas)
@@ -57,7 +57,7 @@ Varredura dos serviços do escopo (2026-12-03). Cada correção tem um teste que
   Eureka (vazamento da credencial e SSRF). Agora usa `router.status-check.base-url`
   (`${ROUTER_SELF_URL:http://localhost:${server.port}}`) + o path normalizado.
 - [x] B2 — **ROUTER (segurança):** o atalho da documentação aceitava qualquer path que contivesse `/swagger-ui/` ou
-  terminasse em `/swagger-ui` (ex.: `.../service-order/api/orders/swagger-ui/x`), repassando sem Access-Code nem
+  terminasse em `/swagger-ui` (ex.: `.../orders/swagger-ui/x`), repassando sem Access-Code nem
   token. Agora só `/api-docs[/...]` e `/huntercodexs/arch-demo/<serviço>/swagger-ui[/...]` (raiz do serviço).
 - [x] B3 — **ORDER:** se a nota já tinha sido emitida e o pedido não foi atualizado (falha depois da chamada), o
   callback repetido recebia `409 7002` e falhava para sempre (`5012`). O `InvoiceClient` agora reaproveita a nota
@@ -99,16 +99,16 @@ Varredura dos serviços do escopo (2026-12-03). Cada correção tem um teste que
     `RouterMessagesSetup`);
   - rota `/internal/` com Access-Code não interno → 403 `50011`; fora das `allowedRoutes` → 403 `50009`; parceiro →
     `X-Partner-Code` injetado; a própria chamada do `check_token` passa sem nova validação.
-- [x] R4 — AUTHORIZATOR: `GET .../service-authorizator/api/test` (`SampleController`) e status check. Os endpoints
+- [x] R4 — AUTHORIZATOR: `GET .../test` (`SampleController`) e status check. Os endpoints
   OAuth2 continuam cobertos pelos testes unitários dos `Custom*Service` (ver Riscos).
 - [x] R5 — DISCOVERY: `spring-boot-starter-test` (escopo `test`) no POM (CRLF preservado) e teste da `SecurityConfig`:
   `GET /eureka/apps` sem credencial → 401, com o basic de demonstração → 200, com senha errada → 401. Contexto do
   Eureka Server sem registro/busca no próprio Eureka (`eureka.client.register-with-eureka=false`,
   `fetch-registry=false`), Zipkin/Logstash desligados no teste.
-- [x] R6 — RULES: `POST .../service-rules/api/check-rules` → `{status: true, "Rules OK"}` (regra e configuração
+- [x] R6 — RULES: `POST .../check-rules` → `{status: true, "Rules OK"}` (regra e configuração
   ativas), `false` "Rules NOK" (inativa), `false` "Rules Exception: ..." (regra inexistente) e corpo ilegível
   (comportamento atual documentado).
-- [x] R7 — POSTAL-CODE, `POST .../service-postal-code/api/address` no formato legado (`CodexsResponserDto`):
+- [x] R7 — POSTAL-CODE, `POST .../address` no formato legado (`CodexsResponserDto`):
   - síncrono: CEP no cache (sem chamar o ViaCEP), CEP fora do cache (ViaCEP mockado via `AddressClient`, gravado no
     cache), CEP inexistente, CEP inválido (Bean Validation), regra recusada pelo RULES (`RulesService` mockado);
   - assíncrono (`webhook` preenchido): resposta imediata e `AsyncService` acionado; webhook de rede privada recusado
@@ -135,7 +135,7 @@ Varredura dos serviços do escopo (2026-12-03). Cada correção tem um teste que
 ## Contratos
 
 Nenhum contrato HTTP muda. Únicas mudanças fora de `src/test`:
-- `platform/service-discovery/pom.xml`: dependência `org.springframework.boot:spring-boot-starter-test` (`test`).
+- `platform/cinegate-discovery/pom.xml`: dependência `org.springframework.boot:spring-boot-starter-test` (`test`).
 - Se um teste exigir um ponto de injeção (ex.: `Clock`, construtor no lugar de campo `@Autowired`), a mudança é
   mínima, sem alterar comportamento, e registrada em "Riscos e decisões".
 

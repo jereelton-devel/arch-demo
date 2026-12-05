@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-invoice/api/invoices?orderId={{paidOrderId}}
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/invoices?orderId={{paidOrderId}}
   body: none
   auth: bearer
 }
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Nota do pedido no SERVICE-INVOICE, emitida em nome do parceiro (emissor simulado).
+  Nota do pedido no CINEGATE-INVOICE, emitida em nome do parceiro (emissor simulado).
 }

@@ -56,9 +56,9 @@ Ficam como estão: `huntercodexs` (namespace do dono), nomes dos serviços (`SER
 (`SYS-INTERNAL`, `APP-WEB`, `PTN-CINE-DEMO`, ...), códigos de erro, portas, secrets de demonstração, versão
 `1.0.0-SNAPSHOT`, `LICENSE`, `trash/`, `resources/diagrams/` (o usuário edita; ver R9).
 
-Regra de nomenclatura (evitar a ambiguidade "gate" × gateway): o SERVICE-ROUTER continua sendo "o ROUTER" / "API
+Regra de nomenclatura (evitar a ambiguidade "gate" × gateway): o CINEGATE-ROUTER continua sendo "o ROUTER" / "API
 Gateway da plataforma"; nenhum componente se chama "gate"; o futuro gateway de parceiros terá nome próprio (ex.:
-`service-partner-edge`).
+`cinegate-partner-edge`).
 
 ## Escopo
 

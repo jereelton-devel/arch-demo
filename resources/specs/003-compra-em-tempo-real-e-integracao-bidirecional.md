@@ -5,8 +5,8 @@
 - **Origem:** RF001 (compra, formas de pagamento), RF002 (disponibilidade), RF005 / IMPL009 (integração com
   terceiros), RF010 (tipos PcD), IMPL015 (segurança das integrações). Diagrama do fluxo de compra enviado pelo
   usuário em 2026-12-03 (bloco "Fluxo Compra de Ingresso").
-- **Serviços afetados:** SERVICE-ORDER, SERVICE-PAYMENT, SERVICE-PARTNER-INTEGRATION, SERVICE-PARTNER-SIMULATOR,
-  SERVICE-ROUTER (seed + filtro), SERVICE-AUTHORIZATOR (seed). MAILER e INVOICE apenas consumidos.
+- **Serviços afetados:** CINEGATE-ORDER, CINEGATE-PAYMENT, CINEGATE-PARTNER-INTEGRATION, CINEGATE-PARTNER-SIMULATOR,
+  CINEGATE-ROUTER (seed + filtro), CINEGATE-AUTHORIZATOR (seed). MAILER e INVOICE apenas consumidos.
 - **Depende de:** nenhuma. Os testes de fluxo dos serviços tocados entram aqui; a spec 002 cobre os demais.
 
 ## Contexto
@@ -100,7 +100,7 @@ vencimento é estornado automaticamente.
 
 ## Requisitos
 
-### Parceiro (SERVICE-PARTNER-SIMULATOR) — sistema externo
+### Parceiro (CINEGATE-PARTNER-SIMULATOR) — sistema externo
 
 - [x] R1 — A sessão expõe `ticketTypes` (`code`, `label`, `price`): `INTEIRA`, `MEIA_ESTUDANTE`, `MEIA_IDOSO`,
   `CRIANCA`, `PCD`. Cada assento ganha `kind` (`STANDARD`, `WHEELCHAIR`, `COMPANION`), apenas informativo.
@@ -126,7 +126,7 @@ vencimento é estornado automaticamente.
   `SHOWTIME_CANCELED`; sessão cancelada recusa reserva e venda com 409 `9009`). Também
   `POST /reservations/{code}/box-office-release` (emite `RESERVATION_RELEASED`).
 
-### SERVICE-PARTNER-INTEGRATION
+### CINEGATE-PARTNER-INTEGRATION
 
 - [x] R7 — Os contratos `Showtime`/`Reservation` do `PartnerConnector` ganham `ticketTypes`, `seat.kind` e `expiresAt`.
   `reserve` recebe a idempotency key. O `SimulatorConnector` é adaptado. *(`POST /partners/{id}/reservations` aceita o
@@ -150,7 +150,7 @@ vencimento é estornado automaticamente.
   - `partnerId`/`showtimeId` de outro parceiro → 403 `8008`.
   O segredo e a assinatura nunca aparecem nos logs.
 
-### SERVICE-ORDER
+### CINEGATE-ORDER
 
 - [x] R10 — `POST /orders` reserva com `Idempotency-Key` = uuid do pedido e guarda `expiresAt`, `ticketTypes` e os
   assentos. A resposta traz `expiresAt` e os tipos disponíveis.
@@ -175,7 +175,7 @@ vencimento é estornado automaticamente.
   com `expiresAt` vencido (+ tolerância de 30 s para o PIX) → release idempotente → `CANCELED(EXPIRED)`.
 - [x] R17 — `SHOWTIME_CANCELED` em pedido `PAID` → estorno → `REFUNDED` + e-mail.
 
-### SERVICE-PAYMENT
+### CINEGATE-PAYMENT
 
 - [x] R18 — `PaymentStatus` ganha `PENDING`, `EXPIRED` e `REFUNDED`. O `PaymentGateway` ganha `createPix(Charge)` e
   `refund(PaymentId)`. A adquirente simulada liquida o PIX depois de `payment.simulator.pix-settle-seconds=5`
@@ -199,8 +199,8 @@ vencimento é estornado automaticamente.
 
 ## Contratos
 
-Prefixos: `/huntercodexs/arch-demo/service-order/api`, `.../service-payment/api`,
-`.../service-partner-integration/api`; simulador: `http://localhost:33010/partner-simulator/api`. Todas as rotas da
+Prefixos: `/huntercodexs/api/v1/cinegate`, `...`,
+`...`; simulador: `http://localhost:33010/partner-simulator/api`. Todas as rotas da
 plataforma passam pelo ROUTER com `Authorization: Bearer` + `Access-Code`.
 
 | Método e path | Quem chama | Corpo → resposta |

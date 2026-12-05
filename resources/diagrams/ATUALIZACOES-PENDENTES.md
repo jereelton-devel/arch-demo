@@ -5,7 +5,7 @@ editados pelo usuário; este arquivo **só anota** o que mudou na plataforma e a
 revisão.
 
 - **Revisão base:** diagrama do commit `92432e8` (sem mudanças desde o início das implementações).
-- **Comparado com:** o código e as specs 000, 001, 003, 015, 002 (fases 0 e 1) e 016, em 2026-12-04.
+- **Comparado com:** o código e as specs 000, 001, 003, 015, 002 (fases 0 e 1), 016 e 020, em 2026-12-04.
 - **Como usar:** ao concluir uma mudança que afete a arquitetura, acrescente um item aqui, com a spec de origem.
   Depois que o diagrama for atualizado, marque o item `[x]` e registre a data na seção "Histórico".
 
@@ -41,7 +41,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **A2 — Cliente final (app)** (spec 015): ator novo. Faz o cadastro, aceita o termo, valida o e-mail, faz login
   e compra pela plataforma (planning: RF001/RF011).
 
-### SERVICE-ROUTER
+### CINEGATE-ROUTER
 
 - [ ] **R1 — Passos do `AccessControlRouterFilter`** (specs 003, 015 e 002/B1). O diagrama lista 4 passos; hoje são,
   em ordem:
@@ -66,7 +66,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 
 ### Núcleo
 
-- [ ] **N1 — SERVICE-AUTHORIZATOR** (spec 015):
+- [ ] **N1 — CINEGATE-AUTHORIZATOR** (spec 015):
   - também guarda as **credenciais do cliente final** e expõe `/internal/customers` (criar, ativar, remover),
     chamado pelo USERS;
   - grant `password` do cliente com `user_name = customer:{id}`;
@@ -74,35 +74,35 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 
   Texto sugerido: "OAuth2: token, refresh, check_token (tokens no banco) · credenciais do cliente final
   (`/internal/customers`)".
-- [ ] **N2 — SERVICE-POSTAL-CODE**: o "→ RULES*" está certo (vai pelo ROUTER, `service.rules.url`). Nenhuma mudança
+- [ ] **N2 — CINEGATE-POSTAL-CODE**: o "→ RULES*" está certo (vai pelo ROUTER, `service.rules.url`). Nenhuma mudança
   estrutural; validação do CEP (spec 002, B6) não precisa aparecer.
 
 ### Plataforma de usuários
 
-- [ ] **U1 — SERVICE-USERS** (spec 015):
+- [ ] **U1 — CINEGATE-USERS** (spec 015):
   - o nó mostra só "dados pessoais /users". Agora também é **dono da conta do cliente final**: `/accounts` (cadastro,
     termo de uso, validação do e-mail, reenvio, perfil `/accounts/me`);
   - **faltam as chamadas de saída** (todas via ROUTER, com a conta interna): **→ USER-ADDRESSES\*** (endereço no
     cadastro), **→ AUTHORIZATOR\*** (`/internal/customers`) e **→ MAILER\*** (e-mail de validação);
   - texto sugerido: "dados pessoais /users · conta do cliente /accounts → USER-ADDRESSES\*, AUTHORIZATOR\*,
     MAILER\*".
-- [ ] **U2 — SERVICE-MAILER**: hoje também envia o e-mail de validação de conta e os ingressos (chamado pelo USERS e
+- [ ] **U2 — CINEGATE-MAILER**: hoje também envia o e-mail de validação de conta e os ingressos (chamado pelo USERS e
   pelo ORDER). O "→ USERS\*" continua certo.
 
 ### Vendas, Pagamentos e Notas
 
-- [ ] **V1 — SERVICE-ORDER** (specs 003 e 015). O "→ USERS\*, PARTNER-INTEGRATION\*, PAYMENT\*, INVOICE\*, MAILER\*"
+- [ ] **V1 — CINEGATE-ORDER** (specs 003 e 015). O "→ USERS\*, PARTNER-INTEGRATION\*, PAYMENT\*, INVOICE\*, MAILER\*"
   está certo, mas faltam:
   - **callbacks internos recebidos** (`/internal/orders/{id}/payment-events` do PAYMENT e `/internal/partner-events`
     do PARTNER-INTEGRATION);
   - o **job de reconciliação** (`OrderReconciliationJob`: expira reservas, reenvia estorno);
   - o fluxo `RESERVED → CONFIRMED → PAID | PAYMENT_PENDING → PAID`, `CANCELED`, `PAID → REFUNDED`;
   - o pedido amarrado ao `X-Customer-Id` (spec 015).
-- [ ] **V2 — SERVICE-PAYMENT** (spec 003): **cartão e PIX**. Faltam:
+- [ ] **V2 — CINEGATE-PAYMENT** (spec 003): **cartão e PIX**. Faltam:
   - a **seta de callback → ORDER\*** (`payment-events`, conta interna);
   - o job `PixExpirationJob` e o liquidante simulado do PIX (`SimulatedPixSettler`);
   - a rota interna de estorno chamada pelo ORDER (`/internal/payments/{id}/refund`).
-- [ ] **V3 — SERVICE-INVOICE**: "notas em nome do parceiro"; uma nota por pedido (repetição → `7002`, reaproveitada
+- [ ] **V3 — CINEGATE-INVOICE**: "notas em nome do parceiro"; uma nota por pedido (repetição → `7002`, reaproveitada
   pelo ORDER, spec 002/B3/B4). O texto atual basta; a nota sobre a repetição é opcional.
 - [ ] **V4 — Setas dentro do grupo de vendas**: hoje as dependências entre os serviços aparecem só como texto
   ("→ ..."). Para o fluxo de compra, convém ao menos ORDER ↔ PAYMENT (chamada + callback) e ORDER → INVOICE,
@@ -110,12 +110,12 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 
 ### Integração com parceiros
 
-- [ ] **P1 — SERVICE-PARTNER-INTEGRATION** (spec 003). Faltam:
+- [ ] **P1 — CINEGATE-PARTNER-INTEGRATION** (spec 003). Faltam:
   - a entrada **`/partners/events`** (webhook do parceiro, HMAC);
   - o job `PartnerEventForwardJob`, que repassa os eventos ao **ORDER\*** (`/internal/partner-events`), com
     deduplicação por `partnerId` + `eventId`;
   - a seta **→ ORDER\***.
-- [ ] **P2 — SERVICE-PARTNER-SIMULATOR**: além de sessões, assentos e reservas, tem venda e liberação na bilheteria,
+- [ ] **P2 — CINEGATE-PARTNER-SIMULATOR**: além de sessões, assentos e reservas, tem venda e liberação na bilheteria,
   cancelamento de sessão e o job `ReservationExpirationJob`, e **emite eventos** por webhook. A seta para o ROUTER já
   tem o rótulo certo (Bearer `client_credentials` + `PTN-CINE-DEMO` + HMAC). Detalhe: localmente é HTTP, não HTTPS;
   "HTTPS" vale como intenção de produção, e pode virar "HTTP(S)".
@@ -145,16 +145,26 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   cifrado no INVOICE (nota opcional junto ao banco). Cada serviço conecta com o próprio usuário MySQL
   (`cinegate_<serviço>`, `GRANT` só no próprio banco); pode virar uma nota na legenda dos bancos.
 
+### Serviços `cinegate-<nome>` e prefixo único (spec 020)
+
+- [ ] **S1 — Nomes dos serviços:** `SERVICE-<NOME>` → `CINEGATE-<NOME>` em todos os nós (ex.: `CINEGATE-ROUTER`,
+  `CINEGATE-USERS`, `CINEGATE-PARTNER-SIMULATOR`).
+- [ ] **S2 — Prefixo único e roteamento por recurso:** todas as APIs sob `/huntercodexs/api/v1/cinegate/<recurso>`; o ROUTER
+  encaminha pelo recurso (`/accounts`, `/users`, `/internal/users` → USERS; `/orders`, `/internal/orders`,
+  `/internal/partner-events` → ORDER; `/partners` → PARTNER-INTEGRATION; `/payments` → PAYMENT; `/invoices` → INVOICE;
+  `/addresses` → USER-ADDRESSES; `/messages` → MAILER; `/address` → POSTAL-CODE; `/check-rules` → RULES; `/oauth`,
+  `/test`, `/internal/customers` → AUTHORIZATOR). Swagger em `/huntercodexs/api/v1/cinegate/docs/cinegate-<nome>/swagger-ui`.
+
 ### Nome da plataforma (spec 019)
 
 - [ ] **N3 — Nome: ARCH DEMO → CineGate** em todo o diagrama (título, rótulos "ambiente ARCH-DEMO" etc.).
-- [ ] **N4 — Identificadores:** prefixo `/huntercodexs/arch-demo/...` → `/huntercodexs/cinegate/...`; status
+- [ ] **N4 — Identificadores:** prefixo `/huntercodexs/arch-demo/...` → `/huntercodexs/api/v1/cinegate/...` (prefixo único da spec 020); status
   `arch-demo-status` → `cinegate-status`; bancos `arch_demo_*` → `cinegate_*`; clients `arch_demo_*` → `cinegate_*`
   (inclusive o `arch_demo_internal` citado no L1); containers `cinegate-mysql`/`cinegate-mailpit`.
 - [ ] **N5 — Imagens em `resources/midias`** com o nome antigo no conteúdo (não editadas): `cinegate-databases.png`
   (arquivo renomeado de `arch-demo-databases.png`; a imagem ainda mostra os bancos `arch_demo_*`) e as imagens da
   documentação original do README.
-- Regra ao redesenhar: nenhum componente se chama "gate"; o SERVICE-ROUTER continua "ROUTER" (API Gateway).
+- Regra ao redesenhar: nenhum componente se chama "gate"; o CINEGATE-ROUTER continua "ROUTER" (API Gateway).
 
 ## Histórico
 

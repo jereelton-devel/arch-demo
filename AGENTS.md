@@ -24,19 +24,19 @@ Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` d
 
 | Serviço | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|
-| SERVICE-DISCOVERY | 33000 | — | Eureka Server (basic auth) |
-| SERVICE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
-| SERVICE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
-| SERVICE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
-| SERVICE-POSTAL-CODE | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
-| SERVICE-USERS | aleatória | `cinegate_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
-| SERVICE-USER-ADDRESSES | aleatória | `cinegate_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
-| SERVICE-MAILER | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit local) + histórico |
-| SERVICE-PARTNER-INTEGRATION | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
-| SERVICE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
-| SERVICE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| SERVICE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
-| SERVICE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
+| CINEGATE-DISCOVERY | 33000 | — | Eureka Server (basic auth) |
+| CINEGATE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
+| CINEGATE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
+| CINEGATE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
+| CINEGATE-POSTAL-CODE | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
+| CINEGATE-USERS | aleatória | `cinegate_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| CINEGATE-USER-ADDRESSES | aleatória | `cinegate_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
+| CINEGATE-MAILER | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit local) + histórico |
+| CINEGATE-PARTNER-INTEGRATION | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
+| CINEGATE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
+| CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
 Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
 `Authorization: Bearer` e `Access-Code` (ver `RouterClient` nos serviços novos e `rules/RulesService` no POSTAL-CODE).
@@ -81,13 +81,13 @@ ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 00
 O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 13 serviços. Ele existe para que um único
 comando, `./mvnw clean package` na raiz, compile e teste todos os serviços de uma vez (o *reactor* do Maven, na ordem
 listada). É o que usam o CI (`.github/workflows/ci.yml`), o `build-all.sh` e a verificação padrão das specs. Também
-permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/service-users test`) usando o Maven Wrapper da raiz.
+permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/cinegate-users test`) usando o Maven Wrapper da raiz.
 
 Ele é **agregador, não parent**:
 - Cada serviço herda de `spring-boot-starter-parent` e declara as próprias versões (o ROUTER usa Spring Cloud
   Finchley.M9; os demais, Finchley.RC1). A raiz não define dependências, versões, plugins nem propriedades, e não gera
   artefato.
-- Cada serviço continua compilável e implantável sozinho, sem a raiz: `./mvnw -f platform/service-<nome>/pom.xml
+- Cada serviço continua compilável e implantável sozinho, sem a raiz: `./mvnw -f platform/cinegate-<nome>/pom.xml
   package`. É a independência que se espera de microsserviços (cada um com o próprio ciclo de versão e deploy).
 
 Regras:
@@ -102,7 +102,7 @@ Regras:
 ```bash
 export JAVA_HOME=~/.jdk/jdk1.8.0_212                       # JDK 8 desta máquina (os scripts usam esse caminho por padrão)
 ./mvnw clean package                                        # build + testes de todos os módulos (verificação padrão)
-./mvnw -pl platform/service-users test                      # testes de um módulo
+./mvnw -pl platform/cinegate-users test                      # testes de um módulo
 docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3708 + Mailpit (:1025 SMTP, :8025 UI)
 resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
 resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
@@ -138,12 +138,12 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 
 - **Nome:** a plataforma se chama **CineGate** (identificador `cinegate`); até 2026-12-04 era ARCH DEMO (spec 019).
   Registros históricos (specs concluídas, checkpoints) mantêm o nome antigo. Nenhum componente se chama "gate": o
-  SERVICE-ROUTER é o ROUTER (API Gateway da plataforma); um futuro gateway de parceiros terá nome próprio (ex.:
-  `service-partner-edge`).
-- Pacote base `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/cinegate/<service-name>/api`.
+  CINEGATE-ROUTER é o ROUTER (API Gateway da plataforma); um futuro gateway de parceiros terá nome próprio (ex.:
+  `cinegate-partner-edge`).
+- Pacote base `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/api/v1/cinegate` (prefixo único, spec 020), seguido do recurso (`/accounts/me`, `/orders`); o ROUTER roteia por recurso (uma rota Zuul por recurso). Serviços e módulos se chamam `cinegate-<nome>` / `CINEGATE-<NOME>` (spec 020).
 - Status check obrigatório: o ROUTER chama `{path}/cinegate-status` com basic auth = `eureka.security.login` antes de
   repassar. Serviços novos usam `@GetMapping("/**/cinegate-status")` e ids restritos a dígitos (`{id:[0-9]+}`).
-- **Serviços novos** (padrão de referência: `service-users`): `config/error` (`ApiError` com faixa de códigos própria,
+- **Serviços novos** (padrão de referência: `cinegate-users`): `config/error` (`ApiError` com faixa de códigos própria,
   `ApiException`, `ApiExceptionHandler`), corpo de erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper
   estático, timestamps UTC truncados em segundos (colunas `datetime`).
   Faixas: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
@@ -171,7 +171,7 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   enviada à reserva do parceiro), callbacks `/internal/` (o chamador reenvia em qualquer não-2xx; eventos do parceiro
   deduplicados por `partnerId`+`eventId`) e estorno (`refundRequestedAt`/`refundedAt`, reenviado pela reconciliação).
   Entidades alteradas por callbacks/jobs usam `@Version` (conflito → 409). Tempo via bean `Clock` (testável).
-- SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
+- CINEGATE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
 - Um banco por serviço, sem FK entre serviços e sem consulta a banco de outro serviço (o código precisa continuar
   funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Jobs
   `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
@@ -180,7 +180,7 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Cada serviço usa o próprio usuário MySQL (`cinegate_<serviço>`, `GRANT` só no próprio banco, spec 016); serviço
   novo com banco ganha o usuário pelo `01-cinegate-users.sh` (todo banco `cinegate_*`).
 - Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
-- Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul, módulo no POM raiz, `env.sh`, seed,
+- Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul por recurso, inclusive para recurso novo de serviço existente, módulo no POM raiz, `env.sh`, seed,
   collection Bruno, testes de fluxo, README).
 - Commits seguem o padrão existente: `tipo: [estado] [contexto] descrição` (ex.: `feat: [stabled] [work] ...`).
 

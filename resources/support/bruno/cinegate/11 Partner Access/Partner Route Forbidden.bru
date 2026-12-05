@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-users/api/users
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/users
   body: none
   auth: bearer
 }
@@ -28,5 +28,5 @@ tests {
 }
 
 docs {
-  O Access-Code do parceiro so alcanca /service-partner-integration/: o ROUTER responde 403 (code 50009).
+  O Access-Code do parceiro so alcanca /cinegate-partner-integration/: o ROUTER responde 403 (code 50009).
 }

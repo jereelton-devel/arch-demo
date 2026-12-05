@@ -62,12 +62,12 @@ wait_eureka() {
   done
 }
 
-echo "==> SERVICE-DISCOVERY"
-start_service service-discovery
-wait_http "SERVICE-DISCOVERY" "${EUREKA_URL}/eureka/apps" "${EUREKA_USERNAME}:${EUREKA_PASSWORD}"
+echo "==> CINEGATE-DISCOVERY"
+start_service cinegate-discovery
+wait_http "CINEGATE-DISCOVERY" "${EUREKA_URL}/eureka/apps" "${EUREKA_USERNAME}:${EUREKA_PASSWORD}"
 
-echo "==> SERVICE-ROUTER"
-start_service service-router
+echo "==> CINEGATE-ROUTER"
+start_service cinegate-router
 
 echo "==> sistemas externos simulados"
 for service in "${EXTERNAL_SERVICES[@]}"; do
@@ -80,7 +80,7 @@ for service in "${APP_SERVICES[@]}"; do
 done
 
 echo "==> aguardando registro no Eureka"
-wait_eureka service-router "${APP_SERVICES[@]}"
+wait_eureka cinegate-router "${APP_SERVICES[@]}"
 
 echo "==> aguardando o ROUTER atualizar o registro (ribbon/eureka ~15s)"
 sleep 15

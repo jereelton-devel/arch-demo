@@ -1,0 +1,19 @@
+package com.huntercodexs.cinegate.mailer.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Fields used from CINEGATE-USERS GET /users/{id}.
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class UserDto {
+    private Long id;
+    private String name;
+    private String email;
+}

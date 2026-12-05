@@ -34,25 +34,25 @@ Components/Design foram movidas para `old/`; o Platform-Architecture passou a mo
 
 | Serviço | Namespace | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|---|
-| SERVICE-DISCOVERY | infra | 33000 | — | Eureka Server (basic auth) |
-| SERVICE-ROUTER | infra | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` |
-| SERVICE-AUTHORIZATOR | core | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
-| SERVICE-RULES | core | aleatória | `cinegate_rules` | Regras de uso (`POST /check-rules`) |
-| SERVICE-POSTAL-CODE | core | aleatória | `cinegate_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
-| SERVICE-USERS | users | aleatória | `cinegate_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
-| SERVICE-USER-ADDRESSES | users | aleatória | `cinegate_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
-| SERVICE-MAILER | users | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
-| SERVICE-PARTNER-INTEGRATION | integration | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
-| SERVICE-ORDER | sales | aleatória | `cinegate_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
-| SERVICE-PAYMENT | sales | aleatória | `cinegate_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| SERVICE-INVOICE | sales | aleatória | `cinegate_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
-| SERVICE-PARTNER-SIMULATOR | externo | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
+| CINEGATE-DISCOVERY | infra | 33000 | — | Eureka Server (basic auth) |
+| CINEGATE-ROUTER | infra | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` |
+| CINEGATE-AUTHORIZATOR | core | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
+| CINEGATE-RULES | core | aleatória | `cinegate_rules` | Regras de uso (`POST /check-rules`) |
+| CINEGATE-POSTAL-CODE | core | aleatória | `cinegate_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
+| CINEGATE-USERS | users | aleatória | `cinegate_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
+| CINEGATE-USER-ADDRESSES | users | aleatória | `cinegate_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
+| CINEGATE-MAILER | users | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
+| CINEGATE-PARTNER-INTEGRATION | integration | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
+| CINEGATE-ORDER | sales | aleatória | `cinegate_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
+| CINEGATE-PAYMENT | sales | aleatória | `cinegate_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
+| CINEGATE-INVOICE | sales | aleatória | `cinegate_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| CINEGATE-PARTNER-SIMULATOR | externo | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
 
 Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025).
 
 ## Comunicação e segurança
 
-- Cliente → `SERVICE-ROUTER :33001` → serviço (rotas Zuul por service-id → Eureka/Ribbon).
+- Cliente → `CINEGATE-ROUTER :33001` → serviço (rotas Zuul por service-id → Eureka/Ribbon).
 - Chamadas **entre serviços** também passam pelo ROUTER, repassando `Authorization: Bearer` e `Access-Code`
   (`RouterClient` nos serviços novos; `rules/RulesService` no POSTAL-CODE). Sem usuário (callbacks, jobs), a conta de
   serviço interna (`cinegate_internal` + `SYS-INTERNAL`). Não há mensageria: os eventos são callbacks HTTP internos
@@ -69,7 +69,7 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
      cliente só vale em Access-Code de cliente (`50014`). Em Access-Code de cliente, o ROUTER injeta `X-Customer-Id`
      (`user_name = customer:{id}`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`) (spec 015).
 - Access-Codes de demonstração: `XYZ-123`, `XYZ-456` (grant `password`), `PTN-CINE-DEMO` (parceiro CINE-DEMO,
-  `client_credentials`, restrito a `/huntercodexs/cinegate/service-partner-integration/`; o ROUTER injeta
+  `client_credentials`, restrito a `/huntercodexs/api/v1/cinegate/partners`; o ROUTER injeta
   `X-Partner-Code: CINE-DEMO`) e `SYS-INTERNAL` (conta de serviço `cinegate_internal`, `client_credentials`,
   `internalAccess=1`: único aceito em rotas `/internal/`; spec 003) e `APP-WEB` (app do cliente final,
   `cinegate_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015).
@@ -116,9 +116,9 @@ CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
 
 ## Convenções
 
-- Pacote `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/cinegate/<service-name>/api`.
+- Pacote `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/api/v1/cinegate` (prefixo único, spec 020), seguido do recurso (`/accounts/me`, `/orders`); o ROUTER roteia por recurso (uma rota Zuul por recurso).
 - Status check obrigatório: `@GetMapping("/**/cinegate-status")`; ids nos paths restritos a dígitos (`{id:[0-9]+}`).
-- Serviços novos seguem `service-users`: `config/error` (`ApiError` com faixa própria, `ApiException`,
+- Serviços novos seguem `cinegate-users`: `config/error` (`ApiError` com faixa própria, `ApiException`,
   `ApiExceptionHandler`), erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper estático, timestamps UTC
   truncados em segundos.
 - Faixas de erro: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
@@ -128,7 +128,7 @@ CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
   validados no construtor e persistidos por `AttributeConverter`; entidades sem setters de status, com fábrica e
   transições.
 - Provedores externos atrás de interface no serviço dono; a implementação simulada é um `@Component` trocável.
-- SERVICE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
+- CINEGATE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
 - Um banco por serviço, sem FK entre serviços; DDL em `src/main/resources/database.sql`; criação em
   `resources/support/docker/mysql/init/00-cinegate.sh`.
 - Configuração sensível por variável de ambiente com default de demonstração (`${DB_PASSWORD:root123}`).

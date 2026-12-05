@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-authorizator/api/rest/oauth/v1/oauth/check_token
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/check_token
   body: formUrlEncoded
   auth: basic
 }
@@ -30,5 +30,5 @@ tests {
 }
 
 docs {
-  Valida um token (o SERVICE-ROUTER faz essa chamada automaticamente em toda requisicao).
+  Valida um token (o CINEGATE-ROUTER faz essa chamada automaticamente em toda requisicao).
 }

@@ -8,7 +8,7 @@ opções para microsserviços distribuídos e ambiente clusterizado). Atualize a
 ## Estado atual (2026-12-04)
 
 - **Banco por serviço (lógico):** 12 bancos `cinegate_*` em um único MySQL 8 (container `cinegate-mysql`, porta
-  3708). O SERVICE-DISCOVERY não tem banco. Criação em `resources/support/docker/mysql/init/00-cinegate.sh`; DDL e
+  3708). O CINEGATE-DISCOVERY não tem banco. Criação em `resources/support/docker/mysql/init/00-cinegate.sh`; DDL e
   seeds no `database.sql` de cada serviço.
 - **Sem acesso cruzado:** nenhuma consulta entre bancos, nenhuma chave estrangeira entre serviços (verificado em
   2026-12-04). Dado de outro serviço só pela API, via ROUTER.

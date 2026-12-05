@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-user-addresses/api/addresses
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/addresses
   body: json
   auth: bearer
 }
@@ -40,5 +40,5 @@ tests {
 }
 
 docs {
-  Cria um endereco. Rua, bairro, cidade e UF vem do CEP (SERVICE-POSTAL-CODE); o usuario e validado no SERVICE-USERS.
+  Cria um endereco. Rua, bairro, cidade e UF vem do CEP (CINEGATE-POSTAL-CODE); o usuario e validado no CINEGATE-USERS.
 }

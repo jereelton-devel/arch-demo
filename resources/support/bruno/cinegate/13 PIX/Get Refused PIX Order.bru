@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/huntercodexs/cinegate/service-order/api/orders/{{pixRefusedOrderId}}
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixRefusedOrderId}}
   body: none
   auth: bearer
 }
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  O aviso do SERVICE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).
+  O aviso do CINEGATE-PAYMENT libera os assentos e cancela o pedido (pre-request de 3 s).
 }
