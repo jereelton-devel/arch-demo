@@ -41,7 +41,8 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 
 Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
 `Authorization: Bearer` e `Access-Code` (ver `RouterClient` nos serviços novos e `rules/RulesService` no POSTAL-CODE).
-Sem eventos/mensageria por enquanto.
+Entre serviços, a troca de informações se dá **unicamente por API (via ROUTER) ou por eventos** (decisão do usuário,
+2026-12-06); eventos/mensageria ainda não existem (BACKLOG), então hoje é tudo por API.
 
 Integração com parceiros: **bidirecional e sempre pelo ROUTER**. O PARTNER-INTEGRATION **nunca** é exposto
 diretamente.
@@ -66,6 +67,13 @@ códigos de reserva/ingresso e valores: **nenhum dado pessoal** (nome, e-mail, C
 plataforma, salvo nos casos da spec 016 (comprador na nota que o parceiro emite, por escolha do cliente; verificação
 sim/não do titular). Não crie endpoint, evento ou payload que leve dado pessoal ao parceiro fora disso. Não registre
 CPF completo em log; nas respostas, CPF mascarado (`***.982.247-**`).
+
+**Exclusão dos dados do usuário (decisão do usuário, 2026-12-06):** quando o usuário pede a exclusão dos dados, **todos
+os serviços** que guardam dado dele são afetados, cada um conforme o dado com que trabalha (excluir, anonimizar ou reter
+pela obrigação legal, como a nota fiscal), por API ou evento, nunca por acesso ao banco de outro serviço. A exclusão é
+registrada numa **tabela de auditoria** mantida por um dos microsserviços (quem pediu, quando, o que cada serviço fez e
+o que foi retido e por quê), sem guardar o dado pessoal excluído. Serviço novo que guarde dado do usuário entra nesse
+fluxo. Desenho na spec 017.
 
 ## Stack (não atualizar sem spec aprovada)
 
@@ -197,7 +205,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Entidades alteradas por callbacks/jobs usam `@Version` (conflito → 409). Tempo via bean `Clock` (testável).
 - CINEGATE-POSTAL-CODE mantém o formato legado (`CodexsResponserException` / `CodexsResponserSettings`).
 - Um banco por serviço, sem FK entre serviços e sem consulta a banco de outro serviço (o código precisa continuar
-  funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Jobs
+  funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Dentro do banco
+  de um serviço, as tabelas relacionadas usam FK (levantamento no `BACKLOG.md`). Jobs
   `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
   banco em `resources/support/docker/mysql/init/00-cinegate.sh`.
 - Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:cinegate_users_pwd}`.
