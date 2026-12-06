@@ -6,7 +6,7 @@
 	<groupId>com.huntercodexs.cinegate.invoice</groupId>
 	<artifactId>CINEGATE-INVOICE</artifactId>
 	<name>CINEGATE-INVOICE</name>
-	<description>Notas dos pedidos (emissor de nota simulado)</description>
+	<description>Order invoices (simulated invoice issuer)</description>
 	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>

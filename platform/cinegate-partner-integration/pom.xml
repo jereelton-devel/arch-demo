@@ -6,7 +6,7 @@
 	<groupId>com.huntercodexs.cinegate.partnerintegration</groupId>
 	<artifactId>CINEGATE-PARTNER-INTEGRATION</artifactId>
 	<name>CINEGATE-PARTNER-INTEGRATION</name>
-	<description>Integracao com os sistemas dos parceiros (cinemas): cadastro e conectores</description>
+	<description>Integration with partner (cinema) systems: registration and connectors</description>
 	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>

@@ -1,1 +1,0 @@
-vamos para por agora, para isso lei o arquivo de checkpoint e execute as instrucoes contidas nele (checkpoint-template-agora.md)

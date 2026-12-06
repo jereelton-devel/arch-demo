@@ -6,7 +6,7 @@
 	<groupId>com.huntercodexs.cinegate.partnersimulator</groupId>
 	<artifactId>CINEGATE-PARTNER-SIMULATOR</artifactId>
 	<name>CINEGATE-PARTNER-SIMULATOR</name>
-	<description>Simulador do sistema de um parceiro (cinema): sessoes, assentos e reservas</description>
+	<description>Simulated partner (cinema) system: showtimes, seats and reservations</description>
 	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>

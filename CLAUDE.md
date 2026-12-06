@@ -4,7 +4,8 @@
 
 ## Específico do Claude Code
 
-- Idioma: responda e documente em **português (pt-br)**; identificadores de código em inglês, seguindo o existente.
+- Idioma: responda e documente em **português (pt-br)**; todo o resto do projeto (código, comentários, logs,
+  `.properties`, banco de dados e schema, SQL, scripts, testes, collection) em **inglês** (ver "Idioma do projeto" no `AGENTS.md`).
 - Skills do projeto em `.claude/skills/`:
   - `spec`: criar/atualizar uma spec em `resources/specs/` antes de implementar (consulte o `ROADMAP.md`).
   - `run-local`: subir, verificar e diagnosticar a plataforma local (scripts de `resources/support/scripts/`).

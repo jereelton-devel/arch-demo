@@ -1,16 +1,20 @@
-# CONTEXT — checkpoint do trabalho (2026-12-05, fim da sessão)
+# CONTEXT — checkpoint do trabalho (2026-12-05, fim da sessão de regras de idioma)
 
 Documento para retomar o trabalho em outra sessão sem o histórico da conversa. Regras gerais do repositório:
 `AGENTS.md` (canônico) e `CLAUDE.md`. Estado do projeto: `resources/specs/ESTADO-ATUAL.md`, `ROADMAP.md`,
 `BACKLOG.md`. Versões anteriores deste arquivo estão no histórico do git.
 
 - **Branch:** `refactor/cinegate` (principal: `main`), **sincronizada** com `origin/refactor/cinegate`.
-- **Commits desta sessão** (pedidos pelo usuário):
-  - `de3ce75 feat: [stabled] [spec-016] dados do comprador na nota e LGPD`;
-  - `bf3202a refactor: [stabled] [spec-020] servicos cinegate-<nome> e prefixo unico das APIs`.
-- **Working tree:** limpa depois do `bf3202a`; só este `CONTEXT.md` foi alterado depois (não commitado).
-- **Plataforma:** serviços parados (`stop-all.sh`). Docker (projeto `cinegate`) no ar: `cinegate-mysql` (:3708) e
-  `cinegate-mailpit` (:1025/:8025), com os bancos recriados na verificação da spec 020 (seeds com os paths novos).
+- **Últimos commits** (sessão anterior, pedidos pelo usuário): `de3ce75` (spec 016), `bf3202a` (spec 020) e
+  `1e9072d docs: [stabled] [checkpoint] atualiza CONTEXT.md`. **Nesta sessão não houve commit.**
+- **Working tree (não commitado):** `AGENTS.md`, `CLAUDE.md`, `resources/specs/BACKLOG.md`, 8 `pom.xml` (descrição
+  traduzida) e este `CONTEXT.md`, alterados nesta sessão; feitos **pelo usuário**: renomeação dos arquivos de checkpoint
+  (`restart.md` → `tasks-restart.md`, `now.md` → `tasks-stop-for-a-moment.md`, `today.md` → `tasks-stop-for-today.md`,
+  `checkpoint-template-agora.md` → `checkpoint-template-for-a-moment.md`, `checkpoint-template-hoje.md` →
+  `checkpoint-template-for-today.md`, já no stage) e uma linha em branco (CRLF) removida do
+  `platform/cinegate-router/pom.xml` (não mexer).
+- **Plataforma:** serviços parados. Docker: `cinegate-mailpit` no ar; `cinegate-mysql` **parado** (`Exited`), com o
+  volume da verificação da 020 (subir com `docker compose -f resources/support/docker/docker-compose.yml up -d`).
 
 ---
 
@@ -22,8 +26,9 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
   (RF001–RF020, IMPL001–IMPL043).
 - **Forma de trabalho:** spec-driven. Spec em `resources/specs/` aprovada antes de implementar; execução em passos,
   com validação do usuário a cada passo.
-- **Atividade atual:** nenhuma em execução. Nesta sessão foram concluídas a **016** (dados do comprador e LGPD) e a
-  **020** (serviços `cinegate-<nome>` e prefixo único). **Parada obrigatória** (regra do usuário): terminadas as
+- **Atividade atual:** nenhuma spec em execução. A sessão anterior concluiu a **016** (dados do comprador e LGPD) e a
+  **020** (serviços `cinegate-<nome>` e prefixo único). Esta sessão só respondeu dúvidas do usuário (bloqueio
+  distribuído da 018, origem das specs) e **registrou as regras de idioma do projeto** (seção 3). **Parada obrigatória** (regra do usuário): terminadas as
   funcionalidades/regras de negócio em andamento, parar para o usuário retomar as análises antes de qualquer recurso
   novo. **Não iniciar a 018 nem outra spec sem o pedido dele.**
 
@@ -102,6 +107,24 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
   `service-<nome>`/`SERVICE-<NOME>` → `cinegate-<nome>`/`CINEGATE-<NOME>` e prefixo único com roteamento por recurso
   (seção 2). Sem mudança de comportamento além de nomes e paths.
 
+- **Regras de idioma (decisões do usuário, 2026-12-05; registradas em `AGENTS.md` "Idioma do projeto", `CLAUDE.md`,
+  memória `project-language-english`):**
+  - Tudo o que é do projeto fica em **inglês**: código e identificadores, comentários e Javadoc, logs, mensagens de
+    erro, **descrições** (`<description>` do POM, que vira o `application-description`; `@Schema`, `@Operation` e
+    `@Tag`; seeds; collection), configuração (`.properties`, `.yml`, POM, compose), scripts, testes, collection Bruno e
+    o **banco de dados e o que depende dele** (bancos, usuários, tabelas, colunas, índices, constraints, valores de
+    enum, DDL, seeds, comentários SQL, scripts de init, entidades e converters JPA).
+  - A **documentação** (README, AGENTS, CLAUDE, specs, planning, checkpoints, skills) e as respostas ao usuário
+    continuam em **pt-br**. Isso foi interpretação minha, informada ao usuário, que não a contestou.
+  - **Conteúdo do cliente:** textos lidos pelo cliente final ou que geram produto físico ou documento dele (e-mails,
+    termo de uso, ingressos, descrição da nota, PDFs e impressos) seguem o **idioma selecionado pelo usuário**. Ficam
+    em recursos por locale (`messages_<locale>`, `terms-<versão>_<locale>.md`), nunca fixos em Java. Até existir a
+    escolha de idioma, vale o pt-BR. Hoje **não há i18n nenhum**: a conta não guarda idioma e os textos estão fixos
+    (`AccountService`, `OrderSettlement`, `terms-1.0.md`/`terms-1.1.md`, descrição padrão
+    `"Ingressos de cinema - pedido {orderId}"` no `InvoiceRequestDto`).
+  - Português existente: traduzir ao tocar no arquivo, sem mudar comportamento (preservando CRLF), ou pela tradução
+    geral (item do BACKLOG).
+
 ## 4. Decisões técnicas tomadas e suas justificativas
 
 | Decisão (do usuário) | Justificativa / registro |
@@ -120,6 +143,9 @@ Documento para retomar o trabalho em outra sessão sem o histórico da conversa.
 | Lista de notas do parceiro mascarada; CPF completo só no detalhe (com registro) | Minimização (LGPD art. 6º, III), ajuste na execução da 016 |
 | R11 da 016 por revisão + varredura de logs, sem utilitário de máscara novo | `toString` dos DTOs/valores com CPF já mascara |
 | POM da raiz continua agregador | AGENTS "Build Maven" (BOM pode ser avaliado na 004) |
+| **Projeto em inglês** (2026-12-05), inclusive `.properties`, descrições (POM) e banco/schema; documentação em pt-br | Pedidos do usuário nesta sessão; seção 3 |
+| **Conteúdo do cliente no idioma do usuário** (2026-12-05): e-mails, termo, ingressos, nota, impressos | Pedido do usuário; padrão pt-BR até a seleção existir; recurso no BACKLOG ("Idioma do cliente") |
+| Colunas do ViaCEP (`cep`, `logradouro`, `bairro`, `localidade`, `uf`, `ibge`, `gia`, `ddd`, `siafi`, `complemento`) **não** são renomeadas na tradução simples | Estão na resposta da API do POSTAL-CODE (`AddressResponseDto`) e são consumidas pelo USER-ADDRESSES: renomear muda contrato e precisa de spec própria (anotado no BACKLOG) |
 
 ## 5. Implementações realizadas
 
@@ -146,6 +172,23 @@ arquitetura de dados; versão 1.0.0.
   Verificação: **631 testes, 0 falhas**; bancos recriados; 11 apps `CINEGATE-*` UP no Eureka; Bruno 01–17
   **135/247/0 falhas**; Swagger dos 8 serviços pelo ROUTER (200); path antigo → 404; Postman regenerada.
 
+**Feito nesta sessão (não commitado, sem spec: só regras e texto):**
+- `AGENTS.md`: regra "Idioma do projeto" no topo de "Convenções de código" (inglês, descrições, banco, exceção do
+  conteúdo do cliente). `CLAUDE.md`: linha de idioma aponta para ela.
+- `resources/specs/BACKLOG.md`, em "Melhorias técnicas":
+  - item novo **"Idioma do cliente (i18n do conteúdo do cliente final)"**: preferência de idioma na conta (USERS,
+    padrão `pt-BR`, talvez `Accept-Language` para o anônimo), textos em recursos por locale, ORDER e USERS passando o
+    idioma, `GET P/accounts/terms` por idioma. Ressalva: a NFS-e tem regras fiscais de idioma, e a spec decide se a
+    descrição da nota segue o usuário. Sugerido por mim: entrar na **017** (o usuário ainda não decidiu);
+  - item novo **"Traduzir para o inglês o que resta em português no projeto"**: cerca de 63 arquivos fora de
+    `target/`/`trash/` (comentários de `application.properties` e `database.sql`, scripts de `support/scripts` e
+    `docker/`, testes de USER-ADDRESSES, POSTAL-CODE e ORDER, Bruno, textos de e-mail); bancos, tabelas, índices e
+    status já estão em inglês; colunas do ViaCEP ficam para spec própria.
+- `<description>` traduzido em 8 POMs (INVOICE, MAILER, ORDER, PARTNER-INTEGRATION, PARTNER-SIMULATOR, PAYMENT, USERS,
+  USER-ADDRESSES; os 8 são LF, uma linha cada). Verificação: só `./mvnw -o validate` OK; o `clean package` completo
+  **não foi rodado** (mudança só de metadado).
+- Memória nova `project-language-english.md` (+ linha no `MEMORY.md`).
+
 **Planejado (não iniciado):** 018, 017, 008, 009, 010, 011, 014; depois 004, 006, 013, 005, 007, 012.
 
 ## 6. Arquivos e componentes envolvidos
@@ -165,8 +208,11 @@ arquitetura de dados; versão 1.0.0.
 - Docs: `AGENTS.md`, `CLAUDE.md`, `README.md`, `.claude/skills/{spec,run-local,new-service}/SKILL.md`,
   `resources/planning/arquitetura-de-dados.md`, `resources/diagrams/ATUALIZACOES-PENDENTES.md`.
 - Memória do Claude Code (`~/.claude/projects/-home-jereelton-Documents-Devel-Java-demo-projects-git-jereelton-devel-arch-demo/memory/`):
-  `business-before-tech.md`, `spec-004-path-a.md`, `diagram-updates-noted-not-edited.md`, `MEMORY.md`.
-- Checkpoints: `resources/checkpoints/` (`CONTEXT.md`, `restart.md`, `now.md`, `today.md`, templates).
+  `business-before-tech.md`, `spec-004-path-a.md`, `diagram-updates-noted-not-edited.md`,
+  `project-language-english.md`, `MEMORY.md`.
+- Checkpoints: `resources/checkpoints/` (`CONTEXT.md`, `tasks-restart.md`, `tasks-stop-for-a-moment.md`,
+  `tasks-stop-for-today.md`, `checkpoint-template-for-a-moment.md`, `checkpoint-template-for-today.md`; nomes novos dados
+  pelo usuário nesta sessão).
 
 ## 7. Problemas encontrados e respectivas soluções
 
@@ -186,7 +232,8 @@ arquitetura de dados; versão 1.0.0.
 
 ## 8. Pendências e atividades não concluídas
 
-1. Este `CONTEXT.md` não está commitado (o usuário decide).
+1. **Nada desta sessão está commitado** (regras de idioma, BACKLOG, 8 POMs, este `CONTEXT.md`, renomeação dos
+   checkpoints feita pelo usuário): o usuário decide se e quando commita.
 2. **Imagens de `resources/midias/`** sem uso no README desde a remoção da documentação original: o usuário não pediu
    para apagar; ofereci remover a pasta (aguardando decisão).
 3. Diagramas: itens em `ATUALIZACOES-PENDENTES.md` (A, R, N, U, V, P, L, D1–D3 da 016, S1–S2 da 020, N3–N5 do nome) —
@@ -198,11 +245,17 @@ arquitetura de dados; versão 1.0.0.
 6. Questão aberta do ROADMAP antes da 008: dono de catálogo, salas e sessões (plataforma × parceiro).
 7. Critério de aceite da 016 "conta com termo 1.0 vê o aviso e aceita o 1.1": coberto só por teste de fluxo
    (`TermsAcceptanceFlowTest`), não pela Bruno.
+8. **Onde entra o "Idioma do cliente"**: sugeri a spec 017 (preferência de idioma é dado da conta) ou uma spec própria
+   antes da 014; o usuário **não decidiu**. ROADMAP não alterado.
+9. **Tradução do português existente**: o usuário não disse se quer uma spec/tarefa de tradução geral agora ou só ao
+   tocar nos arquivos (pergunta feita, sem resposta). Colunas do ViaCEP: spec própria, se ele quiser.
+10. `./mvnw clean package` completo não foi rodado depois da troca das descrições dos POMs (só `validate`).
 
 ## 9. Próximos passos
 
-**Primeira atividade ao retomar:** aguardar a análise do usuário (parada obrigatória depois da 016/020) e perguntar
-sobre a pendência 2 (imagens de `resources/midias/`). Não iniciar spec nova sem o pedido dele.
+**Primeira atividade ao retomar:** continuar aguardando a análise do usuário (parada obrigatória depois da 016/020) e
+perguntar, juntas, as decisões abertas: pendência 2 (imagens de `resources/midias/`), 8 (spec do "Idioma do cliente")
+e 9 (tradução geral agora ou ao tocar). Não iniciar spec nova sem o pedido dele (a próxima da fila é a 018).
 
 Depois (quando o usuário liberar):
 1. Escrever (skill `spec`) e executar 018 → 017 → 008 → 009 → 010 → 011 → 014.
@@ -212,6 +265,9 @@ Depois (quando o usuário liberar):
 
 - **Recurso novo = rota Zuul nova** no ROUTER (mesmo em serviço existente), sem colidir com recurso de outro serviço;
   se o Access-Code tiver `allowedRoutes`, atualizar o seed. Paths sempre `P/<recurso>`; nunca voltar ao prefixo por serviço.
+- **Idioma:** todo arquivo novo ou editado do projeto em inglês (inclusive `.properties`, descrições, SQL e nomes de
+  schema); documentação em pt-br; textos do cliente final em recursos por locale, nunca fixos em Java (seção 3). Não
+  renomear colunas do ViaCEP nem mudar contrato HTTP como parte de "tradução".
 - **Não** recomendar a 004 ou outra spec técnica como próxima enquanto houver spec de negócio na fila.
 - **Não** subir versão de stack/biblioteca nem incluir ferramenta antes do portão.
 - **Não** propor trocar Zuul/Eureka/OAuth2 dentro da 004.

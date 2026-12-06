@@ -6,7 +6,7 @@
 	<groupId>com.huntercodexs.cinegate.useraddresses</groupId>
 	<artifactId>CINEGATE-USER-ADDRESSES</artifactId>
 	<name>CINEGATE-USER-ADDRESSES</name>
-	<description>Cadastro de enderecos dos usuarios (usa o servico de CEP)</description>
+	<description>User addresses (uses the postal code service)</description>
 	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>

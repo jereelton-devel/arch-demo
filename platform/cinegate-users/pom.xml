@@ -6,7 +6,7 @@
 	<groupId>com.huntercodexs.cinegate.users</groupId>
 	<artifactId>CINEGATE-USERS</artifactId>
 	<name>CINEGATE-USERS</name>
-	<description>Cadastro de dados pessoais basicos dos usuarios</description>
+	<description>Basic personal data of users</description>
 	<version>1.0.0-SNAPSHOT</version>
 
 	<parent>

@@ -136,6 +136,20 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 
 ## Convenções de código
 
+- **Idioma do projeto: inglês (decisão do usuário, 2026-12-05).** Todo artefato do projeto é escrito em inglês:
+  código e identificadores, comentários e Javadoc, mensagens de log e de erro, **descrições** (`<description>` dos
+  POMs, que vira o `application-description` do serviço; `@Schema`/`@Operation`/`@Tag` do springdoc; descrições de
+  seeds e da collection), configuração (`.properties`, `.yml`,
+  `pom.xml`, compose), scripts (`.sh`, `.py`), testes (nomes e mensagens) e a collection Bruno. Vale também para o
+  **banco de dados e tudo o que depende dele**: nomes de bancos, usuários, tabelas, colunas, índices, constraints e
+  valores de `enum`/status, além do DDL (`database.sql`), dos seeds, dos comentários SQL, dos scripts de init do
+  Docker (`resources/support/docker/mysql/init/`) e das entidades JPA e converters que mapeiam o schema. A **documentação** (`README.md`, `AGENTS.md`, `CLAUDE.md`, specs, planning, checkpoints, skills) continua em
+  pt-br. **Exceção, o conteúdo do cliente:** textos lidos pelo cliente final ou que geram um produto físico ou
+  documento dele (e-mails, termo de uso, ingressos, descrição da nota, PDFs e impressos) seguem o **idioma selecionado
+  pelo usuário** (decisão de 2026-12-05). Esses textos ficam fora do código, em recursos por idioma (ex.:
+  `messages_<locale>`, `terms-<versão>_<locale>.md`), nunca fixos em Java. Enquanto a seleção de idioma não existir
+  (item "Idioma do cliente" no `BACKLOG.md`), vale o pt-BR. Arquivos que ainda têm português: traduzir ao tocá-los, sem mudar comportamento, ou pela tradução geral
+  registrada no `resources/specs/BACKLOG.md`.
 - **Nome:** a plataforma se chama **CineGate** (identificador `cinegate`); até 2026-12-04 era ARCH DEMO (spec 019).
   Registros históricos (specs concluídas, checkpoints) mantêm o nome antigo. Nenhum componente se chama "gate": o
   CINEGATE-ROUTER é o ROUTER (API Gateway da plataforma); um futuro gateway de parceiros terá nome próprio (ex.:
