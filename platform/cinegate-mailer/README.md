@@ -1,0 +1,29 @@
+# CINEGATE-MAILER
+
+> Envio de e-mails aos usuários e histórico das mensagens.
+
+## Objetivo
+Centralizar o envio de e-mail: os outros serviços informam o usuário, o assunto e o texto, e o MAILER resolve o
+endereço, envia por SMTP e guarda o histórico.
+
+## Funcionalidades
+- `POST /messages` com `{userId, subject, body}`: busca o e-mail do usuário no USERS, envia por SMTP (local: Mailpit,
+  UI em `http://localhost:8025`) e grava a mensagem como `SENT` ou `FAILED`.
+- `GET /messages[?userId=]` e `GET /messages/{id}`: histórico.
+- Usado para: validação de e-mail (USERS), ingressos, pedido cancelado e sessão cancelada (ORDER).
+
+## Dados e dependências
+- Banco `cinegate_mailer`: `messages`.
+- Chama: USERS (via ROUTER) e o servidor SMTP. Chamado por: USERS, ORDER e operador.
+
+## Erros
+Faixa `4000`–`4099` (`4099` em falha de envio).
+
+## Testes
+13 testes (`JavaMailSender` mockado).
+
+## Pontos de atenção
+- Falhas que não são `MailException` (ex.: endereço inválido) respondem `4099` sem gravar `FAILED` (spec 018).
+- Só texto puro e envio síncrono; sem templates nem idioma do cliente (o texto vem pronto de quem chama; item
+  "Idioma do cliente"). Um ingresso com QR/PDF (análise de negócio, L1) vai exigir anexo ou HTML.
+- Sem fila/reenvio: se o SMTP estiver fora, o chamador decide o que fazer (mensageria está no BACKLOG).

@@ -19,7 +19,8 @@ usuários (dados pessoais, endereços com CEP, e-mail).
 - Arquitetura implementada: `resources/specs/000-baseline-arquitetura.md`. Estado e próximos passos:
   `resources/specs/ESTADO-ATUAL.md` e `resources/specs/ROADMAP.md`.
 
-Cada serviço é um projeto Maven **independente** em `platform/`; o `pom.xml` da raiz é só um agregador (ver
+Cada serviço é um projeto Maven **independente** em `platform/`, com um `README.md` próprio (objetivo, API,
+dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o serviço); o `pom.xml` da raiz é só um agregador (ver
 "Build Maven: o POM agregador da raiz").
 
 | Serviço | Porta | Banco (MySQL :3708) | Papel |

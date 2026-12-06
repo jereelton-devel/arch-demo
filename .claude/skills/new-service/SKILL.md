@@ -45,7 +45,9 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
   `Access-Code` + `Bearer`.
 - Requisições novas na collection Bruno (`resources/support/bruno/cinegate`, com `tests`/`docs`). Em seguida rode
   `python3 resources/support/scripts/generate-collections.py` para atualizar a Postman.
-- Atualize o README (tabela de serviços, endpoints, Swagger), o AGENTS.md (tabela e faixa de erro), a baseline/
+- Crie o `README.md` do serviço na pasta dele (mesma estrutura dos demais: objetivo, funcionalidades, API,
+  dependências, dados, jobs, erros, pontos de atenção) e, ao mudar um serviço existente, atualize o README dele.
+- Atualize o README da raiz (tabela de serviços com o link para o README do serviço, endpoints, Swagger), o AGENTS.md (tabela e faixa de erro), a baseline/
   `ESTADO-ATUAL.md` e a spec.
 - Meça o consumo com o serviço novo no ar e atualize `resources/planning/requisitos-de-hardware.md` (tabela por
   processo, totais, histórico; o README resume o total). Cada JVM nova soma ~0,4 GB.

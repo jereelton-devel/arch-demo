@@ -184,6 +184,8 @@ módulos separados; faixas de erro a partir de 11000–11099. Depende de L5, L6 
 
 ## 3. Proposta de impacto no ROADMAP (para decisão; nada foi alterado)
 
+> **Substituída** pela ordem da [análise 0002](analise-0002.md) (2026-12-06), que considera as decisões de cobrança.
+
 | Ordem | Spec | Mudança proposta |
 |---|---|---|
 | 1 | 018 Consistência do pós-venda | sem mudança |

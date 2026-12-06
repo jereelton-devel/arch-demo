@@ -66,23 +66,25 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 > (imagem com o diagrama embutido). Versões antigas e visões descontinuadas (Components/Design) ficam em
 > `resources/diagrams/old/`.
 
-| Namespace | Serviço | Pasta | Porta | Banco (MySQL :3708) | Função |
+| Namespace | Serviço | Pasta (README) | Porta | Banco (MySQL :3708) | Função |
 |---|---|---|---|---|---|
-| — | CINEGATE-DISCOVERY | `platform` | 33000 | — | Eureka Server (basic auth) |
-| — | CINEGATE-ROUTER | `platform` | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
-| core | CINEGATE-AUTHORIZATOR | `platform` | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
-| core | CINEGATE-RULES | `platform` | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
-| core | CINEGATE-POSTAL-CODE | `platform` | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
-| users | CINEGATE-USERS | `platform` | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
-| users | CINEGATE-USER-ADDRESSES | `platform` | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
-| users | CINEGATE-MAILER | `platform` | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
-| integration | CINEGATE-PARTNER-INTEGRATION | `platform` | aleatória | `cinegate_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
-| sales | CINEGATE-ORDER | `platform` | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
-| sales | CINEGATE-PAYMENT | `platform` | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
-| sales | CINEGATE-INVOICE | `platform` | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
-| externo (simulador) | CINEGATE-PARTNER-SIMULATOR | `platform` | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
+| — | CINEGATE-DISCOVERY | [`cinegate-discovery`](platform/cinegate-discovery/README.md) | 33000 | — | Eureka Server (basic auth) |
+| — | CINEGATE-ROUTER | [`cinegate-router`](platform/cinegate-router/README.md) | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
+| core | CINEGATE-AUTHORIZATOR | [`cinegate-authorizator`](platform/cinegate-authorizator/README.md) | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
+| core | CINEGATE-RULES | [`cinegate-rules`](platform/cinegate-rules/README.md) | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
+| core | CINEGATE-POSTAL-CODE | [`cinegate-postal-code`](platform/cinegate-postal-code/README.md) | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
+| users | CINEGATE-USERS | [`cinegate-users`](platform/cinegate-users/README.md) | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
+| users | CINEGATE-USER-ADDRESSES | [`cinegate-user-addresses`](platform/cinegate-user-addresses/README.md) | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
+| users | CINEGATE-MAILER | [`cinegate-mailer`](platform/cinegate-mailer/README.md) | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
+| integration | CINEGATE-PARTNER-INTEGRATION | [`cinegate-partner-integration`](platform/cinegate-partner-integration/README.md) | aleatória | `cinegate_partner_integration` | Cadastro dos parceiros + um conector por tipo de sistema; único serviço que fala com os parceiros |
+| sales | CINEGATE-ORDER | [`cinegate-order`](platform/cinegate-order/README.md) | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
+| sales | CINEGATE-PAYMENT | [`cinegate-payment`](platform/cinegate-payment/README.md) | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
+| sales | CINEGATE-INVOICE | [`cinegate-invoice`](platform/cinegate-invoice/README.md) | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
+| externo (simulador) | CINEGATE-PARTNER-SIMULATOR | [`cinegate-partner-simulator`](platform/cinegate-partner-simulator/README.md) | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
+Cada serviço tem um `README.md` na própria pasta (link na tabela) com objetivo, funcionalidades, API, dependências,
+dados, jobs, faixa de erros e pontos de atenção.
 
 **Fluxo de compra** (spec 003, sempre via ROUTER):
 
@@ -233,7 +235,6 @@ resources/support/scripts/stop-all.sh
 | `PLATFORM_ROUTER_URL`, `PLATFORM_CLIENT_ID`, `PLATFORM_CLIENT_SECRET`, `PLATFORM_ACCESS_CODE` | `http://localhost:33001`, `cinegate_partner_cine_demo`, `11111111-2222-3333-4444-777777777777`, `PTN-CINE-DEMO` | Credencial com que o simulador envia os eventos à plataforma (via ROUTER) |
 | `PARTNER_HOLD_MINUTES`, `PARTNER_EXPIRATION_JOB_ENABLED`, `PARTNER_EXPIRATION_JOB_INTERVAL_MS`, `PARTNER_NOTIFICATIONS_ENABLED` | `10`, `true`, `30000`, `true` | Reserva no simulador: tempo de retenção, job de expiração e envio de eventos |
 | `INTERNAL_CLIENT_ID`, `INTERNAL_CLIENT_SECRET`, `INTERNAL_ACCESS_CODE` | `cinegate_internal`, `11111111-2222-3333-4444-888888888888`, `SYS-INTERNAL` | Conta de serviço interna (ORDER, PAYMENT, PARTNER-INTEGRATION, USERS) |
-| `USERS_TERMS_VERSION` | `1.0` | Termo de uso vigente (texto em `cinegate-users/src/main/resources/terms/terms-<versao>.md`) |
 | `USERS_VERIFICATION_TTL_HOURS`, `USERS_VERIFICATION_RESEND_INTERVAL_SECONDS`, `USERS_VERIFICATION_LINK` | `24`, `60`, `http://localhost:4200/account/verify?token=` | Token de validação do e-mail: validade, intervalo mínimo do reenvio e link do e-mail |
 | `AUTH_CUSTOMER_MAX_FAILED_ATTEMPTS`, `AUTH_CUSTOMER_LOCK_MINUTES` | `5`, `15` | Bloqueio do login do cliente final por senhas erradas |
 | `PAYMENT_PIX_SETTLE_SECONDS` | `5` | Liquidação automática do PIX na adquirente simulada (`0` desliga; use `simulate-pix`) |
