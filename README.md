@@ -363,8 +363,15 @@ salva o `accessToken`, e as requisições de criação e listagem salvam os ids 
 `14` e as de cenário (`18`–`20`) esperam eventos assíncronos (pre-request de 1 a 9 s) e falam direto com o simulador
 do parceiro (`partnerSimulatorUrl`, `partnerApiKey`). Cada execução cria as próprias sessões no simulador (controles de
 demonstração, spec 022), então a collection pode ser repetida **sem** recriar os bancos. As pastas `18`–`20` têm uma
-subpasta por cenário (ex.: `19 Partner Faults/04 Timeout On Reserve`); para rodar um cenário sozinho, rode antes a
-subpasta `00 Setup` da mesma pasta.
+subpasta por cenário (ex.: `19 Partner Faults/04 Timeout On Reserve`).
+
+Os ids e tokens salvos pelas requisições (`bru.setVar`) são **variáveis de runtime**: não aparecem no environment
+`local` e só existem depois que a requisição que as salva roda na mesma sessão do Bruno. Para que uma requisição ou um
+cenário também funcione sozinho, o script de pre-request da collection (`collection.bru`) roda antes, com
+`bru.runRequest`, a requisição que fornece cada variável ausente (`accessToken`, `userId`, `partnerId`, `showtimeId`,
+assentos da `09`, `journeyShowtimeId` e demais variáveis dos `00 Setup`). Os passos de um cenário (ex.: o pedido
+reservado no passo anterior) ainda dependem dos passos anteriores da mesma subpasta: rode a subpasta inteira. Variável
+nova salva por um setup entra no mapa `providers` do `collection.bru`.
 
 | Pasta | Fluxo |
 |---|---|

@@ -1,0 +1,48 @@
+script:pre-request {
+  // Runtime variables (bru.setVar) exist only after the request that saves them has run in the same Bruno session;
+  // the environment only has the fixed values. So that a single request (or a single scenario subfolder) can be sent
+  // on its own, this script runs the request that provides each missing variable first (recursively: the provider
+  // gets its own missing variables the same way). In a full run (Run collection) every variable already exists and
+  // nothing extra runs.
+  const providers = {
+    accessToken: "01 OAuth2/Get Token",
+    userId: "04 Users/Create User",
+    addressId: "05 User Addresses/Create Address",
+    partnerId: "07 Partner Integration/List Partners",
+    showtimeId: "07 Partner Integration/Create Collection Showtime",
+    buySeats: "09 Purchase/Pick Free Seats",
+    buyItems: "09 Purchase/Pick Free Seats",
+    buyTotal: "09 Purchase/Pick Free Seats",
+    refusedSeat: "09 Purchase/Pick Free Seats",
+    pixSeat: "09 Purchase/Pick Free Seats",
+    pixRefusedSeat: "09 Purchase/Pick Free Seats",
+    releaseSeat: "09 Purchase/Pick Free Seats",
+    boxOfficeSeat: "09 Purchase/Pick Free Seats",
+    partnerAccessToken: "11 Partner Access/Partner Token",
+    appAnonToken: "16 Customer Account/App Anonymous Token",
+    termsVersion: "16 Customer Account/Terms Of Use",
+    journeyShowtimeId: "18 Journeys/00 Setup/Create Scenario Showtime",
+    faultShowtimeId: "19 Partner Faults/00 Setup/Create Scenario Showtime",
+    faultUserId: "19 Partner Faults/00 Setup/Create User (Paulo Falhas)",
+    raceShowtimeId: "20 Concurrency and Time/00 Setup/Create Scenario Showtime",
+    raceUserA: "20 Concurrency and Time/00 Setup/Create User (Ana Disputa)",
+    raceUserB: "20 Concurrency and Time/00 Setup/Create User (Bruno Disputa)"
+  };
+  const text = [req.getUrl(), JSON.stringify(req.getHeaders() || {}), JSON.stringify(req.getBody() || "")].join(" ");
+  const used = Array.from(new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2, -2))));
+  const running = (bru.getVar("bootstrapRunning") || "").split(",").filter(Boolean);
+  for (const name of used) {
+    const provider = providers[name];
+    if (!provider || bru.getVar(name) !== undefined || running.includes(provider)) {
+      continue;
+    }
+    bru.setVar("bootstrapRunning", running.concat(provider).join(","));
+    console.log("bootstrap: " + name + " is missing, running " + provider);
+    await bru.runRequest(provider);
+    bru.setVar("bootstrapRunning", running.join(","));
+  }
+}
+
+docs {
+  Runtime variables are saved by the requests (bru.setVar) and are not in the environment. The pre-request script of the collection runs the request that provides a missing variable (tokens, ids, setup showtimes) before sending the request that needs it, so a request or a scenario subfolder also works on its own. Scenario steps (e.g. the order reserved in a previous step) still need the previous steps of the same subfolder.
+}

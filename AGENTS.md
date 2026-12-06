@@ -138,7 +138,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Time` (disputa de assento, expiração em segundos). Os cenários usam os **controles de demonstração do simulador**
   (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
   evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`. Uma subpasta por
-  cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova.
+  cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova. Variáveis de runtime ausentes
+  (tokens, ids, sessões dos setups) são obtidas pelo pre-request da collection (`collection.bru`, mapa `providers`):
+  variável nova salva por um setup entra nesse mapa.
 - **Matriz de casos de uso** (`resources/specs/MATRIZ-CASOS-DE-USO.md`): toda spec que cria ou muda um caso de uso
   atualiza a matriz (fluxo + pasta Bruno que cobrem o caso, ou a lacuna).
 

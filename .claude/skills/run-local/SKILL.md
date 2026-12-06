@@ -29,7 +29,8 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   (cenários da spec 022: jornadas, falhas do parceiro, concorrência e tempo) esperam eventos assíncronos. Cada
   execução cria as próprias sessões pelos controles de demonstração do simulador (`/partner-simulator/api/demo/*`),
   então a collection roda de novo **sem** `down -v`. Nas pastas 18–20 cada cenário é uma subpasta (`00 Setup`
-  primeiro, `NN <cenário>`, limpeza no fim). Uma pasta de cenário que parar no meio pode deixar uma falha
+  primeiro, `NN <cenário>`, limpeza no fim). Variável de runtime ausente (`{{journeyShowtimeId}}` vazio ao enviar
+  uma requisição isolada) é obtida pelo pre-request do `collection.bru` (mapa `providers`, via `bru.runRequest`). Uma pasta de cenário que parar no meio pode deixar uma falha
   injetada ou um tempo de reserva curto: `DELETE /demo/faults` e `PUT /demo/settings {"holdSeconds": null}` no
   simulador (ou rode a pasta até o fim). A Postman é gerada a partir da Bruno por
   `python3 resources/support/scripts/generate-collections.py`.

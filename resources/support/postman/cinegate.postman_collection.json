@@ -413,6 +413,73 @@
       }
      },
      "response": []
+    },
+    {
+     "name": "Check Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/check_token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "check_token"
+       ]
+      },
+      "description": "Validates a token (CINEGATE-ROUTER makes this call automatically on every request).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
     }
    ]
   },
