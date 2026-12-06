@@ -10,10 +10,6 @@ import lombok.Getter;
 @Getter
 public class AddressResponseMapper {
 
-    public static AddressResponseDto mapperInitialResponseDto() {
-        return new AddressResponseDto();
-    }
-
     public static AddressResponseDto mapperFinalResponseDtoByEntity(AddressResponseDto addressResponseDto) {
         return new AddressResponseDto();
     }

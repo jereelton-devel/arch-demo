@@ -29,7 +29,7 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
 | CINEGATE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
 | CINEGATE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
-| CINEGATE-POSTAL-CODE | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP + cache), sync/async (webhook) |
+| CINEGATE-POSTAL-CODE | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP + cache), somente síncrona (spec 023) |
 | CINEGATE-USERS | aleatória | `cinegate_users` | Dados pessoais; conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
 | CINEGATE-USER-ADDRESSES | aleatória | `cinegate_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
 | CINEGATE-MAILER | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit local) + histórico |

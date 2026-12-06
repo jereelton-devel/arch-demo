@@ -38,11 +38,6 @@ public abstract class CodexsResponserSettings extends ResponseEntityExceptionHan
                 120,
                 "Address not found"),
 
-        SERVICE_ERROR_WEBHOOK_INVALID(
-                HttpStatus.BAD_REQUEST,
-                130,
-                "Invalid webhook (only public http/https URLs are accepted)"),
-
         SERVICE_ERROR_RULES_NOK(
                 HttpStatus.BAD_REQUEST,
                 140,

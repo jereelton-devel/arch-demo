@@ -59,7 +59,7 @@ public class AddressController {
     ) {
         /*
         * POST http://localhost:33001/huntercodexs/api/v1/cinegate/address
-        * BODY {"rulesCode":"XYZ12345","postalCode":"12090002","webhook":""}
+        * BODY {"rulesCode":"XYZ12345","postalCode":"12090002"} (always synchronous, spec 023)
         */
         return addressService.getAddress(addressRequestDto);
     }

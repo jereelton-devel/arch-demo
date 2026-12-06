@@ -21,8 +21,7 @@ auth:bearer {
 body:json {
   {
     "rulesCode": "{{rulesCode}}",
-    "postalCode": "{{postalCode}}",
-    "webhook": ""
+    "postalCode": "{{postalCode}}"
   }
 }
 
@@ -33,5 +32,5 @@ tests {
 }
 
 docs {
-  Postal code (CEP) lookup (ViaCEP + local cache). Validates the rulesCode in CINEGATE-RULES.
+  Postal code (CEP) lookup (ViaCEP + local cache). Validates the rulesCode in CINEGATE-RULES. Always synchronous (spec 023): the address comes in the response.
 }

@@ -38,7 +38,7 @@ Components/Design foram movidas para `old/`; o Platform-Architecture passou a mo
 | CINEGATE-ROUTER | infra | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` |
 | CINEGATE-AUTHORIZATOR | core | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token), `JdbcTokenStore`; credenciais do cliente final (`customer_credentials`, BCrypt, bloqueio) e rotas `/internal/customers` (spec 015) |
 | CINEGATE-RULES | core | aleatória | `cinegate_rules` | Regras de uso (`POST /check-rules`) |
-| CINEGATE-POSTAL-CODE | core | aleatória | `cinegate_postal_code` | CEP via ViaCEP + cache local, sync/async (webhook) |
+| CINEGATE-POSTAL-CODE | core | aleatória | `cinegate_postal_code` | CEP via ViaCEP + cache local, somente síncrona (spec 023) |
 | CINEGATE-USERS | users | aleatória | `cinegate_users` | Dados pessoais (`/users`) e conta do cliente final (`/accounts`: termo, cadastro com compensação, validação do e-mail, perfil; spec 015) |
 | CINEGATE-USER-ADDRESSES | users | aleatória | `cinegate_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
 | CINEGATE-MAILER | users | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |

@@ -31,10 +31,4 @@ public class AddressRequestDto {
     /*spec 002, B6: the postal code goes into the ViaCEP URL: only 8 digits (optional "-") are accepted*/
     @Pattern(regexp = "\\d{5}-?\\d{3}")
     String postalCode;
-
-    @Schema(
-            description = "Webhook callback.",
-            example = "http://api.sample.com/receptor",
-            required = false)
-    String webhook;
 }

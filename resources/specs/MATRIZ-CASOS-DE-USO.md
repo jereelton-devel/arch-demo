@@ -75,7 +75,7 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 |---|---|---|---|
 | NU1 | Token OAuth2 (password, client_credentials, refresh, check_token) | ⚠️ fora dos testes de fluxo (OAuth2 legado → spec 006) | ✅ 01, 16 |
 | NU2 | ROUTER: path inválido, Access-Code, status do serviço, rotas internas | ✅ `AccessControlRouterFilter*FlowTest` | ✅ 11, 14, 16 |
-| NU3 | Consulta de CEP síncrona e assíncrona (webhook) | ✅ `AddressFlowTest`, `AddressValidationFlowTest` | ✅ 02 |
+| NU3 | Consulta de CEP, sempre síncrona (spec 023; campo `webhook` antigo ignorado) | ✅ `AddressFlowTest`, `AddressValidationFlowTest` | ✅ 02 |
 | NU4 | Regras (`/check-rules`) | ✅ `RulesFlowTest` | ✅ 03 |
 | NU5 | Cadastro de usuários e endereços pelo operador | ✅ `UserFlowTest`, `UserAddressFlowTest` | ✅ 04, 05, 15 |
 | NU6 | Envio e histórico de e-mails | ✅ `MessageFlowTest` | ✅ 06 |

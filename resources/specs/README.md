@@ -29,6 +29,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 020 | [Serviços `cinegate-<nome>` e prefixo único das APIs](020-servicos-cinegate-e-prefixo-unico.md) | concluída | melhoria técnica / marca |
 | 021 | [Tradução geral para o inglês do português restante](021-traducao-geral-para-ingles.md) | concluída | melhoria técnica / idioma |
 | 022 | [Testes de cenário, falhas do parceiro, concorrência e tempo](022-testes-de-cenario-e-integracao.md) | concluída | IMPL025, RF005 |
+| 023 | [CEP somente síncrono (remoção do webhook do POSTAL-CODE)](023-cep-somente-sincrono.md) | concluída | melhoria técnica |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

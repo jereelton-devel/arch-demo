@@ -72,7 +72,7 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 | — | CINEGATE-ROUTER | [`cinegate-router`](platform/cinegate-router/README.md) | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
 | core | CINEGATE-AUTHORIZATOR | [`cinegate-authorizator`](platform/cinegate-authorizator/README.md) | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
 | core | CINEGATE-RULES | [`cinegate-rules`](platform/cinegate-rules/README.md) | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
-| core | CINEGATE-POSTAL-CODE | [`cinegate-postal-code`](platform/cinegate-postal-code/README.md) | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, modo síncrono ou assíncrono (webhook) |
+| core | CINEGATE-POSTAL-CODE | [`cinegate-postal-code`](platform/cinegate-postal-code/README.md) | aleatória | `cinegate_postal_code` | Consulta de CEP (ViaCEP) com cache, somente síncrona (spec 023) |
 | users | CINEGATE-USERS | [`cinegate-users`](platform/cinegate-users/README.md) | aleatória | `cinegate_users` | Dados pessoais dos usuários e conta do cliente final (cadastro, termo, validação do e-mail, perfil) |
 | users | CINEGATE-USER-ADDRESSES | [`cinegate-user-addresses`](platform/cinegate-user-addresses/README.md) | aleatória | `cinegate_user_addresses` | Endereços dos usuários (valida usuário + completa pelo CEP) |
 | users | CINEGATE-MAILER | [`cinegate-mailer`](platform/cinegate-mailer/README.md) | aleatória | `cinegate_mailer` | Envio de e-mail aos usuários + histórico |
@@ -239,7 +239,6 @@ resources/support/scripts/stop-all.sh
 | `AUTH_CUSTOMER_MAX_FAILED_ATTEMPTS`, `AUTH_CUSTOMER_LOCK_MINUTES` | `5`, `15` | Bloqueio do login do cliente final por senhas erradas |
 | `PAYMENT_PIX_SETTLE_SECONDS` | `5` | Liquidação automática do PIX na adquirente simulada (`0` desliga; use `simulate-pix`) |
 | `ORDER_RECONCILE_ENABLED`, `ORDER_RECONCILE_INTERVAL_MS`, `ORDER_PIX_GRACE_SECONDS` | `true`, `60000`, `30` | Reconciliação do ORDER e tolerância do PIX após o fim da reserva |
-| `WEBHOOK_BLOCK_PRIVATE_NETWORK` | `false` | `true` bloqueia webhooks para rede privada/loopback no CINEGATE-POSTAL-CODE (use `true` fora do ambiente local) |
 | `CINEGATE_LOG_DIR` | `~/logs` | Diretório dos arquivos de log |
 | `JAVA_HOME`, `MVN` | `~/.jdk/jdk1.8.0_212`, `./mvnw` | Usados pelos scripts de `resources/support/scripts` |
 
@@ -294,7 +293,7 @@ Prefixo único de todos os serviços (spec 020): `/huntercodexs/api/v1/cinegate`
 | USERS | `POST .../accounts/me/terms` | aceita o termo vigente `{acceptedTermsVersion}` (outra versão → `2003`) |
 | USERS | `GET .../internal/users/{id}/invoice-identity?orderId=` | nome + CPF completo para a nota (só `SYS-INTERNAL`; acesso registrado; sem CPF → `2011`) |
 | RULES | `POST .../check-rules` | `{serviceId, rulesCode}` → `{status, message}` |
-| POSTAL-CODE | `POST .../address` | `{rulesCode, postalCode, webhook}`; webhook vazio = 200 síncrono, preenchido = 202 e POST no webhook |
+| POSTAL-CODE | `POST .../address` | `{rulesCode, postalCode}`; sempre síncrono: 200 com o endereço (spec 023; um campo `webhook` antigo é ignorado) |
 | USERS | `POST`, `GET .../users` (`?email=`) | cria / lista |
 | USERS | `GET`, `PUT`, `DELETE .../users/{id}` | detalhe / atualiza / remove |
 | USER-ADDRESSES | `POST`, `GET .../addresses` (`?userId=`) | cria `{userId, postalCode, number, complement}` / lista |

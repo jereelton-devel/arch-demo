@@ -321,7 +321,7 @@
         "address"
        ]
       },
-      "description": "Postal code (CEP) lookup (ViaCEP + local cache). Validates the rulesCode in CINEGATE-RULES.",
+      "description": "Postal code (CEP) lookup (ViaCEP + local cache). Validates the rulesCode in CINEGATE-RULES. Always synchronous (spec 023): the address comes in the response.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -334,72 +334,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"webhook\": \"\"\n}",
-       "options": {
-        "raw": {
-         "language": "json"
-        }
-       }
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "Address (async webhook)",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 202\", function () {",
-         "  pm.response.to.have.status(202);",
-         "});"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
-        "type": "text"
-       },
-       {
-        "key": "Content-Type",
-        "value": "application/json",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/address",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "address"
-       ]
-      },
-      "description": "With a webhook set, responds 202 and POSTs the result to the given URL. Replace the URL with your own receiver; only http/https are accepted.",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
-      },
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"webhook\": \"http://api.sample.com/receptor\"\n}",
+       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"{{postalCode}}\"\n}",
        "options": {
         "raw": {
          "language": "json"

@@ -178,7 +178,6 @@ public class UserAddressFlowTest {
         verify(router).exchange(eq(HttpMethod.POST), eq(CEP_PATH), cep.capture(), eq(CepResponseDto.class));
         assertEquals("XYZ12345", cep.getValue().getRulesCode());
         assertEquals("12090002", cep.getValue().getPostalCode());
-        assertEquals("", cep.getValue().getWebhook());
         assertEquals(0, table.get(1L).getCreatedAt().getNano());
     }
 

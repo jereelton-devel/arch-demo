@@ -66,6 +66,7 @@ Concluídas:
 | 003 | [Compra em tempo real e integração bidirecional](003-compra-em-tempo-real-e-integracao-bidirecional.md) (**concluída**) | Checkout em etapas (reserva imediata → tipos → quantidade → confirmação → pagamento), tipos/preços do parceiro, expiração de 10 min, PIX assíncrono, estorno, eventos parceiro → plataforma (webhook via ROUTER, assinatura HMAC), reconciliação e credencial interna | IMPL009 | — (testes de fluxo próprios) |
 | 015 | [Contas do cliente final](015-contas-do-cliente-final.md) (**concluída**) | Criar conta (dados básicos, CEP, dados pessoais, termo de uso, validação por e-mail), login do cliente final e compra usando o usuário do token; fluxos "sem conta → criar conta" e "não logado → login" do diagrama de compra | IMPL005/015 | 003 |
 | 021 | [Tradução geral para o inglês](021-traducao-geral-para-ingles.md) (**concluída**, 2026-12-06) | Comentários, configuração, SQL, scripts, testes e collection em inglês (regra "Idioma do projeto"), sem mudança de comportamento; conteúdo do cliente, dados de exemplo e identificadores de contrato ficam (D1–D4) | — (melhoria técnica / idioma, pedido do usuário) | — |
+| 023 | [CEP somente síncrono](023-cep-somente-sincrono.md) (**concluída**, 2026-12-06) | O POSTAL-CODE responde sempre na mesma requisição: removidos o modo assíncrono com `webhook` (202 + POST à URL) e a validação contra SSRF; campo `webhook` antigo ignorado; webhooks do parceiro sem mudança | — (melhoria técnica, pedido do usuário) | — |
 
 ### 1. Negócio e funcionamento da plataforma (próximas)
 

@@ -41,7 +41,7 @@ public class AddressValidationFlowTest {
     }
 
     private static String body(String postalCode) {
-        return "{\"rulesCode\":\"XYZ12345\",\"postalCode\":\"" + postalCode + "\",\"webhook\":\"\"}";
+        return "{\"rulesCode\":\"XYZ12345\",\"postalCode\":\"" + postalCode + "\"}";
     }
 
     @Test

@@ -1,18 +1,17 @@
 # CINEGATE-POSTAL-CODE
 
-> Consulta de endereço por CEP (ViaCEP), com cache local e modo síncrono ou assíncrono (webhook).
+> Consulta de endereço por CEP (ViaCEP), com cache local. Sempre síncrona: a consulta é "bate e volta" (spec 023).
 
 ## Objetivo
 Completar endereços a partir do CEP para o cadastro (USER-ADDRESSES, conta do cliente final), sem depender do ViaCEP
 a cada consulta.
 
 ## Funcionalidades
-- `POST /huntercodexs/api/v1/cinegate/address` com `{rulesCode, postalCode, webhook?}`:
+- `POST /huntercodexs/api/v1/cinegate/address` com `{rulesCode, postalCode}`:
   - confere o `rulesCode` no RULES (`serviceId = CINEGATE-POSTAL-CODE`);
   - procura no cache (tabela local) e, se não achar, consulta o ViaCEP e grava;
-  - sem `webhook`: responde o endereço (200); com `webhook`: responde 202 e envia o resultado por `POST` à URL.
-- Proteção contra SSRF no webhook: só http/https e, com `WEBHOOK_BLOCK_PRIVATE_NETWORK=true`, bloqueia rede
-  privada/loopback.
+  - responde o endereço na mesma requisição (200). O modo assíncrono com `webhook` do modelo original foi removido
+    (spec 023); um campo `webhook` enviado por um chamador antigo é ignorado.
 - Swagger pelo ROUTER: `http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-postal-code/swagger-ui`
   (`/api-docs/cinegate-postal-code`).
 
@@ -24,10 +23,9 @@ a cada consulta.
 Formato legado `CodexsResponserException` / `CodexsResponserSettings` (sem a faixa `errorCode` dos serviços novos).
 
 ## Testes
-40 testes (sync, async, cache, validação do webhook, status check).
+29 testes (consulta, cache, RULES, campo `webhook` ignorado, validação, status check).
 
 ## Pontos de atenção
 - Formato de resposta legado e campos em português do ViaCEP (`logradouro`, `bairro`...) no contrato: renomear é
   item do BACKLOG ("Renomear identificadores de contrato em português").
-- `WEBHOOK_BLOCK_PRIVATE_NETWORK` vem `false` por padrão (demonstração local); deve ser `true` em qualquer ambiente real.
 - O nome da tabela (`address_service_demo`) é herança da demonstração original.

@@ -33,7 +33,7 @@ public class CepClient {
     public CepResponseDto lookup(String postalCode) {
         try {
             ResponseEntity<CepResponseDto> response = routerClient.exchange(
-                    HttpMethod.POST, CEP_PATH, new CepRequestDto(rulesCode, postalCode, ""), CepResponseDto.class);
+                    HttpMethod.POST, CEP_PATH, new CepRequestDto(rulesCode, postalCode), CepResponseDto.class);
             if (response.getBody() == null || response.getBody().getCep() == null) {
                 throw new ApiException(ApiError.POSTAL_CODE_NOT_FOUND);
             }

@@ -166,9 +166,15 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   documentação original do README.
 - Regra ao redesenhar: nenhum componente se chama "gate"; o CINEGATE-ROUTER continua "ROUTER" (API Gateway).
 
+### CEP somente síncrono (spec 023)
+
+- [ ] **C1 — CINEGATE-POSTAL-CODE:** a caixa diz "sync / async (webhook)"; o modo assíncrono foi removido. Sugestão:
+  "ViaCEP + cache local · síncrono → RULES\*". Os webhooks (eventos) do parceiro continuam e não mudam.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-06 | Spec 023: item C1 (CEP somente síncrono); diagrama não alterado |
 | 2026-12-04 | Spec 019: itens N3–N5 (renomeação para CineGate); diagrama e imagens não alterados |
 | 2026-12-04 | Verificação do diagrama do commit `92432e8` contra as specs 003, 015 e 002 (fases 0 e 1): itens A1–L3 anotados; diagrama não alterado (pedido do usuário) |

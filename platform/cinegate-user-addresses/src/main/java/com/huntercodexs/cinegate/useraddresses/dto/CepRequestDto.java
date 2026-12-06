@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Request body of CINEGATE-POSTAL-CODE POST /huntercodexs/api/v1/cinegate/address (sync: empty webhook).
+ * Request body of CINEGATE-POSTAL-CODE POST /huntercodexs/api/v1/cinegate/address (always synchronous, spec 023).
  */
 @Getter
 @Setter
@@ -15,5 +15,4 @@ import lombok.Setter;
 public class CepRequestDto {
     private String rulesCode;
     private String postalCode;
-    private String webhook;
 }

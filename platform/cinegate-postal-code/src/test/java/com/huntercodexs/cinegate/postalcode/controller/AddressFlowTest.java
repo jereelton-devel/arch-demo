@@ -13,9 +13,7 @@ import com.huntercodexs.cinegate.postalcode.dto.RulesRequestDto;
 import com.huntercodexs.cinegate.postalcode.dto.RulesResponseDto;
 import com.huntercodexs.cinegate.postalcode.rules.RulesService;
 import com.huntercodexs.cinegate.postalcode.service.AddressService;
-import com.huntercodexs.cinegate.postalcode.service.AsyncService;
 import com.huntercodexs.cinegate.postalcode.service.SyncService;
-import com.huntercodexs.cinegate.postalcode.service.WebhookValidator;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -37,7 +35,6 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-import static org.hamcrest.Matchers.nullValue;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -47,8 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Spec 002 (R7 e R1): POST /address in the legacy format (CodexsResponserDto), with the real AddressService,
- * SyncService, RulesService and WebhookValidator. Mocked: the RULES call (RestTemplate), the ViaCEP client, the cache
- * (repository) and the AsyncService (its @Async run is not part of the HTTP answer).
+ * SyncService and RulesService. Mocked: the RULES call (RestTemplate), the ViaCEP client and the cache (repository).
+ * Spec 023: the lookup is always synchronous; a "webhook" field sent by an old caller is ignored.
  */
 public class AddressFlowTest {
 
@@ -60,7 +57,6 @@ public class AddressFlowTest {
     private RestTemplate rulesRestTemplate;
     private AddressClient addressClient;
     private AddressRepository repository;
-    private AsyncService asyncService;
     private MockMvc mvc;
 
     /*The service gets the request through a Spring proxy; here the proxy reads the request MockMvc is handling*/
@@ -87,7 +83,6 @@ public class AddressFlowTest {
         rulesRestTemplate = mock(RestTemplate.class);
         addressClient = mock(AddressClient.class);
         repository = mock(AddressRepository.class);
-        asyncService = mock(AsyncService.class);
 
         RulesService rulesService = new RulesService();
         ReflectionTestUtils.setField(rulesService, "rulesUrl", RULES_URL);
@@ -99,15 +94,10 @@ public class AddressFlowTest {
         ReflectionTestUtils.setField(syncService, "addressClient", addressClient);
         ReflectionTestUtils.setField(syncService, "addressRepository", repository);
 
-        WebhookValidator webhookValidator = new WebhookValidator();
-        ReflectionTestUtils.setField(webhookValidator, "blockPrivateNetwork", true);
-
         AddressService addressService = new AddressService();
         ReflectionTestUtils.setField(addressService, "serviceId", "CINEGATE-POSTAL-CODE");
         ReflectionTestUtils.setField(addressService, "rulesService", rulesService);
         ReflectionTestUtils.setField(addressService, "syncService", syncService);
-        ReflectionTestUtils.setField(addressService, "asyncService", asyncService);
-        ReflectionTestUtils.setField(addressService, "webhookValidator", webhookValidator);
 
         AddressController controller = new AddressController();
         controller.addressService = addressService;
@@ -160,9 +150,8 @@ public class AddressFlowTest {
         return dto;
     }
 
-    private static String body(String postalCode, String webhook) {
-        return "{\"rulesCode\":\"XYZ12345\",\"postalCode\":\"" + postalCode + "\""
-                + (webhook == null ? "" : ",\"webhook\":\"" + webhook + "\"") + "}";
+    private static String body(String postalCode) {
+        return "{\"rulesCode\":\"XYZ12345\",\"postalCode\":\"" + postalCode + "\"}";
     }
 
     private ResultActions address(String body, String... headers) throws Exception {
@@ -186,21 +175,21 @@ public class AddressFlowTest {
     @Test
     public void cachedPostalCodeDoesNotCallViaCep() throws Exception {
         when(repository.findByCep("12090002")).thenReturn(cached());
-        address(body("12090-002", ""), "Authorization", "Bearer user-token", "Access-Code", "APP-WEB")
+        address(body("12090-002"), "Authorization", "Bearer user-token", "Access-Code", "APP-WEB")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cep").value("12090002"))
                 .andExpect(jsonPath("$.logradouro").value("Avenida Itália"))
                 .andExpect(jsonPath("$.localidade").value("Taubaté"))
                 .andExpect(jsonPath("$.uf").value("SP"))
                 .andExpect(jsonPath("$.id").doesNotExist());
-        verifyZeroInteractions(addressClient, asyncService);
+        verifyZeroInteractions(addressClient);
         verify(repository, never()).save(any());
     }
 
     @Test
     public void rulesAreCheckedThroughTheRouterWithTheReceivedCredentials() throws Exception {
         when(repository.findByCep("12090002")).thenReturn(cached());
-        address(body("12090002", null), "Authorization", "Bearer user-token", "Access-Code", "APP-WEB")
+        address(body("12090002"), "Authorization", "Bearer user-token", "Access-Code", "APP-WEB")
                 .andExpect(status().isOk());
 
         @SuppressWarnings("unchecked")
@@ -215,7 +204,7 @@ public class AddressFlowTest {
     @Test
     public void withoutAccessCodeTheConfiguredOneIsUsed() throws Exception {
         when(repository.findByCep("12090002")).thenReturn(cached());
-        address(body("12090002", null)).andExpect(status().isOk());
+        address(body("12090002")).andExpect(status().isOk());
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<HttpEntity<RulesRequestDto>> entity = ArgumentCaptor.forClass(HttpEntity.class);
@@ -227,7 +216,7 @@ public class AddressFlowTest {
     @Test
     public void postalCodeOutOfTheCacheComesFromViaCepAndIsCached() throws Exception {
         when(addressClient.addressSearch("12090002")).thenReturn(ResponseEntity.ok(viaCep("12090-002")));
-        address(body("12090-002", null))
+        address(body("12090-002"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cep").value("12090-002"))
                 .andExpect(jsonPath("$.logradouro").value("Avenida Itália"));
@@ -242,7 +231,7 @@ public class AddressFlowTest {
     public void cacheFailureOnSaveStillAnswersTheAddress() throws Exception {
         when(addressClient.addressSearch("12090002")).thenReturn(ResponseEntity.ok(viaCep("12090-002")));
         when(repository.save(any(AddressEntity.class))).thenThrow(new IllegalStateException("db down"));
-        address(body("12090002", null))
+        address(body("12090002"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cep").value("12090-002"));
     }
@@ -251,7 +240,7 @@ public class AddressFlowTest {
     public void unknownPostalCode() throws Exception {
         /*ViaCEP answers 200 {"erro": true}: no cep in the body*/
         when(addressClient.addressSearch("99999999")).thenReturn(ResponseEntity.ok(new AddressResponseDto()));
-        legacyError(address(body("99999999", null)), 404, 120, "Address not found");
+        legacyError(address(body("99999999")), 404, 120, "Address not found");
         verify(repository, never()).save(any());
     }
 
@@ -260,7 +249,7 @@ public class AddressFlowTest {
         when(addressClient.addressSearch("12090002")).thenThrow(new CodexsResponserException(
                 CodexsResponserSettings.codexsResponserExpectedErrors.SERVICE_ERROR_ADDRESS_CLIENT,
                 "address search unavailable"));
-        legacyError(address(body("12090002", null)), 500, 10,
+        legacyError(address(body("12090002")), 500, 10,
                 "[EXCEPTION] Occours an error an AddressClient: address search unavailable");
         verify(repository, never()).save(any());
     }
@@ -268,7 +257,7 @@ public class AddressFlowTest {
     @Test
     public void unexpectedErrorIsUnknown() throws Exception {
         when(repository.findByCep("12090002")).thenThrow(new IllegalStateException("Communications link failure"));
-        legacyError(address(body("12090002", null)), 500, 999, "Unknown error");
+        legacyError(address(body("12090002")), 500, 999, "Unknown error");
     }
 
     /* ---------- RULES ---------- */
@@ -276,61 +265,45 @@ public class AddressFlowTest {
     @Test
     public void rulesRefusedBeforeAnyLookup() throws Exception {
         rules(false);
-        legacyError(address(body("12090002", null)), 400, 140, "Rules is not OK");
-        legacyError(address(body("12090002", "http://203.0.113.10/hook")), 400, 140, "Rules is not OK");
-        verifyZeroInteractions(repository, addressClient, asyncService);
+        legacyError(address(body("12090002")), 400, 140, "Rules is not OK");
+        verifyZeroInteractions(repository, addressClient);
     }
 
     @Test
     public void rulesAccessDenied() throws Exception {
         rulesFail(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
-        legacyError(address(body("12090002", null)), 401, 111, "Access Denied");
+        legacyError(address(body("12090002")), 401, 111, "Access Denied");
         verifyZeroInteractions(repository, addressClient);
     }
 
     @Test
     public void rulesUnavailable() throws Exception {
         rulesFail(new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR));
-        legacyError(address(body("12090002", null)), 500, 150, "Rules Server Contact Failed");
+        legacyError(address(body("12090002")), 500, 150, "Rules Server Contact Failed");
 
         rulesFail(new HttpClientErrorException(HttpStatus.FORBIDDEN));
-        legacyError(address(body("12090002", null)), 500, 150, "Rules Server Contact Failed");
+        legacyError(address(body("12090002")), 500, 150, "Rules Server Contact Failed");
 
         rulesFail(new ResourceAccessException("Connection refused"));
-        legacyError(address(body("12090002", null)), 500, 150, "Rules Server Contact Failed");
+        legacyError(address(body("12090002")), 500, 150, "Rules Server Contact Failed");
         verifyZeroInteractions(repository, addressClient);
     }
 
-    /* ---------- asynchronous (webhook) ---------- */
+    /* ---------- always synchronous (spec 023) ---------- */
 
     @Test
-    public void webhookAnswersImmediatelyAndRunsTheSearchAsync() throws Exception {
-        address(body("12090-002", "http://203.0.113.10/hook"))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.cep").value(nullValue()))
-                .andExpect(jsonPath("$.logradouro").value(nullValue()));
-        verify(asyncService).runAddressAsync("12090-002", "http://203.0.113.10/hook");
-        verifyZeroInteractions(repository, addressClient);
-    }
-
-    @Test
-    public void webhookOnAPrivateNetworkIsRefused() throws Exception {
-        for (String webhook : new String[]{"http://127.0.0.1:8080/hook", "http://10.0.0.5/hook",
-                "http://192.168.0.10/hook", "http://169.254.169.254/latest/meta-data"}) {
-            legacyError(address(body("12090002", webhook)), 400, 130,
-                    "Invalid webhook (only public http/https URLs are accepted)");
+    public void webhookFieldOfAnOldCallerIsIgnoredAndTheAnswerIsSynchronous() throws Exception {
+        when(addressClient.addressSearch("12090002")).thenReturn(ResponseEntity.ok(viaCep("12090-002")));
+        for (String webhook : new String[]{"http://203.0.113.10/hook", "http://127.0.0.1:8080/hook", "not a url", ""}) {
+            address("{\"rulesCode\":\"XYZ12345\",\"postalCode\":\"12090-002\",\"webhook\":\"" + webhook + "\"}")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cep").value("12090-002"))
+                    .andExpect(jsonPath("$.logradouro").value("Avenida Itália"));
         }
-        verifyZeroInteractions(asyncService, repository, addressClient);
-    }
-
-    @Test
-    public void webhookMustBeAPlainHttpUrl() throws Exception {
-        for (String webhook : new String[]{"ftp://203.0.113.10/hook", "file:///etc/passwd",
-                "http://user:pass@203.0.113.10/hook", "not a url"}) {
-            legacyError(address(body("12090002", webhook)), 400, 130,
-                    "Invalid webhook (only public http/https URLs are accepted)");
-        }
-        verifyZeroInteractions(asyncService);
+        /*the only outgoing calls are RULES and ViaCEP: nothing is sent to the webhook URL*/
+        verify(rulesRestTemplate, times(4)).postForEntity(eq(RULES_URL), any(HttpEntity.class), eq(RulesResponseDto.class));
+        verifyNoMoreInteractions(rulesRestTemplate);
+        verify(addressClient, times(4)).addressSearch("12090002");
     }
 
     /* ---------- legacy errors of the handler ---------- */
