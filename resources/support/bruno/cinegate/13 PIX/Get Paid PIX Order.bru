@@ -1,7 +1,7 @@
 meta {
   name: Get Paid PIX Order
   type: http
-  seq: 6
+  seq: 7
 }
 
 get {
@@ -19,7 +19,7 @@ auth:bearer {
 }
 
 script:pre-request {
-  await bru.sleep(9000);
+  await bru.sleep(5000);
 }
 
 tests {
@@ -29,11 +29,20 @@ tests {
   test("status = PAID", function () {
     expect(res.body.status).to.equal("PAID");
   });
-  test("invoiceNumber", function () {
-    expect(res.body.invoiceNumber).to.not.equal(null);
+  test("payment.method", function () {
+    expect(res.body.payment.method).to.equal("PIX");
+  });
+  test("payment.transactionId", function () {
+    expect(res.body.payment.transactionId.indexOf("TX-") === 0).to.equal(true);
+  });
+  test("invoice not issued yet", function () {
+    expect(res.body.invoiceNumber == null).to.equal(true);
+  });
+  test("1 ticket", function () {
+    expect(res.body.tickets.length).to.equal(1);
   });
 }
 
 docs {
-  Waits for the settlement (9 s pre-request): PIX approved -> seats confirmed at the partner -> PAID -> invoice -> e-mail. Without the notice, the ORDER reconciliation (60 s) queries the payment.
+  Waits for CHARGE_PAID (5 s): PAID and tickets sent; the invoice of the partner comes later.
 }

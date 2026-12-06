@@ -1,0 +1,36 @@
+meta {
+  name: Get Paid Order (charge timeout)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  CHARGE_PAID (5 s): PAID.
+}

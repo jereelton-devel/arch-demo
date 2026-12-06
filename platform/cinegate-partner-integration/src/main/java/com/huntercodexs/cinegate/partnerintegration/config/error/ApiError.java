@@ -25,6 +25,9 @@ public enum ApiError {
     TIMESTAMP_OUT_OF_WINDOW(HttpStatus.UNAUTHORIZED, 8011, "Event timestamp out of the accepted window"),
     INVOICE_NOT_FOUND(HttpStatus.NOT_FOUND, 8012, "Invoice not found"),
     INVOICE_SERVICE_FAIL(HttpStatus.BAD_GATEWAY, 8013, "CINEGATE-INVOICE request failed"),
+    CHARGE_NOT_FOUND(HttpStatus.NOT_FOUND, 8014, "Charge not found"),
+    CHARGE_NOT_ALLOWED(HttpStatus.CONFLICT, 8015, "The reservation cannot be charged (not held or hold time over)"),
+    CHARGE_NOT_REFUNDABLE(HttpStatus.CONFLICT, 8016, "Only a paid charge can be refunded"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 8099, "Unknown error");
 
     private final HttpStatus httpStatus;

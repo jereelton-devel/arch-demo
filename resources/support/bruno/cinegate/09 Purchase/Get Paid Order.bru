@@ -1,7 +1,7 @@
 meta {
   name: Get Paid Order
   type: http
-  seq: 9
+  seq: 11
 }
 
 get {
@@ -18,6 +18,10 @@ auth:bearer {
   token: {{accessToken}}
 }
 
+script:pre-request {
+  await bru.sleep(5000);
+}
+
 tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
@@ -25,11 +29,29 @@ tests {
   test("status = PAID", function () {
     expect(res.body.status).to.equal("PAID");
   });
+  test("payment.transactionId of the partner", function () {
+    expect(res.body.payment.transactionId.indexOf("TX-") === 0).to.equal(true);
+  });
+  test("invoice of the partner", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+  test("no pending charge", function () {
+    expect(res.body.charge == null).to.equal(true);
+  });
+  test("ticketsSent", function () {
+    expect(res.body.ticketsSent).to.equal(true);
+  });
   test("2 tickets", function () {
     expect(res.body.tickets.length).to.equal(2);
+  });
+  test("payment.method", function () {
+    expect(res.body.payment.method).to.equal("CREDIT_CARD");
+  });
+  test("payment.amount = total", function () {
+    expect(res.body.payment.amount).to.equal(res.body.total);
   });
 }
 
 docs {
-  PAID order with paymentId, invoiceNumber, items per type and one ticket (TKT-...) per seat.
+  Waits for the CHARGE_PAID event (5 s): PAID with the proof of payment of the partner (payment.transactionId, paidAt), the invoice of the partner (invoiceNumber) and one ticket (TKT-...) per seat, sent by e-mail (Mailpit, http://localhost:8025). Without the event, the ORDER reconciliation (60 s) reads the charge in the partner.
 }

@@ -1,7 +1,7 @@
 meta {
   name: Pay Order (PIX refused)
   type: http
-  seq: 11
+  seq: 13
 }
 
 post {
@@ -26,7 +26,8 @@ body:json {
 
 script:post-response {
   if (res.status >= 200 && res.status < 300) {
-    bru.setVar("pixRefusedPaymentId", res.body.paymentId);
+    const c = res.body.charge || {};
+    bru.setVar("pixRefusedChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -37,8 +38,17 @@ tests {
   test("status = PAYMENT_PENDING", function () {
     expect(res.body.status).to.equal("PAYMENT_PENDING");
   });
+  test("charge.method = PIX", function () {
+    expect(res.body.charge.method).to.equal("PIX");
+  });
+  test("charge.pixQrCode of the partner", function () {
+    expect(res.body.charge.pixQrCode.indexOf("PIX-PARTNER-SIM|") === 0).to.equal(true);
+  });
+  test("charge.expiresAt", function () {
+    expect(res.body.charge.expiresAt).to.not.equal(null);
+  });
 }
 
 docs {
-  PIX created (PAYMENT_PENDING).
+  PIX of the partner created (PAYMENT_PENDING).
 }

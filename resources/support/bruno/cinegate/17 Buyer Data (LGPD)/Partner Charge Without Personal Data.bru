@@ -1,0 +1,37 @@
+meta {
+  name: Partner Charge Without Personal Data
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/reservations/{{buyerReservationCode}}/charge
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("without the CPF", function () {
+    expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
+  });
+  test("without the e-mail", function () {
+    expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerEmail"))).to.equal(-1);
+  });
+  test("without the name", function () {
+    expect(JSON.stringify(res.body).indexOf("Lia")).to.equal(-1);
+  });
+}
+
+docs {
+  LGPD (spec 026, R2): what the partner system knows about the charge: reservation, amount, method, deadline and the result. No name, e-mail or CPF of the buyer sent by the platform.
+}

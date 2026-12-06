@@ -103,6 +103,77 @@ public class PartnerIntegrationClientTest {
         expect(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE), 5009);
     }
 
+    /* ---------- charge of the partner (spec 026) ---------- */
+
+    private static IntegrationChargeDto chargeDto(String status) {
+        IntegrationChargeDto dto = new IntegrationChargeDto();
+        dto.setChargeId("c-1");
+        dto.setReservationCode("abc");
+        dto.setMethod("PIX");
+        dto.setAmount(new BigDecimal("48.00"));
+        dto.setStatus(status);
+        dto.setPixQrCode("PIX-PARTNER-SIM|c-1|48.00");
+        dto.setExpiresAt(LocalDateTime.of(2026, 12, 3, 12, 10));
+        if (!"PENDING".equals(status)) {
+            dto.setTransactionId("TX-1");
+            dto.setPaidAt(LocalDateTime.of(2026, 12, 3, 12, 1));
+            dto.setInvoiceNumber("NFP-ABCDEF12");
+        }
+        return dto;
+    }
+
+    @Test
+    public void requestChargeSendsOnlyAmountMethodAndDeadline() {
+        ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+        when(routerClient.exchange(eq(HttpMethod.POST), eq(PartnerIntegrationClient.CHARGE_PATH), body.capture(),
+                eq(IntegrationChargeDto.class), eq(uuid(1)), eq("abc"))).thenReturn(ResponseEntity.ok(chargeDto("PENDING")));
+
+        PartnerCharge charge = client.requestCharge(PartnerId.of(uuid(1)), ReservationCode.of("abc"), Money.of("48"),
+                ChargeMethod.PIX, LocalDateTime.of(2026, 12, 3, 12, 10));
+
+        IntegrationChargeRequestDto request = (IntegrationChargeRequestDto) body.getValue();
+        assertEquals(0, new BigDecimal("48").compareTo(request.getAmount()));
+        assertEquals("PIX", request.getMethod());
+        assertEquals("2026-12-03T12:10:00", request.getExpiresAt());
+        assertEquals(ChargeId.of("c-1"), charge.getChargeId());
+        assertEquals(PartnerCharge.Status.PENDING, charge.getStatus());
+        assertEquals("PIX-PARTNER-SIM|c-1|48.00", charge.getPixQrCode());
+        assertNull(charge.getTransactionId());
+    }
+
+    @Test
+    public void chargeAndRefundReadTheStateOfThePartner() {
+        when(routerClient.exchange(eq(HttpMethod.GET), eq(PartnerIntegrationClient.CHARGE_PATH), any(),
+                eq(IntegrationChargeDto.class), eq(uuid(1)), eq("abc"))).thenReturn(ResponseEntity.ok(chargeDto("PAID")));
+        when(routerClient.exchange(eq(HttpMethod.POST), eq(PartnerIntegrationClient.REFUND_PATH), any(),
+                eq(IntegrationChargeDto.class), eq(uuid(1)), eq("abc"))).thenReturn(ResponseEntity.ok(chargeDto("REFUNDED")));
+
+        PartnerCharge paid = client.charge(PartnerId.of(uuid(1)), ReservationCode.of("abc"));
+        assertEquals(PartnerCharge.Status.PAID, paid.getStatus());
+        assertEquals("TX-1", paid.getTransactionId());
+        assertEquals(InvoiceNumber.of("NFP-ABCDEF12"), paid.getInvoiceNumber());
+        assertEquals(PartnerCharge.Status.REFUNDED,
+                client.refundCharge(PartnerId.of(uuid(1)), ReservationCode.of("abc")).getStatus());
+    }
+
+    @Test
+    public void chargeErrorsAreTranslated() {
+        int[][] cases = {{8014, 5023}, {8015, 5013}, {8016, 5024}, {8007, 5009}};
+        for (int[] c : cases) {
+            setUp();
+            when(routerClient.exchange(eq(HttpMethod.POST), eq(PartnerIntegrationClient.CHARGE_PATH), any(),
+                    eq(IntegrationChargeDto.class), any(), any()))
+                    .thenThrow(error(c[1] == 5009 ? HttpStatus.BAD_GATEWAY : HttpStatus.CONFLICT, c[0]));
+            try {
+                client.requestCharge(PartnerId.of(uuid(1)), ReservationCode.of("abc"), Money.of("48"), ChargeMethod.PIX,
+                        null);
+                fail();
+            } catch (ApiException e) {
+                assertEquals("errorCode " + c[0], c[1], e.getErrorCode());
+            }
+        }
+    }
+
     private void expect(Exception error, int errorCode) {
         setUp();
         reserveAnswers(error);

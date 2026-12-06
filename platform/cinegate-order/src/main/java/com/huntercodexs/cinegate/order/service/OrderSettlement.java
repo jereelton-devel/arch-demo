@@ -1,21 +1,16 @@
 package com.huntercodexs.cinegate.order.service;
 
-import com.huntercodexs.cinegate.order.client.InvoiceClient;
 import com.huntercodexs.cinegate.order.client.MailerClient;
 import com.huntercodexs.cinegate.order.client.PartnerIntegrationClient;
-import com.huntercodexs.cinegate.order.client.PaymentClient;
 import com.huntercodexs.cinegate.order.client.UsersClient;
-import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.model.OrderItem;
 import com.huntercodexs.cinegate.order.database.model.Ticket;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.CancelReason;
-import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
-import com.huntercodexs.cinegate.order.domain.PaymentId;
+import com.huntercodexs.cinegate.order.domain.PartnerCharge;
 import com.huntercodexs.cinegate.order.domain.TicketHolder;
-import com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto;
 import com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,9 +22,10 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Steps shared by the checkout, the internal callbacks and the reconciliation (spec 003): expire an order, settle an
- * approved payment (confirm the seats in the partner, tickets, invoice, e-mail), compensate a lost reservation and
- * refund. Every method saves the order and returns the saved instance (use it: the order has a @Version).
+ * Steps shared by the checkout, the internal callbacks and the reconciliation (specs 003 and 026): expire an order,
+ * settle a charge paid in the partner (tickets and e-mail; the partner already sold the seats and issues the
+ * invoice) and ask the partner to refund. Every method saves the order and returns the saved instance (use it: the
+ * order has a @Version).
  */
 @Slf4j
 @Component
@@ -42,12 +38,6 @@ public class OrderSettlement {
     PartnerIntegrationClient partnerClient;
 
     @Autowired
-    PaymentClient paymentClient;
-
-    @Autowired
-    InvoiceClient invoiceClient;
-
-    @Autowired
     MailerClient mailerClient;
 
     @Autowired
@@ -56,21 +46,21 @@ public class OrderSettlement {
     @Autowired
     Clock clock;
 
-    /*tolerance after the reservation end for a PIX in flight (clock differences, callback delay)*/
-    @Value("${order.pix-grace-seconds:30}")
-    long pixGraceSeconds = 30;
+    /*tolerance after the reservation end for a charge in flight (clock differences, event delay)*/
+    @Value("${order.charge-grace-seconds:30}")
+    long chargeGraceSeconds = 30;
 
-    public long pixGraceSeconds() {
-        return pixGraceSeconds;
+    public long chargeGraceSeconds() {
+        return chargeGraceSeconds;
     }
 
     public LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     }
 
-    /** The reservation end plus the PIX tolerance has passed. */
+    /** The reservation end plus the charge tolerance has passed. */
     public boolean isPastGrace(OrderEntity order) {
-        return order.getExpiresAt() != null && !now().isBefore(order.getExpiresAt().plusSeconds(pixGraceSeconds));
+        return order.getExpiresAt() != null && !now().isBefore(order.getExpiresAt().plusSeconds(chargeGraceSeconds));
     }
 
     /** Open order whose reservation is over: release (failure tolerated) and CANCELED(EXPIRED). */
@@ -90,38 +80,16 @@ public class OrderSettlement {
         }
     }
 
-    /**
-     * Payment approved: confirm the seats in the partner, PAID, invoice and tickets e-mail. If the partner refuses the
-     * confirmation (reservation expired or released) the order is compensated: CANCELED(RESERVATION_LOST), refund and
-     * e-mail. With retryTransient, a communication failure with the partner before the PIX tolerance ends is thrown
-     * (the callback is retried); otherwise it is compensated too (the card checkout cannot wait).
-     */
-    public OrderEntity approve(OrderEntity order, PaymentId paymentId, boolean retryTransient) {
-        try {
-            partnerClient.confirm(order.getPartnerId(), order.getReservationCode());
-        } catch (ApiException e) {
-            if (retryTransient && e.getErrorCode() == ApiError.PARTNER_INTEGRATION_FAIL.getErrorCode()
-                    && !isPastGrace(order)) {
-                throw e;
-            }
-            return loseReservation(order, paymentId, e);
-        }
-        order.markPaid(paymentId, now());
+    /** Charge paid in the partner (seats already sold there, D7): PAID, invoice if told, tickets e-mail. */
+    public OrderEntity paid(OrderEntity order, PartnerCharge charge) {
+        order.markPaid(charge, now());
+        order.attachInvoice(charge.getInvoiceNumber(), now());
+        log.info("Order " + order.getPublicId() + " paid in the partner (transaction " + charge.getTransactionId() + ")");
         return completePaid(repository.save(order));
     }
 
-    /** Invoice and tickets e-mail of a PAID order, each only once (a repeated callback completes what is missing). */
+    /** Tickets e-mail of a PAID order, only once (a repeated event completes what is missing). */
     public OrderEntity completePaid(OrderEntity order) {
-        if (order.getInvoiceNumber() == null) {
-            /*spec 016: buyer only with "CPF na nota"; otherwise no personal data goes to CINEGATE-INVOICE*/
-            InvoiceBuyerCallDto buyer = order.isDocumentOnInvoice()
-                    ? usersClient.invoiceIdentity(order.getUserId(), order.getPublicId()).orElse(null)
-                    : null;
-            InvoiceNumber invoice = invoiceClient.issue(order.getPublicId(), order.getPartnerId(), order.getTotal(),
-                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getPublicId(), buyer);
-            order.attachInvoice(invoice, now());
-            order = repository.save(order);
-        }
         if (!order.isTicketsSent()
                 && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getPublicId(),
                 ticketsMessage(order, holder(order)))) {
@@ -129,23 +97,6 @@ public class OrderSettlement {
             order = repository.save(order);
         }
         return order;
-    }
-
-    /*
-     * The reservation is also released (failure tolerated): after a communication failure (e.g. timeout) the partner
-     * may still apply the confirmation later, and a seat would stay SOLD for a refunded order (spec 022). If the
-     * partner had already refused (expired/released), the release changes nothing.
-     */
-    private OrderEntity loseReservation(OrderEntity order, PaymentId paymentId, ApiException cause) {
-        log.warn("Order " + order.getPublicId() + ": seats not confirmed after the payment (" + cause.getMessage()
-                + "); releasing and refunding");
-        releaseQuietly(order);
-        order.loseReservation(paymentId, now());
-        order = repository.save(order);
-        mailerClient.send(order.getUserId(), "Pedido " + order.getPublicId() + " cancelado",
-                "Não foi possível garantir os assentos " + order.getSeats() + " de " + order.getMovieTitle()
-                        + " depois do pagamento.\nO valor pago será estornado.\n");
-        return refund(order);
     }
 
     /** Showtime canceled by the partner: PAID -> REFUNDED, refund and e-mail. */
@@ -158,20 +109,28 @@ public class OrderSettlement {
         return refund(order);
     }
 
-    /** Refund requested and not done yet: asks CINEGATE-PAYMENT; a failure is retried by the reconciliation. */
+    /**
+     * Refund requested and not done yet: asks the partner (idempotent). Done when the partner answers REFUNDED (or
+     * later by CHARGE_REFUNDED); a failure is retried by the reconciliation.
+     */
     public OrderEntity refund(OrderEntity order) {
         if (!order.isRefundPending()) {
             return order;
         }
+        PartnerCharge charge;
         try {
-            paymentClient.refund(order.getPaymentId());
+            charge = partnerClient.refundCharge(order.getPartnerId(), order.getReservationCode());
         } catch (ApiException e) {
-            log.warn("Order " + order.getPublicId() + ": refund of payment " + order.getPaymentId() + " failed ("
+            log.warn("Order " + order.getPublicId() + ": refund of charge " + order.getChargeId() + " failed ("
                     + e.getMessage() + "); the reconciliation retries");
             return order;
         }
+        if (charge.getStatus() != PartnerCharge.Status.REFUNDED) {
+            log.info("Order " + order.getPublicId() + ": refund asked, charge " + charge.getStatus());
+            return order;
+        }
         order.refunded(now());
-        log.info("Order " + order.getPublicId() + ": payment " + order.getPaymentId() + " refunded");
+        log.info("Order " + order.getPublicId() + ": charge " + order.getChargeId() + " refunded by the partner");
         return repository.save(order);
     }
 
@@ -195,8 +154,10 @@ public class OrderSettlement {
                 .append("Pagamento aprovado! Pedido ").append(order.getPublicId()).append("\n\n")
                 .append("Filme: ").append(order.getMovieTitle()).append("\n")
                 .append("Sessão: ").append(order.getStartsAt()).append(" (UTC)\n")
-                .append("Total: R$ ").append(order.getTotal().amount().toPlainString()).append("\n")
-                .append("Nota: ").append(order.getInvoiceNumber()).append("\n");
+                .append("Total: R$ ").append(order.getTotal().amount().toPlainString()).append("\n");
+        if (order.getInvoiceNumber() != null) {
+            body.append("Nota: ").append(order.getInvoiceNumber()).append("\n");
+        }
         if (holder != null) {
             body.append("Titular: ").append(holder).append("\n");
         }

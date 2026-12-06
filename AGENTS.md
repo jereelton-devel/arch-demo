@@ -34,9 +34,9 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-USER-ADDRESSES | aleatória | `cinegate_user_addresses` | Endereços (valida USERS, completa pelo POSTAL-CODE) |
 | CINEGATE-MAILER | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit local) + histórico |
 | CINEGATE-PARTNER-INTEGRATION | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por tipo de sistema; único serviço que fala com os parceiros |
-| CINEGATE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, pagamento cartão/PIX (PAYMENT), confirma/libera assentos, nota (INVOICE), ingressos e e-mail (MAILER); callbacks internos, reconciliação e estorno |
-| CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| CINEGATE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, cobrança pedida ao parceiro (cartão no checkout dele ou PIX dele; spec 026), ingressos e e-mail (MAILER); eventos do parceiro, reconciliação e estorno pedido ao parceiro |
+| CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`). Fora do fluxo de compra desde a spec 026 (reservado ao modo `PLATFORM`, BACKLOG) |
+| CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
 | CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
 Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
@@ -67,6 +67,13 @@ códigos de reserva/ingresso e valores: **nenhum dado pessoal** (nome, e-mail, C
 plataforma, salvo nos casos da spec 016 (comprador na nota que o parceiro emite, por escolha do cliente; verificação
 sim/não do titular). Não crie endpoint, evento ou payload que leve dado pessoal ao parceiro fora disso. Não registre
 CPF completo em log; nas respostas, CPF mascarado (`***.982.247-**`).
+
+**Cobrança no ambiente do parceiro (spec 026, decisão do usuário, 2026-12-06):** o parceiro vende e cobra o ingresso;
+a plataforma só **pede** a cobrança (código da reserva, valor, meio e prazo, sem dado pessoal) e acompanha o status
+pelos eventos `CHARGE_*`. O que o cliente **digita** no checkout ou no PIX do parceiro (titular e dados do cartão, CPF
+do PIX ou da nota) é informado por ele diretamente ao parceiro: não é dado que a plataforma envia, nem recebe ou guarda.
+Essa é a única ressalva à regra acima, e o termo de uso (1.2) avisa o cliente. A plataforma recebe do parceiro só o
+resultado, o código da transação e o número da nota.
 
 **Exclusão dos dados do usuário (decisão do usuário, 2026-12-06):** quando o usuário pede a exclusão dos dados, **todos
 os serviços** que guardam dado dele são afetados, cada um conforme o dado com que trabalha (excluir, anonimizar ou reter
@@ -205,8 +212,11 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   `SeatSelection`, ids tipados) validados no construtor (`IllegalArgumentException` → 400), persistidos por
   `AttributeConverter` em `database/converter`. DTOs continuam com tipos simples + Bean Validation (contrato JSON);
   entidades sem setters de status, com fábrica (`OrderEntity.reserve`) e transições (`cancel()`) regidas pelo `enum`.
-- **Compra em tempo real (spec 003):** `RESERVED → (tickets) → CONFIRMED → PAID | PAYMENT_PENDING → PAID`,
-  `CANCELED` e `PAID → REFUNDED` (`OrderStatus.canChangeTo`). Passos comuns (expirar, aprovar, compensar, estornar) em
+- **Compra em tempo real (specs 003 e 026):** `RESERVED → (tickets) → CONFIRMED → PAYMENT_PENDING → PAID`,
+  `CANCELED` e `PAID → REFUNDED` (`OrderStatus.canChangeTo`). O `pay` pede a cobrança ao parceiro (uma por reserva);
+  o parceiro vende os assentos junto com o pagamento (sem `confirm` separado) e avisa por `CHARGE_PAID` /
+  `CHARGE_REFUSED` / `CHARGE_EXPIRED` / `CHARGE_REFUNDED` / `INVOICE_ISSUED`; pagamento depois do prazo é estornado
+  (o ORDER pede o `refundCharge`). Passos comuns (expirar, aprovar, compensar, estornar) em
   `OrderSettlement`. Chamadas que podem ser repetidas são idempotentes: `Idempotency-Key` no `POST /orders` (também
   enviada à reserva do parceiro), callbacks `/internal/` (o chamador reenvia em qualquer não-2xx; eventos do parceiro
   deduplicados por `partnerId`+`eventId`) e estorno (`refundRequestedAt`/`refundedAt`, reenviado pela reconciliação).

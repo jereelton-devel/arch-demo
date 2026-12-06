@@ -1,0 +1,52 @@
+meta {
+  name: Reserve D4 (late payment)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+  Idempotency-Key: {{orderKey}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": "{{raceUserA}}",
+    "partnerId": "{{partnerId}}",
+    "showtimeId": "{{raceShowtimeId}}",
+    "seats": ["D4"]
+  }
+}
+
+script:pre-request {
+  bru.setVar("orderKey", "bru-" + Date.now() + "-" + Math.floor(Math.random() * 1000000));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("latePayOrder", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}
+
+docs {
+  Reservation of 5 s.
+}

@@ -33,10 +33,16 @@ public final class OrderMapper {
         response.setConfirmedAt(entity.getConfirmedAt());
         response.setStatus(entity.getStatus().name());
         response.setCancelReason(entity.getCancelReason() == null ? null : entity.getCancelReason().name());
-        response.setPaymentId(entity.getPaymentId() == null ? null : entity.getPaymentId().value());
-        if (entity.getStatus() == OrderStatus.PAYMENT_PENDING && entity.getPixQrCode() != null) {
-            response.setPix(new PixDto(entity.getPixQrCode(), entity.getPixExpiresAt()));
+        if (entity.getStatus() == OrderStatus.PAYMENT_PENDING && entity.getChargeMethod() != null) {
+            response.setCharge(new ChargeDto(entity.getChargeMethod().name(), entity.getCheckoutUrl(),
+                    entity.getPixQrCode(), entity.getChargeExpiresAt()));
         }
+        if (entity.getTransactionId() != null) {
+            response.setPayment(new PaymentDto(entity.getChargeMethod() == null ? null : entity.getChargeMethod().name(),
+                    entity.getTransactionId(), entity.getPaidAt(),
+                    entity.getTotal() == null ? null : entity.getTotal().amount()));
+        }
+        response.setLateChargeAt(entity.getLateChargeAt());
         response.setRefundRequestedAt(entity.getRefundRequestedAt());
         response.setRefundedAt(entity.getRefundedAt());
         response.setInvoiceNumber(entity.getInvoiceNumber() == null ? null : entity.getInvoiceNumber().value());
@@ -44,7 +50,6 @@ public final class OrderMapper {
                 .map(ticket -> new TicketDto(ticket.getSeat().value(), ticket.getCode().value()))
                 .collect(Collectors.toList()));
         response.setTicketsSent(entity.isTicketsSent());
-        response.setDocumentOnInvoice(entity.isDocumentOnInvoice());
         response.setCreatedAt(entity.getCreatedAt());
         response.setUpdatedAt(entity.getUpdatedAt());
         return response;

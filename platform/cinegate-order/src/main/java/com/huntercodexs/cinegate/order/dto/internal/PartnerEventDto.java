@@ -10,6 +10,7 @@ import lombok.ToString;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -32,7 +33,8 @@ public class PartnerEventDto {
     @NotNull
     private String partnerId;
 
-    @Schema(allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED"},
+    @Schema(allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED",
+            "CHARGE_PAID", "CHARGE_REFUSED", "CHARGE_EXPIRED", "CHARGE_REFUNDED", "INVOICE_ISSUED"},
             required = true)
     @NotBlank
     private String type;
@@ -41,4 +43,20 @@ public class PartnerEventDto {
     private String reservationCode;
     private List<String> seats;
     private LocalDateTime occurredAt;
+    /*CHARGE_* and INVOICE_ISSUED (spec 026)*/
+    private Charge charge;
+
+    @Getter
+    @Setter
+    @ToString
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Charge {
+        private String chargeId;
+        private String method;
+        private BigDecimal amount;
+        private String transactionId;
+        private LocalDateTime paidAt;
+        private String invoiceNumber;
+    }
 }

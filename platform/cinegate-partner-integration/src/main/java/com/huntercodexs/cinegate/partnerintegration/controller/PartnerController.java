@@ -4,6 +4,8 @@ import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnerintegration.domain.IdempotencyKey;
 import com.huntercodexs.cinegate.partnerintegration.domain.PartnerScope;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeRequestDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.PartnerDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.ReservationDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.ReservationRequestDto;
@@ -111,5 +113,38 @@ public class PartnerController {
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
             @PathVariable String partnerId, @PathVariable String code) {
         return service.release(PartnerScope.fromHeader(scope), partnerId, code);
+    }
+
+    @Operation(summary = "Ask the partner to charge a reservation (spec 026): the customer pays in the partner "
+            + "checkout (card) or PIX; one charge per reservation, asking again returns it")
+    @ApiResponse(responseCode = "201", description = "Charge created (or the existing one)")
+    @ApiResponse(responseCode = "409", description = "The reservation cannot be charged",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(path = PARTNER + "/reservations" + RESERVATION + "/charge", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ChargeDto> requestCharge(
+            @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
+            @PathVariable String partnerId, @PathVariable String code, @Valid @RequestBody ChargeRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.requestCharge(PartnerScope.fromHeader(scope),
+                partnerId, code, request));
+    }
+
+    @Operation(summary = "Read the charge of a reservation in the partner")
+    @ApiResponse(responseCode = "404", description = "Charge not found",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @GetMapping(PARTNER + "/reservations" + RESERVATION + "/charge")
+    public ChargeDto charge(
+            @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
+            @PathVariable String partnerId, @PathVariable String code) {
+        return service.charge(PartnerScope.fromHeader(scope), partnerId, code);
+    }
+
+    @Operation(summary = "Ask the partner to refund the paid charge of a reservation. Idempotent")
+    @ApiResponse(responseCode = "409", description = "The charge is not paid",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(PARTNER + "/reservations" + RESERVATION + "/charge/refund")
+    public ChargeDto refundCharge(
+            @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
+            @PathVariable String partnerId, @PathVariable String code) {
+        return service.refundCharge(PartnerScope.fromHeader(scope), partnerId, code);
     }
 }

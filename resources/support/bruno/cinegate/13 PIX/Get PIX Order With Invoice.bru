@@ -1,0 +1,39 @@
+meta {
+  name: Get PIX Order With Invoice
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("invoice of the partner", function () {
+    expect(res.body.invoiceNumber).to.equal(bru.getVar("pixInvoiceNumber"));
+  });
+}
+
+docs {
+  Waits for INVOICE_ISSUED (4 s): the order shows the invoice number of the partner.
+}

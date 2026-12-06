@@ -1,0 +1,28 @@
+meta {
+  name: Late Charge Refunded In The Partner
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("CHARGE_REFUNDED sent", function () {
+    expect(res.body.filter(e => e.type === "CHARGE_REFUNDED").length > 0).to.equal(true);
+  });
+}
+
+docs {
+  The partner refunded the late charge and announced it (CHARGE_REFUNDED).
+}

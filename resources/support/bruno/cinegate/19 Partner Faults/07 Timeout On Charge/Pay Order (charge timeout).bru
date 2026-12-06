@@ -1,0 +1,38 @@
+meta {
+  name: Pay Order (charge timeout)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD"
+  }
+}
+
+tests {
+  test("status 502", function () {
+    expect(res.status).to.equal(502);
+  });
+  test("errorCode = 5009", function () {
+    expect(res.body.errorCode).to.equal(5009);
+  });
+}
+
+docs {
+  The partner did not answer in time: 502 5009. Nothing was paid; the order stays CONFIRMED.
+}

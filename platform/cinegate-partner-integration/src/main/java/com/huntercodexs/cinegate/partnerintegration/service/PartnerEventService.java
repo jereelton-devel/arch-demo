@@ -1,5 +1,8 @@
 package com.huntercodexs.cinegate.partnerintegration.service;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeMethod;
+import com.huntercodexs.cinegate.partnerintegration.domain.Money;
+import com.huntercodexs.cinegate.partnerintegration.dto.PartnerEventChargeDto;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiError;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiException;
 import com.huntercodexs.cinegate.partnerintegration.config.partner.PartnerCredentials;
@@ -157,11 +160,44 @@ public class PartnerEventService {
             if (type.requiresSeats() && seats == null) {
                 throw invalid("seats");
             }
-            return PartnerEventEntity.receive(partner.getId(), event.getEventId(), type, showtimeId, reservationCode,
-                    seats, occurredAt(event.getOccurredAt()), LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+            PartnerEventEntity received = PartnerEventEntity.receive(partner.getId(), event.getEventId(), type,
+                    showtimeId, reservationCode, seats, occurredAt(event.getOccurredAt()),
+                    LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+            return type.requiresCharge() ? withCharge(received, type, event.getCharge()) : received;
         } catch (IllegalArgumentException e) {
             throw invalid(e.getMessage());
         }
+    }
+
+    /*spec 026: CHARGE_PAID carries the proof of payment; INVOICE_ISSUED the invoice of the partner*/
+    private static PartnerEventEntity withCharge(PartnerEventEntity received, PartnerEventType type,
+                                                 PartnerEventChargeDto charge) {
+        if (charge == null || charge.getChargeId() == null || !EVENT_ID.matcher(charge.getChargeId()).matches()) {
+            throw invalid("charge.chargeId");
+        }
+        ChargeMethod method = charge.getMethod() == null ? null : ChargeMethod.valueOf(charge.getMethod());
+        Money amount = charge.getAmount() == null ? null : Money.of(charge.getAmount());
+        String transactionId = text(charge.getTransactionId(), 64, "charge.transactionId");
+        String invoiceNumber = text(charge.getInvoiceNumber(), 30, "charge.invoiceNumber");
+        LocalDateTime paidAt = charge.getPaidAt() == null ? null : instant(charge.getPaidAt(), "charge.paidAt");
+        if (type == PartnerEventType.CHARGE_PAID
+                && (method == null || amount == null || transactionId == null || paidAt == null)) {
+            throw invalid("charge.method, amount, transactionId and paidAt required for " + type);
+        }
+        if (type == PartnerEventType.INVOICE_ISSUED && invoiceNumber == null) {
+            throw invalid("charge.invoiceNumber");
+        }
+        return received.withCharge(charge.getChargeId(), method, amount, transactionId, paidAt, invoiceNumber);
+    }
+
+    private static String text(String value, int max, String field) {
+        if (value == null) {
+            return null;
+        }
+        if (value.trim().isEmpty() || value.length() > max) {
+            throw invalid(field);
+        }
+        return value;
     }
 
     private static PartnerEventType type(String type) {
@@ -176,10 +212,14 @@ public class PartnerEventService {
         if (value == null) {
             throw invalid("occurredAt");
         }
+        return instant(value, "occurredAt");
+    }
+
+    private static LocalDateTime instant(String value, String field) {
         try {
             return LocalDateTime.ofInstant(Instant.parse(value), ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
         } catch (DateTimeParseException e) {
-            throw invalid("occurredAt");
+            throw invalid(field);
         }
     }
 

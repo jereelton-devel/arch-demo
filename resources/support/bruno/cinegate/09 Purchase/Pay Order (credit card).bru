@@ -20,8 +20,14 @@ auth:bearer {
 
 body:json {
   {
-    "method": "CREDIT_CARD",
-    "cardToken": "tok_visa"
+    "method": "CREDIT_CARD"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    const c = res.body.charge || {};
+    bru.setVar("paidChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -29,14 +35,20 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("status = PAID", function () {
-    expect(res.body.status).to.equal("PAID");
+  test("status = PAYMENT_PENDING", function () {
+    expect(res.body.status).to.equal("PAYMENT_PENDING");
   });
-  test("ticketsSent = true", function () {
-    expect(res.body.ticketsSent).to.equal(true);
+  test("charge.method = CREDIT_CARD", function () {
+    expect(res.body.charge.method).to.equal("CREDIT_CARD");
+  });
+  test("charge.checkoutUrl of the partner", function () {
+    expect(res.body.charge.checkoutUrl.indexOf("/charges/") > 0).to.equal(true);
+  });
+  test("charge.expiresAt", function () {
+    expect(res.body.charge.expiresAt).to.not.equal(null);
   });
 }
 
 docs {
-  Pays the order: CINEGATE-PAYMENT (simulated acquirer) approves, the seats are confirmed at the partner (SOLD), CINEGATE-INVOICE issues the invoice and CINEGATE-MAILER sends the tickets with the type of each seat (Mailpit, http://localhost:8025). In the simulated acquirer, tok_declined and tok_insufficient_funds are refused. If the seats are lost at the partner after the approval, the payment is refunded (409, errorCode 5018).
+  Spec 026: the partner sells and charges the ticket. The platform asks the charge (reservation code, amount, method and deadline only, no personal data) and the order is PAYMENT_PENDING with charge.checkoutUrl, the partner checkout where the customer pays by card. The charge expires with the reservation.
 }

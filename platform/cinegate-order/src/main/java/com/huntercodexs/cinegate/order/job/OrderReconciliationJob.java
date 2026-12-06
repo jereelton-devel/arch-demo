@@ -1,10 +1,12 @@
 package com.huntercodexs.cinegate.order.job;
 
-import com.huntercodexs.cinegate.order.client.PaymentClient;
+import com.huntercodexs.cinegate.order.client.PartnerIntegrationClient;
+import com.huntercodexs.cinegate.order.config.error.ApiError;
+import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.OrderStatus;
-import com.huntercodexs.cinegate.order.domain.PaymentResult;
+import com.huntercodexs.cinegate.order.domain.PartnerCharge;
 import com.huntercodexs.cinegate.order.service.OrderEventService;
 import com.huntercodexs.cinegate.order.service.OrderSettlement;
 import lombok.extern.slf4j.Slf4j;
@@ -18,12 +20,13 @@ import java.util.Arrays;
 import java.util.function.Function;
 
 /**
- * Reconciliation (spec 003, R16), with the internal account (no user request):
+ * Reconciliation (specs 003 and 026), with the internal account (no user request):
  * <ol>
  *   <li>RESERVED/CONFIRMED orders whose reservation ended: release (idempotent) and CANCELED(EXPIRED);</li>
- *   <li>PAYMENT_PENDING orders quiet for longer than the PIX tolerance: asks CINEGATE-PAYMENT (recovers a lost
- *   callback); still pending after the reservation end + tolerance: CANCELED(EXPIRED) (a late payment is refunded);</li>
- *   <li>refunds requested and not done: asks CINEGATE-PAYMENT again.</li>
+ *   <li>PAYMENT_PENDING orders quiet for longer than the charge tolerance: reads the charge in the partner (recovers a
+ *   lost event); still pending after the reservation end + tolerance: CANCELED(EXPIRED) (a late payment is
+ *   refunded);</li>
+ *   <li>refunds requested and not done: asks the partner again (idempotent).</li>
  * </ol>
  * One failing order does not stop the others; it is tried again in the next run.
  */
@@ -42,7 +45,7 @@ public class OrderReconciliationJob {
     OrderEventService events;
 
     @Autowired
-    PaymentClient paymentClient;
+    PartnerIntegrationClient partnerClient;
 
     @Scheduled(initialDelayString = "${order.reconcile-interval-ms:60000}",
             fixedDelayString = "${order.reconcile-interval-ms:60000}")
@@ -60,9 +63,9 @@ public class OrderReconciliationJob {
                 Arrays.asList(OrderStatus.RESERVED, OrderStatus.CONFIRMED), now)) {
             changed += safely(order, settlement::expire);
         }
-        LocalDateTime quietSince = now.minusSeconds(settlement.pixGraceSeconds());
+        LocalDateTime quietSince = now.minusSeconds(settlement.chargeGraceSeconds());
         for (OrderEntity order : repository.findByStatusAndUpdatedAtLessThanEqual(OrderStatus.PAYMENT_PENDING, quietSince)) {
-            changed += safely(order, this::pendingPix);
+            changed += safely(order, this::pendingCharge);
         }
         for (OrderEntity order : repository.findByRefundRequestedAtIsNotNullAndRefundedAtIsNull()) {
             changed += safely(order, settlement::refund);
@@ -70,20 +73,22 @@ public class OrderReconciliationJob {
         return changed;
     }
 
-    private OrderEntity pendingPix(OrderEntity order) {
-        PaymentResult payment = paymentClient.find(order.getPaymentId());
-        switch (payment.getStatus()) {
-            case APPROVED:
-            case REFUSED:
-            case EXPIRED:
-                log.info("Order " + order.getPublicId() + ": payment " + payment.getStatus() + " recovered by reconciliation");
-                return events.applyPayment(order, order.getPaymentId(), payment.getStatus());
-            case PENDING:
-                return settlement.isPastGrace(order) ? settlement.expire(order) : order;
-            default:
-                log.warn("Order " + order.getPublicId() + " pending with payment " + payment.getStatus());
-                return order;
+    /*spec 026: a charge without event is read in the partner; still pending after the tolerance = expired*/
+    private OrderEntity pendingCharge(OrderEntity order) {
+        PartnerCharge charge;
+        try {
+            charge = partnerClient.charge(order.getPartnerId(), order.getReservationCode());
+        } catch (ApiException e) {
+            if (e.getErrorCode() == ApiError.CHARGE_NOT_FOUND.getErrorCode() && settlement.isPastGrace(order)) {
+                return settlement.expire(order);
+            }
+            throw e;
         }
+        if (charge.getStatus() == PartnerCharge.Status.PENDING) {
+            return settlement.isPastGrace(order) ? settlement.expire(order) : order;
+        }
+        log.info("Order " + order.getPublicId() + ": charge " + charge.getStatus() + " recovered by reconciliation");
+        return events.applyCharge(order, charge);
     }
 
     private static int safely(OrderEntity order, Function<OrderEntity, OrderEntity> step) {

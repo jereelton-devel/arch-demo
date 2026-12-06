@@ -29,6 +29,6 @@ tests {
     expect(res.body.cancelReason).to.equal("EXPIRED");
   });
   test("no payment", function () {
-    expect(res.body.paymentId).to.equal(null);
+    expect(res.body.payment == null).to.equal(true);
   });
 }

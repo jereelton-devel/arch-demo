@@ -42,20 +42,20 @@ public class OrderResponseDto {
     @Schema(description = "CANCELED only", allowableValues = {"CUSTOMER", "PAYMENT_REFUSED", "EXPIRED",
             "PARTNER_RELEASED", "SHOWTIME_CANCELED", "RESERVATION_LOST"})
     private String cancelReason;
-    @Schema(description = "Payment in CINEGATE-PAYMENT (after POST /orders/{id}/pay)")
-    private String paymentId;
-    @Schema(description = "PIX to pay (PAYMENT_PENDING only)")
-    private PixDto pix;
-    @Schema(description = "Refund requested to CINEGATE-PAYMENT (RESERVATION_LOST, REFUNDED or a PIX paid late)")
+    @Schema(description = "Spec 026: where to pay the partner (PAYMENT_PENDING only)")
+    private ChargeDto charge;
+    @Schema(description = "Spec 026: proof of the payment told by the partner (paid orders, also a late payment)")
+    private PaymentDto payment;
+    @Schema(description = "Paid after the order ended (spec 026): the refund is asked to the partner")
+    private LocalDateTime lateChargeAt;
+    @Schema(description = "Refund asked to the partner (REFUNDED or a payment made late)")
     private LocalDateTime refundRequestedAt;
-    @Schema(description = "Refund done by CINEGATE-PAYMENT; null while pending (retried by the reconciliation)")
+    @Schema(description = "Refund done by the partner; null while pending (asked again by the reconciliation)")
     private LocalDateTime refundedAt;
-    @Schema(description = "Invoice issued by CINEGATE-INVOICE (PAID only)", example = "SIM-2026-7F3A9C21")
+    @Schema(description = "Invoice issued by the partner (may arrive after the payment)", example = "NFP-7F3A9C21")
     private String invoiceNumber;
     @Schema(description = "One ticket per seat (PAID only)")
     private List<TicketDto> tickets;
-    @Schema(description = "Spec 016: name and CPF of the customer on the invoice (chosen on the confirmation)")
-    private boolean documentOnInvoice;
     @Schema(description = "Tickets e-mailed to the buyer by CINEGATE-MAILER")
     private boolean ticketsSent;
     private LocalDateTime createdAt;

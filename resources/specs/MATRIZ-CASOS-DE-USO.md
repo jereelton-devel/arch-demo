@@ -28,7 +28,7 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 | UC2c | Usuário reserva e abandona; a reserva expira e o pedido é cancelado sem ação dele | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 18 (UC2c), 20 | — |
 | UC3 | Visitante tenta comprar sem login | ROUTER | ✅ `AccessControlRouterFilterChecksFlowTest` (`50013`) | ✅ 18, 16 | — |
 | UC4 | Usuário vê e atualiza a conta, aceita o termo vigente e exclui a conta | USERS, AUTHORIZATOR | ✅ `AccountFlowTest`, `TermsAcceptanceFlowTest`, `InternalCustomerFlowTest` | ✅ 16, 17 | troca de senha, recuperação e exportação → spec 017 |
-| UC5 | Usuário pede CPF na nota (LGPD) | ORDER, USERS, INVOICE, PARTNER-INTEGRATION | ✅ `OrderFlowTest`, `InvoiceIdentityFlowTest`, `InvoiceFlowTest`, `PartnerInvoiceFlowTest` | ✅ 17 | — |
+| UC5 | Dados do comprador (LGPD): o CPF da nota é informado no checkout do parceiro (spec 026); o `documentOnInvoice` antigo é ignorado; nenhum dado pessoal no pedido de cobrança; titular mascarado no e-mail | ORDER, PARTNER-INTEGRATION, simulador | ✅ `OrderFlowTest` (`confirmIgnoresTheOldInvoiceChoice`, `ticketsEmailMasksTheHolderAndWaitsForTheInvoice`), `SimulatorConnectorTest` | ✅ 17 (`Partner Charge Without Personal Data`) | — |
 | UC6 | Usuário só vê os próprios pedidos (pedido alheio → 404) | ROUTER, ORDER | ✅ `OrderFlowTest`, `AccessControlRouterFilterFlowTest` (`50012`) | ✅ 16 | — |
 
 ## Compra (operador ou usuário)
@@ -37,10 +37,11 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 |---|---|---|---|---|---|
 | CP1 | Reserva com `Idempotency-Key` (repetir devolve o mesmo pedido) | ORDER, PARTNER-INTEGRATION, simulador | ✅ `OrderFlowTest`, `SimulatorFlowTest` | ✅ 08, 19 (timeout + nova tentativa) | — |
 | CP2 | Tipos de ingresso, confirmação e total travado | ORDER | ✅ `OrderFlowTest` | ✅ 09 | — |
-| CP3 | Pagamento com cartão aprovado: assentos confirmados, nota, ingressos por e-mail | ORDER, PAYMENT, PARTNER-INTEGRATION, INVOICE, MAILER | ✅ `OrderFlowTest`, `PaymentFlowTest`, `InvoiceFlowTest`, `MessageFlowTest` | ✅ 09 | — |
-| CP4 | Cartão recusado: pedido cancelado e assentos liberados | ORDER, PAYMENT | ✅ `OrderFlowTest`, `PaymentFlowTest` | ✅ 10 | — |
-| CP5 | PIX: pendente, pago pelo callback, recusado, cancelado | ORDER, PAYMENT | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `PaymentFlowTest` | ✅ 13 | — |
-| CP6 | Reserva expira durante a escolha ou antes do pagamento (nada é cobrado) | ORDER | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`) | ✅ 20 | — |
+| CP3 | Cartão no checkout do parceiro (spec 026): cobrança pedida (`PAYMENT_PENDING` + `checkoutUrl`), `pay` repetido devolve a mesma cobrança, `CHARGE_PAID` → assentos vendidos pelo parceiro, `PAID` com comprovante, nota do parceiro, ingressos por e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `OrderFlowTest` (`cardCheckoutInThePartner`), `OrderServiceTest`, `ChargeFlowTest`, `PartnerEventFlowTest` | ✅ 09, 16, 17, 18 | — |
+| CP4 | Cartão recusado no checkout do parceiro (`CHARGE_REFUSED`): pedido cancelado e assentos liberados | ORDER, simulador | ✅ `OrderFlowTest` (`pixCheckoutInThePartnerRefused`), `OrderEventServiceTest` | ✅ 10 | — |
+| CP5 | PIX do parceiro: pendente (`pixQrCode`), não cancelável pelo usuário, pago, recusado, nota emitida depois (`INVOICE_ISSUED`) | ORDER, simulador | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest` | ✅ 13, 18 | — |
+| CP6 | Reserva expira durante a escolha ou antes do pagamento (nenhuma cobrança é pedida); cobrança expira com a reserva (`CHARGE_EXPIRED`) | ORDER, simulador | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`), `InternalOrderFlowTest`, `ChargeServiceTest` | ✅ 20 | — |
+| CP8 | Pagamento tardio (depois do prazo ou com o pedido já cancelado): assentos não vendidos, pedido `CANCELED(EXPIRED)` com `lateChargeAt`, estorno pedido ao parceiro | ORDER, simulador | ✅ `OrderEventServiceTest` (`chargePaidAfterTheOrderEndedIsRefundedOnce`, `chargePaidAfterTheDeadlineExpiresTheOrderAndIsRefunded`), `OrderFlowTest` (`lateChargeIsRefundedByThePartner`), `ChargeServiceTest` | ✅ 20 (`06 Late Payment Refunded`) | — |
 | CP7 | Disputa de assento entre dois usuários (nunca venda dupla) | simulador, ORDER | ✅ `SimulatorFlowTest` (lock otimista → 9003) | ✅ 20 | requisições simultâneas de verdade → BACKLOG (carga) |
 
 ## Parceiro e integração
@@ -49,8 +50,8 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 |---|---|---|---|---|---|
 | PA1 | Parceiro consulta os próprios dados e sessões; não alcança outro parceiro nem rotas fora do escopo | ROUTER, PARTNER-INTEGRATION | ✅ `AccessControlRouterFilterFlowTest` (`50009`, `50010`) | ✅ 11 | — |
 | PA2 | Parceiro envia eventos assinados (liberação, expiração, sessão cancelada, venda na bilheteria) | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 14 | — |
-| PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno e e-mail | ORDER, PAYMENT, MAILER | ✅ `InternalOrderFlowTest` | ✅ 14 | — |
-| PA4 | Parceiro consulta as notas das próprias vendas, com o comprador mascarado | PARTNER-INTEGRATION, INVOICE | ✅ `PartnerInvoiceFlowTest` | ✅ 17 | — |
+| PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno pedido ao parceiro (`refundCharge`, reenviado pela reconciliação até o `REFUNDED`) e e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `InternalOrderFlowTest`, `OrderReconciliationJobTest` | ✅ 14 | — |
+| PA4 | Parceiro consulta as notas emitidas pelo INVOICE em nome dele (até a spec 026), com o comprador mascarado | PARTNER-INTEGRATION, INVOICE | ✅ `PartnerInvoiceFlowTest` | ✅ 17 (nota desconhecida → `8012`) | desde a 026 a nota do ingresso é do parceiro; o INVOICE não recebe notas novas |
 | PA5 | Venda na bilheteria de assento reservado pela plataforma é recusada | simulador | ✅ `SimulatorFlowTest` | ✅ 20 | — |
 
 ## Falhas do parceiro (spec 022)
@@ -62,12 +63,12 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 | FP3 | Parceiro recusa a reserva | 409 `5006`, nenhum pedido | ✅ `OrderFlowTest` (`checkoutErrors`) | ✅ 19 |
 | FP4 | Timeout na reserva (o parceiro reserva depois) | 502 `5009`; a nova tentativa com a mesma `Idempotency-Key` recupera a reserva | ✅ `SimulatorFlowTest` (idempotência) | ✅ 19 |
 | FP5 | Parceiro fora do ar no cancelamento | 502 `5009`, o pedido fica como estava; a nova tentativa cancela | ✅ `OrderServiceTest` | ✅ 19 |
-| FP6 | Parceiro recusa a confirmação após o cartão | 409 `5018`, CANCELED(RESERVATION_LOST), estorno | ✅ `OrderServiceTest`, `InternalOrderFlowTest` | ✅ 19 |
-| FP7 | Timeout na confirmação após o cartão (o parceiro confirmaria depois) | 409 `5018`, estorno **e liberação da reserva**: o assento não fica vendido sem pedido | ✅ `OrderFlowTest` (`partnerTimeoutOnConfirmReleasesTheReservationAndRefunds`) | ✅ 19 |
+| FP6 | Parceiro recusa a cobrança (reserva não cobrável, spec 026; substitui "recusa a confirmação", que deixou de existir com a D7) | 409 `5013`, CANCELED(EXPIRED), nada cobrado | ✅ `OrderServiceTest` (`reservationNoLongerChargeableCancelsTheOrder`), `PartnerIntegrationClientTest` | ✅ 19 |
+| FP7 | Timeout no pedido de cobrança (o parceiro cria a cobrança depois; substitui "timeout na confirmação") | 502 `5009`, pedido continua CONFIRMED; o `pay` repetido devolve a cobrança criada e a compra segue | ✅ `OrderServiceTest` (`partnerUnreachableKeepsTheOrderConfirmed`), `ChargeServiceTest` | ✅ 19 |
 | FP8 | Evento repetido (mesmo `eventId`) | `DUPLICATE`, processado uma vez | ✅ `PartnerEventFlowTest` | ✅ 19 |
 | FP9 | Evento com assinatura inválida / timestamp fora da janela | 401 `8010` / `8011` | ✅ `PartnerEventFlowTest` | ✅ 14, 19 |
 | FP10 | Evento de liberação atrasado (fora de ordem) para pedido já pago | aceito e ignorado: o pedido continua PAID | ✅ `InternalOrderFlowTest` | ✅ 19 |
-| FP11 | Evento perdido (parceiro não entrega) | a reconciliação do ORDER consulta o parceiro | ✅ `OrderReconciliationJobTest` | ⚠️ não simulado na Bruno (exige esperar o job) |
+| FP11 | Evento perdido (parceiro não entrega) | a reconciliação do ORDER consulta a cobrança no parceiro e aplica o status (pendente ou desconhecida depois do prazo + tolerância → expira) | ✅ `OrderReconciliationJobTest` | ⚠️ não simulado na Bruno (exige esperar o job) |
 
 ## Núcleo e cadastros (legado e apoio)
 
@@ -82,6 +83,4 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 
 ## Próximas specs
 
-- **Cobrança do ingresso pelo parceiro** (análise 0002): substitui CP3–CP5 e acrescenta as falhas da cobrança (FP de
-  cobrança) a esta matriz.
 - **017:** UC4 completo (senha, e-mail, exportação e exclusão com dados órfãos).

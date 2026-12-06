@@ -1,5 +1,8 @@
 package com.huntercodexs.cinegate.order.controller;
 
+import java.util.Collections;
+import com.huntercodexs.cinegate.order.service.OrderEventService;
+import com.huntercodexs.cinegate.order.database.repository.ProcessedPartnerEventRepository;
 import com.huntercodexs.cinegate.order.client.*;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
@@ -37,8 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * HTTP contract of the checkout (spec 003): reserve -> ticket types -> confirm -> pay (card or PIX).
- * Real OrderService; clients and repository mocked (no database, no network).
+ * HTTP contract of the checkout (specs 003 and 026): reserve -> ticket types -> confirm -> charge asked to the partner
+ * (card checkout or PIX of the partner) -> partner event -> PAID. Real OrderService and OrderEventService; clients and
+ * repository mocked (no database, no network).
  */
 public class OrderFlowTest {
 
@@ -55,8 +59,6 @@ public class OrderFlowTest {
     private OrderSettlement settlement;
     private OrderRepository repository;
     private PartnerIntegrationClient partnerClient;
-    private PaymentClient paymentClient;
-    private InvoiceClient invoiceClient;
     private MailerClient mailerClient;
     private UsersClient usersClient;
     private final AtomicReference<OrderEntity> stored = new AtomicReference<>();
@@ -66,8 +68,6 @@ public class OrderFlowTest {
     public void setUp() {
         repository = mock(OrderRepository.class);
         partnerClient = mock(PartnerIntegrationClient.class);
-        paymentClient = mock(PaymentClient.class);
-        invoiceClient = mock(InvoiceClient.class);
         mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> {
             OrderEntity order = invocation.getArgument(0);
@@ -92,8 +92,6 @@ public class OrderFlowTest {
         settlement = new OrderSettlement();
         ReflectionTestUtils.setField(settlement, "repository", repository);
         ReflectionTestUtils.setField(settlement, "partnerClient", partnerClient);
-        ReflectionTestUtils.setField(settlement, "paymentClient", paymentClient);
-        ReflectionTestUtils.setField(settlement, "invoiceClient", invoiceClient);
         ReflectionTestUtils.setField(settlement, "mailerClient", mailerClient);
         usersClient = mock(UsersClient.class);
         ReflectionTestUtils.setField(settlement, "usersClient", usersClient);
@@ -101,12 +99,22 @@ public class OrderFlowTest {
         ReflectionTestUtils.setField(service, "repository", repository);
         ReflectionTestUtils.setField(service, "usersClient", usersClient);
         ReflectionTestUtils.setField(service, "partnerClient", partnerClient);
-        ReflectionTestUtils.setField(service, "paymentClient", paymentClient);
         ReflectionTestUtils.setField(service, "settlement", settlement);
+        OrderEventService events = new OrderEventService();
+        ReflectionTestUtils.setField(events, "repository", repository);
+        ReflectionTestUtils.setField(events, "processedEvents", mock(ProcessedPartnerEventRepository.class));
+        ReflectionTestUtils.setField(events, "settlement", settlement);
+        ReflectionTestUtils.setField(events, "mailerClient", mailerClient);
+        ReflectionTestUtils.setField(service, "events", events);
+        when(repository.findByPartnerIdAndReservationCode(PARTNER, ReservationCode.of("abc")))
+                .thenAnswer(invocation -> stored.get() == null ? Collections.emptyList()
+                        : Collections.singletonList(stored.get()));
         at(NOW);
         OrderController controller = new OrderController();
         controller.service = service;
-        mvc = MockMvcBuilders.standaloneSetup(controller)
+        InternalOrderController internal = new InternalOrderController();
+        internal.service = events;
+        mvc = MockMvcBuilders.standaloneSetup(controller, internal)
                 .addPlaceholderValue("api.prefix", API)
                 .setControllerAdvice(new ApiExceptionHandler())
                 /*same date format as Spring Boot (ISO-8601, not timestamps)*/
@@ -141,61 +149,101 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
     }
 
+    private static PartnerCharge pendingCharge(ChargeMethod method) {
+        return new PartnerCharge(ChargeId.of("c-1"), PartnerCharge.Status.PENDING, method,
+                method == ChargeMethod.CREDIT_CARD ? "http://partner/checkout/c-1/pay" : null,
+                method == ChargeMethod.PIX ? "PIX-PARTNER-SIM|c-1|48.00" : null, EXPIRES, null, null, null);
+    }
+
+    /*the partner tells the outcome of the charge (forwarded by CINEGATE-PARTNER-INTEGRATION)*/
+    private org.springframework.test.web.servlet.ResultActions chargeEvent(String eventId, String type, String extra)
+            throws Exception {
+        return mvc.perform(post(API + "/internal/partner-events").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"eventId\":\"" + eventId + "\",\"partnerId\":\"" + uuid(1) + "\",\"type\":\"" + type
+                        + "\",\"showtimeId\":\"1\",\"reservationCode\":\"abc\",\"occurredAt\":\"2026-12-03T12:01:00\","
+                        + "\"charge\":{\"chargeId\":\"c-1\"" + extra + "}}"));
+    }
+
+    private static final String PAID_DATA = ",\"method\":\"CREDIT_CARD\",\"amount\":48.00,\"transactionId\":\"TX-1\","
+            + "\"paidAt\":\"2026-12-03T12:01:00\"";
+
     @Test
-    public void cardCheckout() throws Exception {
+    public void cardCheckoutInThePartner() throws Exception {
         chooseAndConfirm();
-        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
-        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
-                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(partnerClient.requestCharge(PARTNER, ReservationCode.of("abc"), Money.of("48"), ChargeMethod.CREDIT_CARD,
+                EXPIRES)).thenReturn(pendingCharge(ChargeMethod.CREDIT_CARD));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
 
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAYMENT_PENDING"))
+                .andExpect(jsonPath("$.charge.method").value("CREDIT_CARD"))
+                .andExpect(jsonPath("$.charge.checkoutUrl").value("http://partner/checkout/c-1/pay"))
+                .andExpect(jsonPath("$.charge.expiresAt").value("2026-12-03T12:10:00"))
+                .andExpect(jsonPath("$.paymentId").doesNotExist())
+                .andExpect(jsonPath("$.tickets.length()").value(0));
+
+        chargeEvent("e1", "CHARGE_PAID", PAID_DATA + ",\"invoiceNumber\":\"NFP-1A2B3C4D\"")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PROCESSED"))
+                .andExpect(jsonPath("$.orders").value(1));
+
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
                 .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.charge").doesNotExist())
+                .andExpect(jsonPath("$.payment.method").value("CREDIT_CARD"))
+                .andExpect(jsonPath("$.payment.transactionId").value("TX-1"))
+                .andExpect(jsonPath("$.payment.paidAt").value("2026-12-03T12:01:00"))
+                .andExpect(jsonPath("$.payment.amount").value(48))
+                .andExpect(jsonPath("$.invoiceNumber").value("NFP-1A2B3C4D"))
                 .andExpect(jsonPath("$.tickets.length()").value(2))
                 .andExpect(jsonPath("$.ticketsSent").value(true));
-        verify(partnerClient).confirm(PARTNER, ReservationCode.of("abc"));
-    }
-
-    /*spec 022 (19 Partner Faults): the partner answers the confirmation after the platform gave up; the reservation
-    must be released so the late confirmation fails, never a seat SOLD for a refunded order*/
-    @Test
-    public void partnerTimeoutOnConfirmReleasesTheReservationAndRefunds() throws Exception {
-        chooseAndConfirm();
-        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
-        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL))
-                .when(partnerClient).confirm(PARTNER, ReservationCode.of("abc"));
-
-        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errorCode").value(5018));
-
-        verify(partnerClient).release(PARTNER, ReservationCode.of("abc"));
-        verify(paymentClient).refund(PaymentId.of(uuid(11)));
-        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
-                .andExpect(jsonPath("$.status").value("CANCELED"))
-                .andExpect(jsonPath("$.cancelReason").value("RESERVATION_LOST"))
-                .andExpect(jsonPath("$.refundedAt").exists());
+        /*D7: the partner sold the seats with the payment*/
+        verify(partnerClient, never()).release(any(), any());
     }
 
     @Test
-    public void pixCheckout() throws Exception {
+    public void pixCheckoutInThePartnerRefused() throws Exception {
         chooseAndConfirm();
-        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.pending(PaymentId.of(uuid(12)), "qr-code", EXPIRES));
+        when(partnerClient.requestCharge(any(), any(), any(), eq(ChargeMethod.PIX), any()))
+                .thenReturn(pendingCharge(ChargeMethod.PIX));
 
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"PIX\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAYMENT_PENDING"))
-                .andExpect(jsonPath("$.pix.qrCode").value("qr-code"))
-                .andExpect(jsonPath("$.pix.expiresAt").value("2026-12-03T12:10:00"));
+                .andExpect(jsonPath("$.charge.pixQrCode").value("PIX-PARTNER-SIM|c-1|48.00"))
+                .andExpect(jsonPath("$.charge.checkoutUrl").doesNotExist());
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/cancel"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5007));
+
+        chargeEvent("e1", "CHARGE_REFUSED", "").andExpect(status().isOk());
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
+                .andExpect(jsonPath("$.status").value("CANCELED"))
+                .andExpect(jsonPath("$.cancelReason").value("PAYMENT_REFUSED"));
+    }
+
+    @Test
+    public void lateChargeIsRefundedByThePartner() throws Exception {
+        chooseAndConfirm();
+        when(partnerClient.requestCharge(any(), any(), any(), any(), any())).thenReturn(pendingCharge(ChargeMethod.PIX));
+        when(partnerClient.refundCharge(PARTNER, ReservationCode.of("abc")))
+                .thenReturn(new PartnerCharge(ChargeId.of("c-1"), PartnerCharge.Status.REFUNDED, ChargeMethod.PIX, null,
+                        null, null, "TX-1", NOW, null));
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"PIX\"}")).andExpect(status().isOk());
+        chargeEvent("e1", "CHARGE_EXPIRED", "").andExpect(status().isOk());
+
+        chargeEvent("e2", "CHARGE_PAID", PAID_DATA).andExpect(status().isOk());
+
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
+                .andExpect(jsonPath("$.status").value("CANCELED"))
+                .andExpect(jsonPath("$.cancelReason").value("EXPIRED"))
+                .andExpect(jsonPath("$.lateChargeAt").exists())
+                .andExpect(jsonPath("$.payment.transactionId").value("TX-1"))
+                .andExpect(jsonPath("$.refundedAt").exists())
+                .andExpect(jsonPath("$.tickets.length()").value(0));
     }
 
     @Test
@@ -322,7 +370,7 @@ public class OrderFlowTest {
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/cancel").header(CUSTOMER, "00000000-0000-4000-8000-000000000008"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
         verify(partnerClient, never()).release(any(), any());
-        verifyZeroInteractions(paymentClient);
+        verify(partnerClient, never()).requestCharge(any(), any(), any(), any(), any());
 
         /*the operator (no header) still reaches every order*/
         mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003")).andExpect(status().isOk());
@@ -348,17 +396,12 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.errorCode").value(5000));
     }
 
-    /* ---------- "CPF na nota" and holder of the tickets (spec 016) ---------- */
+    /* ---------- holder of the tickets (spec 016) and invoice of the partner (spec 026) ---------- */
 
     private void chooseTickets() throws Exception {
         reserve();
         mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
                 .andExpect(status().isOk());
-    }
-
-    private org.springframework.test.web.servlet.ResultActions confirm(String body) throws Exception {
-        return mvc.perform(body == null ? post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm")
-                : post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private void user(String maskedDocument) {
@@ -370,101 +413,48 @@ public class OrderFlowTest {
         when(usersClient.summary(UserId.of(uuid(7)))).thenReturn(user);
     }
 
-    private String payByCard() throws Exception {
-        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
+    private String payInThePartner() throws Exception {
+        when(partnerClient.requestCharge(any(), any(), any(), any(), any())).thenReturn(pendingCharge(ChargeMethod.CREDIT_CARD));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PAID"))
-                .andExpect(jsonPath("$.invoiceNumber").value("SIM-2026-ABCDEF12"));
+                .content("{\"method\":\"CREDIT_CARD\"}"))
+                .andExpect(status().isOk());
+        chargeEvent("e1", "CHARGE_PAID", PAID_DATA).andExpect(status().isOk());
         org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Seus ingressos - pedido " + uuid(3)), body.capture());
         return body.getValue();
     }
 
+    /*spec 026 (D1): the CPF for the invoice is informed by the customer in the partner checkout; the old choice is
+    ignored and no personal data is read for the invoice*/
     @Test
-    public void documentOnInvoiceSendsTheBuyerToTheInvoiceAndMasksTheHolder() throws Exception {
-        user("***.982.247-**");
+    public void confirmIgnoresTheOldInvoiceChoice() throws Exception {
         chooseTickets();
-        confirm("{\"documentOnInvoice\":true}")
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"documentOnInvoice\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.documentOnInvoice").value(true));
-        com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto buyer =
-                new com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto("Maria da Silva Souza", "52998224725");
-        when(usersClient.invoiceIdentity(UserId.of(uuid(7)), uuid(3))).thenReturn(Optional.of(buyer));
-        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), eq(buyer)))
-                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+                .andExpect(jsonPath("$.documentOnInvoice").doesNotExist());
+        verify(usersClient, never()).summary(any());
+    }
 
-        String email = payByCard();
+    @Test
+    public void ticketsEmailMasksTheHolderAndWaitsForTheInvoice() throws Exception {
+        user("***.982.247-**");
+        chooseTickets();
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm")).andExpect(status().isOk());
+
+        String email = payInThePartner();
+
         org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
-        org.junit.Assert.assertFalse(email.contains("52998224725"));
         org.junit.Assert.assertFalse(email.contains("Maria da Silva Souza"));
-        verify(usersClient).invoiceIdentity(UserId.of(uuid(7)), uuid(3));
+        org.junit.Assert.assertFalse("invoice of the partner not issued yet", email.contains("Nota:"));
 
-        /*after the payment the choice cannot change*/
-        confirm("{\"documentOnInvoice\":false}")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errorCode").value(5019));
-    }
-
-    @Test
-    public void withoutTheChoiceNoPersonalDataGoesToTheInvoice() throws Exception {
-        user("***.982.247-**");
-        chooseTickets();
-        confirm(null).andExpect(status().isOk()).andExpect(jsonPath("$.documentOnInvoice").value(false));
-        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
-                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-
-        String email = payByCard();
-        org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
-        verify(usersClient, never()).invoiceIdentity(any(), anyString());
-    }
-
-    @Test
-    public void accountWithoutCpfCannotChooseIt() throws Exception {
-        user(null);
-        chooseTickets();
-        confirm("{\"documentOnInvoice\":true}")
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.errorCode").value(5022))
-                .andExpect(jsonPath("$.message").value("The account has no CPF to put on the invoice"));
+        chargeEvent("e2", "INVOICE_ISSUED", ",\"invoiceNumber\":\"NFP-LATER001\"")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders").value(1));
         mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
-                .andExpect(jsonPath("$.status").value("RESERVED"))
-                .andExpect(jsonPath("$.documentOnInvoice").value(false));
-        /*false needs no CPF*/
-        confirm("{\"documentOnInvoice\":false}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CONFIRMED"));
-    }
-
-    @Test
-    public void choiceCanChangeUntilThePayment() throws Exception {
-        user("***.982.247-**");
-        chooseTickets();
-        confirm(null).andExpect(jsonPath("$.documentOnInvoice").value(false));
-        confirm("{\"documentOnInvoice\":true}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.documentOnInvoice").value(true));
-        /*without the field (or without body) the choice stays*/
-        confirm("{}").andExpect(jsonPath("$.documentOnInvoice").value(true));
-        confirm(null).andExpect(jsonPath("$.documentOnInvoice").value(true));
-        confirm("{\"documentOnInvoice\":true}").andExpect(jsonPath("$.documentOnInvoice").value(true));
-        confirm("{\"documentOnInvoice\":false}").andExpect(jsonPath("$.documentOnInvoice").value(false));
-        verify(usersClient, times(1)).summary(UserId.of(uuid(7)));
-        confirm("{\"documentOnInvoice\":\"yes\"}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value(5000));
-    }
-
-    @Test
-    public void usersFailureKeepsTheOrderAsItWas() throws Exception {
-        when(usersClient.summary(UserId.of(uuid(7))))
-                .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
-                        com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
-        chooseTickets();
-        confirm("{\"documentOnInvoice\":true}").andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.errorCode").value(5008));
-        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003")).andExpect(jsonPath("$.status").value("RESERVED"));
+                .andExpect(jsonPath("$.invoiceNumber").value("NFP-LATER001"));
     }
 
     @Test
@@ -473,10 +463,8 @@ public class OrderFlowTest {
                 .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
                         com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
         chooseTickets();
-        confirm(null).andExpect(status().isOk());
-        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
-                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-        String email = payByCard();
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm")).andExpect(status().isOk());
+        String email = payInThePartner();
         org.junit.Assert.assertFalse(email.contains("Titular"));
     }
 }

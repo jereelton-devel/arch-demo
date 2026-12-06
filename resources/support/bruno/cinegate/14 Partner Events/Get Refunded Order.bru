@@ -1,7 +1,7 @@
 meta {
   name: Get Refunded Order
   type: http
-  seq: 11
+  seq: 13
 }
 
 get {
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Paid order of a canceled showtime: refund in CINEGATE-PAYMENT, REFUNDED and e-mail to the customer (8 s pre-request). Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).
+  Paid order of a canceled showtime: the platform asks the refund to the partner (spec 026), REFUNDED and e-mail to the customer (8 s pre-request). Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).
 }

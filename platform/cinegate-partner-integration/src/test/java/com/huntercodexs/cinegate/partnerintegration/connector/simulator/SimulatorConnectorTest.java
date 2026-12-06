@@ -153,4 +153,54 @@ public class SimulatorConnectorTest {
             assertEquals(errorCode, e.getErrorCode());
         }
     }
+
+    /*spec 026, R2: only reservation code, amount, method and deadline go to the partner*/
+    @Test
+    public void chargeSendsOnlyAmountMethodAndDeadlineAndTranslatesTheCharge() {
+        server.expect(requestTo(URL + "/reservations/abc-1/charge"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("X-Api-Key", "secret"))
+                .andExpect(content().json("{\"amount\":50.00,\"method\":\"PIX\",\"expiresAt\":\"2026-12-06T12:10:00\"}", true))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"chargeId\":\"c-1\",\"reservationCode\":\"abc-1\",\"method\":\"PIX\",\"amount\":50.0,"
+                                + "\"status\":\"PENDING\",\"pixQrCode\":\"PIX-PARTNER-SIM|c-1|50.00\","
+                                + "\"expiresAt\":\"2026-12-06T12:10:00\"}"));
+
+        Charge charge = connector.requestCharge(partner, ReservationCode.of("abc-1"),
+                new ChargeRequest(Money.of("50"), ChargeMethod.PIX, java.time.LocalDateTime.of(2026, 12, 6, 12, 10)));
+
+        assertEquals("c-1", charge.getChargeId());
+        assertEquals(ChargeStatus.PENDING, charge.getStatus());
+        assertEquals(Money.of("50"), charge.getAmount());
+        assertEquals("PIX-PARTNER-SIM|c-1|50.00", charge.getPixQrCode());
+        server.verify();
+    }
+
+    @Test
+    public void chargeErrorsAreTranslated() {
+        server.expect(requestTo(URL + "/reservations/abc-1/charge")).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.CONFLICT));
+        server.expect(requestTo(URL + "/reservations/abc-1/charge")).andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo(URL + "/reservations/abc-1/charge/refund")).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.CONFLICT));
+        server.expect(requestTo(URL + "/reservations/abc-1/charge")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"chargeId\":\"c-1\",\"status\":\"WHATEVER\"}", MediaType.APPLICATION_JSON));
+        ReservationCode code = ReservationCode.of("abc-1");
+
+        assertCode(8015, () -> connector.requestCharge(partner, code,
+                new ChargeRequest(Money.of("50"), ChargeMethod.CREDIT_CARD, null)));
+        assertCode(8014, () -> connector.charge(partner, code));
+        assertCode(8016, () -> connector.refundCharge(partner, code));
+        assertCode(8007, () -> connector.charge(partner, code));
+    }
+
+    private static void assertCode(int code, Runnable call) {
+        try {
+            call.run();
+            fail();
+        } catch (ApiException e) {
+            assertEquals(code, e.getErrorCode());
+        }
+    }
 }

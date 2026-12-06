@@ -13,7 +13,11 @@ public enum FaultOperation {
     SHOWTIME("GET", Pattern.compile("/showtimes/[0-9]+/?"), ApiError.SHOWTIME_NOT_FOUND),
     RESERVE("POST", Pattern.compile("/reservations/?"), ApiError.SEAT_UNAVAILABLE),
     CONFIRM("POST", Pattern.compile("/reservations/[A-Za-z0-9-]+/confirm/?"), ApiError.RESERVATION_EXPIRED),
-    RELEASE("POST", Pattern.compile("/reservations/[A-Za-z0-9-]+/release/?"), ApiError.INVALID_RESERVATION_STATE);
+    RELEASE("POST", Pattern.compile("/reservations/[A-Za-z0-9-]+/release/?"), ApiError.INVALID_RESERVATION_STATE),
+    CHARGE("POST", Pattern.compile("/reservations/[A-Za-z0-9-]+/charge/?"), ApiError.CHARGE_NOT_ALLOWED),
+    CHARGE_STATUS("GET", Pattern.compile("/reservations/[A-Za-z0-9-]+/charge/?"), ApiError.CHARGE_NOT_FOUND),
+    CHARGE_REFUND("POST", Pattern.compile("/reservations/[A-Za-z0-9-]+/charge/refund/?"),
+            ApiError.CHARGE_NOT_REFUNDABLE);
 
     private final String method;
     private final Pattern path;

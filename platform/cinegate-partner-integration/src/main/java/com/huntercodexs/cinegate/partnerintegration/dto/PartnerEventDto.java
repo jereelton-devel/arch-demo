@@ -22,7 +22,8 @@ public class PartnerEventDto {
     private String eventId;
 
     @Schema(example = "RESERVATION_EXPIRED", required = true,
-            allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED"})
+            allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED",
+                    "CHARGE_PAID", "CHARGE_REFUSED", "CHARGE_EXPIRED", "CHARGE_REFUNDED", "INVOICE_ISSUED"})
     private String type;
 
     @Schema(description = "ISO-8601 UTC", example = "2026-12-03T12:00:00Z", required = true)
@@ -35,9 +36,12 @@ public class PartnerEventDto {
     @Schema(description = "Showtime id in the partner system", example = "1", required = true)
     private String showtimeId;
 
-    @Schema(description = "Required by RESERVATION_* events")
+    @Schema(description = "Required by RESERVATION_*, CHARGE_* and INVOICE_ISSUED events")
     private String reservationCode;
 
     @Schema(description = "Required by SEATS_CHANGED", example = "[\"C3\", \"C4\"]")
     private List<String> seats;
+
+    @Schema(description = "Required by CHARGE_* and INVOICE_ISSUED events (spec 026)")
+    private PartnerEventChargeDto charge;
 }

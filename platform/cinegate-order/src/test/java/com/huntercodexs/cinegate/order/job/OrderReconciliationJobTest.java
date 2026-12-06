@@ -6,10 +6,9 @@ import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.CancelReason;
-import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
 import com.huntercodexs.cinegate.order.domain.OrderStatus;
-import com.huntercodexs.cinegate.order.domain.PaymentId;
-import com.huntercodexs.cinegate.order.domain.PaymentResult;
+import com.huntercodexs.cinegate.order.domain.PartnerCharge;
+import com.huntercodexs.cinegate.order.domain.ReservationCode;
 import com.huntercodexs.cinegate.order.service.OrderEventService;
 import com.huntercodexs.cinegate.order.service.OrderSettlement;
 import org.junit.Before;
@@ -36,20 +35,16 @@ public class OrderReconciliationJobTest {
     private OrderReconciliationJob job;
     private OrderRepository repository;
     private PartnerIntegrationClient partnerClient;
-    private PaymentClient paymentClient;
     private OrderSettlement settlement;
 
     @Before
     public void setUp() {
         repository = mock(OrderRepository.class);
         partnerClient = mock(PartnerIntegrationClient.class);
-        paymentClient = mock(PaymentClient.class);
-        InvoiceClient invoiceClient = mock(InvoiceClient.class);
         MailerClient mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull()))
-                .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-        settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, LATER);
+        when(mailerClient.send(any(), any(), any())).thenReturn(true);
+        settlement = settlement(repository, partnerClient, mailerClient, LATER);
         OrderEventService events = new OrderEventService();
         ReflectionTestUtils.setField(events, "repository", repository);
         ReflectionTestUtils.setField(events, "settlement", settlement);
@@ -58,10 +53,10 @@ public class OrderReconciliationJobTest {
         job.repository = repository;
         job.settlement = settlement;
         job.events = events;
-        job.paymentClient = paymentClient;
+        job.partnerClient = partnerClient;
     }
 
-    private void pending(OrderEntity... orders) {
+    private void pendingOrders(OrderEntity... orders) {
         when(repository.findByStatusAndUpdatedAtLessThanEqual(eq(OrderStatus.PAYMENT_PENDING), any()))
                 .thenReturn(Arrays.asList(orders));
     }
@@ -80,24 +75,27 @@ public class OrderReconciliationJobTest {
         verify(partnerClient, times(2)).release(PARTNER, CODE);
     }
 
+    /*spec 026: a lost CHARGE_PAID event is recovered by reading the charge in the partner*/
     @Test
-    public void lostPixCallbackIsRecovered() {
+    public void lostChargeEventIsRecovered() {
         at(settlement, NOW.plusMinutes(3));
-        OrderEntity order = pixPending(3L);
-        pending(order);
-        when(paymentClient.find(PIX_PAYMENT)).thenReturn(PaymentResult.of(PIX_PAYMENT, PaymentResult.Status.APPROVED));
+        OrderEntity order = pending(3L);
+        pendingOrders(order);
+        when(partnerClient.charge(PARTNER, CODE)).thenReturn(charge(PartnerCharge.Status.PAID));
 
         assertEquals(1, job.reconcile());
 
         assertEquals(OrderStatus.PAID, order.getStatus());
-        verify(partnerClient).confirm(PARTNER, CODE);
+        assertEquals("TX-1", order.getTransactionId());
+        assertEquals(PARTNER_INVOICE, order.getInvoiceNumber());
+        assertTrue(order.isTicketsSent());
     }
 
     @Test
-    public void pixStillPendingWaitsUntilTheToleranceEnds() {
-        OrderEntity order = pixPending(3L);
-        pending(order);
-        when(paymentClient.find(PIX_PAYMENT)).thenReturn(PaymentResult.of(PIX_PAYMENT, PaymentResult.Status.PENDING));
+    public void chargeStillPendingWaitsUntilTheToleranceEnds() {
+        OrderEntity order = pending(3L);
+        pendingOrders(order);
+        when(partnerClient.charge(PARTNER, CODE)).thenReturn(charge(PartnerCharge.Status.PENDING));
 
         at(settlement, EXPIRES.plusSeconds(10));
         assertEquals(0, job.reconcile());
@@ -110,25 +108,42 @@ public class OrderReconciliationJobTest {
     }
 
     @Test
-    public void pendingRefundsAreRetried() {
+    public void chargeUnknownInThePartnerExpiresAfterTheTolerance() {
+        OrderEntity order = pending(3L);
+        pendingOrders(order);
+        when(partnerClient.charge(PARTNER, CODE)).thenThrow(new ApiException(ApiError.CHARGE_NOT_FOUND));
+
+        at(settlement, EXPIRES.plusSeconds(10));
+        assertEquals(0, job.reconcile());
+        at(settlement, EXPIRES.plusSeconds(30));
+        assertEquals(1, job.reconcile());
+        assertEquals(CancelReason.EXPIRED, order.getCancelReason());
+    }
+
+    @Test
+    public void pendingRefundsAreAskedAgainUntilThePartnerRefunds() {
         OrderEntity order = paid(3L);
         order.refundForCanceledShowtime(NOW);
         when(repository.findByRefundRequestedAtIsNotNullAndRefundedAtIsNull()).thenReturn(Collections.singletonList(order));
+        when(partnerClient.refundCharge(PARTNER, CODE)).thenReturn(charge(PartnerCharge.Status.PAID))
+                .thenReturn(charge(PartnerCharge.Status.REFUNDED));
 
+        assertEquals("partner still processing", 0, job.reconcile());
+        assertTrue(order.isRefundPending());
         assertEquals(1, job.reconcile());
-
-        verify(paymentClient).refund(PaymentId.of(uuid(11)));
         assertFalse(order.isRefundPending());
+        verify(partnerClient, times(2)).refundCharge(PARTNER, CODE);
     }
 
     @Test
     public void oneFailureDoesNotStopTheOthers() {
-        OrderEntity unreachable = pixPending(3L);
-        OrderEntity refused = pixPending(4L);
-        ReflectionTestUtils.setField(refused, "paymentId", PaymentId.of(uuid(14)));
-        pending(unreachable, refused);
-        when(paymentClient.find(PIX_PAYMENT)).thenThrow(new ApiException(ApiError.PAYMENT_SERVICE_FAIL));
-        when(paymentClient.find(PaymentId.of(uuid(14)))).thenReturn(PaymentResult.of(PaymentId.of(uuid(14)), PaymentResult.Status.REFUSED));
+        OrderEntity unreachable = pending(3L);
+        OrderEntity refused = pending(4L);
+        ReservationCode other = ReservationCode.of("def");
+        ReflectionTestUtils.setField(refused, "reservationCode", other);
+        pendingOrders(unreachable, refused);
+        when(partnerClient.charge(PARTNER, CODE)).thenThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL));
+        when(partnerClient.charge(PARTNER, other)).thenReturn(charge(PartnerCharge.Status.REFUSED));
 
         assertEquals(1, job.reconcile());
 

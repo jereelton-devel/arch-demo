@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnerintegration.mapper;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.Charge;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.domain.Reservation;
 import com.huntercodexs.cinegate.partnerintegration.domain.Showtime;
@@ -40,6 +42,23 @@ public final class IntegrationMapper {
         dto.setSeats(reservation.getSeats().values());
         dto.setStatus(reservation.getStatus().name());
         dto.setExpiresAt(reservation.getExpiresAt());
+        return dto;
+    }
+
+    public static ChargeDto toCharge(Charge charge) {
+        ChargeDto dto = new ChargeDto();
+        dto.setChargeId(charge.getChargeId());
+        dto.setReservationCode(charge.getReservationCode().value());
+        dto.setMethod(charge.getMethod().name());
+        dto.setAmount(charge.getAmount().amount());
+        dto.setStatus(charge.getStatus().name());
+        dto.setCheckoutUrl(charge.getCheckoutUrl());
+        dto.setPixQrCode(charge.getPixQrCode());
+        dto.setExpiresAt(charge.getExpiresAt());
+        dto.setTransactionId(charge.getTransactionId());
+        dto.setPaidAt(charge.getPaidAt());
+        dto.setRefundedAt(charge.getRefundedAt());
+        dto.setInvoiceNumber(charge.getInvoiceNumber());
         return dto;
     }
 

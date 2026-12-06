@@ -1,0 +1,54 @@
+meta {
+  name: Get Paid Buyer Order
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{buyerAccessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("buyerReservationCode", res.body.reservationCode);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("payment.transactionId of the partner", function () {
+    expect(res.body.payment.transactionId.indexOf("TX-") === 0).to.equal(true);
+  });
+  test("invoice of the partner", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+  test("no pending charge", function () {
+    expect(res.body.charge == null).to.equal(true);
+  });
+  test("ticketsSent", function () {
+    expect(res.body.ticketsSent).to.equal(true);
+  });
+}
+
+docs {
+  Waits for CHARGE_PAID (5 s): PAID with the invoice of the partner.
+}

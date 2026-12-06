@@ -9,11 +9,11 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 
 | RF | Resumo | Situação | Base atual | Spec |
 |---|---|---|---|---|
-| RF001 | Compra online, formas de pagamento | parcial | checkout em etapas (reserva 10 min → tipos → confirmação → pagamento), cartão síncrono e PIX assíncrono com estorno (adquirente simulada) + INVOICE + MAILER (spec 003, concluída); conta, login e compra pelo cliente final (spec 015, concluída); CPF na nota por escolha do cliente (spec 016, concluída) | 026 (cobrança pelo parceiro), 018 (pós-venda), 017 (conta), 028 (ingresso/comprovante), 014 (frontend), BACKLOG (boleto, carteiras, pagamento pela plataforma) |
+| RF001 | Compra online, formas de pagamento | parcial | checkout em etapas (reserva 10 min → tipos → confirmação → pagamento) + MAILER (spec 003, concluída); conta, login e compra pelo cliente final (spec 015, concluída); dados do comprador e LGPD (spec 016, concluída); **cobrança pelo parceiro** (cartão no checkout dele ou PIX dele, status por evento, pagamento tardio e estorno pedidos ao parceiro, nota do parceiro; spec 026, concluída) | 018 (pós-venda), 017 (conta), 028 (ingresso/comprovante), 014 (frontend), BACKLOG (boleto, carteiras, pagamento pela plataforma) |
 | RF002 | Horários e disponibilidade por sala | parcial | sessões e assentos vêm do sistema do parceiro (PARTNER-INTEGRATION); mudanças chegam por eventos do parceiro (spec 003) | 009 |
 | RF003 | Gestão de salas (assentos, horários, capacidade) | não iniciado | hoje é responsabilidade do parceiro (questão aberta) | 009 |
 | RF004 | Catálogo de filmes | não iniciado | — | 008 |
-| RF005 | Integração com terceiros (pagamento, fidelidade, marketing) | parcial | `PartnerConnector` bidirecional (eventos do parceiro via ROUTER com HMAC), `PaymentGateway`, `InvoiceIssuer` (simulados; spec 003) | BACKLOG |
+| RF005 | Integração com terceiros (pagamento, fidelidade, marketing) | parcial | `PartnerConnector` bidirecional (eventos do parceiro via ROUTER com HMAC; spec 003) com a cobrança do parceiro (`requestCharge`, `charge`, `refundCharge`, eventos `CHARGE_*`/`INVOICE_ISSUED`; spec 026); `PaymentGateway` e `InvoiceIssuer` simulados, fora do fluxo de compra | BACKLOG (modo `PLATFORM`) |
 | RF006 | Relatórios e estatísticas | não iniciado | — | 011 |
 | RF007 | Personalização da interface | não iniciado | — | 014 |
 | RF008 | Promoções, cupons, códigos promocionais | não iniciado | — | 010 |
@@ -80,7 +80,7 @@ renumerados; 019, 020, 016 e 022 concluídas ficam no histórico acima e na tabe
 
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
-| 1 | 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) (rascunho) | O ORDER pede a cobrança ao parceiro (`PartnerConnector.requestCharge`), o cliente paga no ambiente do parceiro, o status chega por evento HMAC + reconciliação; estorno pedido ao parceiro; nota fiscal do ingresso emitida pelo parceiro; PAYMENT e INVOICE fora do fluxo padrão (mantidos) | IMPL009 | 003, 016, 022, 025 |
+| 1 | 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) (**concluída**, 2026-12-06) | O ORDER pede a cobrança ao parceiro (`PartnerConnector.requestCharge`), o cliente paga no ambiente do parceiro, o status chega por evento HMAC + reconciliação; estorno pedido ao parceiro; nota fiscal do ingresso emitida pelo parceiro; PAYMENT e INVOICE fora do fluxo padrão (mantidos) | IMPL009 | 003, 016, 022, 025 |
 | 2 | 018 | Consistência do pós-venda (revista) | O que sobra depois da 026: MAILER grava `FAILED` em toda falha de envio, nota do parceiro × estorno, pedido pago sem nota do parceiro, **bloqueio distribuído dos jobs `@Scheduled`** (ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 026 |
 | 3 | 024 | Serviço de auditoria (CINEGATE-AUDIT) | Auditoria da plataforma: exclusão dos dados do usuário (exigida pela 017), acessos a dado pessoal (migra os `personal_data_access_log` do USERS e do INVOICE) e outras ações sensíveis; append-only, sem dado pessoal, gravação por rotas `/internal/`; desenho no `BACKLOG.md` | IMPL015/033 | 016 |
 | 3 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos, exportação e exclusão da conta (art. 18 da LGPD), limpeza de dados órfãos; a exclusão afeta **todos os serviços** com dado do usuário (por API ou evento) e fica registrada no CINEGATE-AUDIT (decisão do usuário, 2026-12-06; ver `AGENTS.md`) | IMPL005/015 | 015, 016, 024 |
@@ -157,7 +157,7 @@ domínio e na 012.
    sabendo do status da venda (pago, recusado, expirado, estornado); dinheiro, meio de pagamento e adquirente são do
    parceiro. A plataforma cobra o parceiro **depois**, com prazo maior, em etapas separadas: **vendas** → **faturamento**
    (medição e fatura) → **cobrança**. Fatura = **mensalidade fixa do plano + taxa por ingresso vendido + recursos
-   premium**. Muda o CINEGATE-PAYMENT e parte da 018 → **spec 026** (pontos em aberto da L6 decididos em 2026-12-06: nota do ingresso emitida pelo parceiro, cobrança vence com a reserva, pagamento tardio estornado, ressalva de LGPD para o checkout do parceiro, parceiro sem sistema de pagamento sem venda online paga até o modo `PLATFORM`); faturamento e cobrança da fatura → **specs 030/031**. **Futuro (decisão do usuário, 2026-12-06):** opção completa
+   premium**. Muda o CINEGATE-PAYMENT e parte da 018 → **spec 026** (pontos em aberto da L6 decididos em 2026-12-06: nota do ingresso emitida pelo parceiro, cobrança vence com a reserva, pagamento tardio estornado, ressalva de LGPD para o checkout do parceiro, parceiro sem sistema de pagamento sem venda online paga até o modo `PLATFORM`; **spec 026 concluída em 2026-12-06**); faturamento e cobrança da fatura → **specs 030/031**. **Futuro (decisão do usuário, 2026-12-06):** opção completa
    de cobrança e pagamento **pela plataforma**, escolhida pelo parceiro que não tem sistema de pagamento ou não quer
    usá-lo (o CINEGATE-PAYMENT atual é a base; BACKLOG). Análise e pontos em aberto:
    [`../business/analise-0001.md`](../business/analise-0001.md) (L6/L7). Specs reservadas em 2026-12-06 (ordem aprovada): 026–032.

@@ -20,8 +20,14 @@ auth:bearer {
 
 body:json {
   {
-    "method": "CREDIT_CARD",
-    "cardToken": "tok_visa"
+    "method": "CREDIT_CARD"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    const c = res.body.charge || {};
+    bru.setVar("lateEventChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -29,7 +35,20 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("status = PAID", function () {
-    expect(res.body.status).to.equal("PAID");
+  test("status = PAYMENT_PENDING", function () {
+    expect(res.body.status).to.equal("PAYMENT_PENDING");
   });
+  test("charge.method = CREDIT_CARD", function () {
+    expect(res.body.charge.method).to.equal("CREDIT_CARD");
+  });
+  test("charge.checkoutUrl of the partner", function () {
+    expect(res.body.charge.checkoutUrl.indexOf("/charges/") > 0).to.equal(true);
+  });
+  test("charge.expiresAt", function () {
+    expect(res.body.charge.expiresAt).to.not.equal(null);
+  });
+}
+
+docs {
+  Spec 026: the platform asks the partner (CINEGATE-PARTNER-INTEGRATION) to charge the reservation, sending only reservation code, amount, method and deadline. The order is PAYMENT_PENDING with the partner checkout (card) or PIX; the customer pays in the partner environment.
 }

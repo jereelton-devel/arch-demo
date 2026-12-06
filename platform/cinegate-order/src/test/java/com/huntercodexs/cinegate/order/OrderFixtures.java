@@ -34,7 +34,8 @@ public final class OrderFixtures {
     public static final ShowtimeId SHOWTIME = ShowtimeId.of("1");
     public static final SeatSelection SEATS = SeatSelection.of(Arrays.asList("F7", "F8"));
     public static final ReservationCode CODE = ReservationCode.of("abc");
-    public static final PaymentId PIX_PAYMENT = PaymentId.of(uuid(13));
+    public static final ChargeId CHARGE = ChargeId.of("c-1");
+    public static final InvoiceNumber PARTNER_INVOICE = InvoiceNumber.of("NFP-ABCDEF12");
 
     private OrderFixtures() {
     }
@@ -63,28 +64,33 @@ public final class OrderFixtures {
         return order;
     }
 
-    public static OrderEntity pixPending(long id) {
+    /*charge of the partner (spec 026) in a given status: PAID carries the proof of payment and the invoice*/
+    public static PartnerCharge charge(PartnerCharge.Status status) {
+        boolean paid = status == PartnerCharge.Status.PAID || status == PartnerCharge.Status.REFUNDED;
+        return new PartnerCharge(CHARGE, status, ChargeMethod.PIX, null, "PIX-PARTNER-SIM|c-1|48.00", EXPIRES,
+                paid ? "TX-1" : null, paid ? NOW.plusMinutes(1) : null, paid ? PARTNER_INVOICE : null);
+    }
+
+    /*charge asked to the partner: waiting for the customer to pay in the partner environment*/
+    public static OrderEntity pending(long id) {
         OrderEntity order = confirmed(id);
-        order.awaitPixPayment(PIX_PAYMENT, "qr", EXPIRES, NOW);
+        order.awaitCharge(charge(PartnerCharge.Status.PENDING), NOW);
         return order;
     }
 
     public static OrderEntity paid(long id) {
-        OrderEntity order = confirmed(id);
-        order.markPaid(PaymentId.of(uuid(11)), NOW);
-        order.attachInvoice(InvoiceNumber.of("SIM-2026-ABCDEF12"), NOW);
+        OrderEntity order = pending(id);
+        order.markPaid(charge(PartnerCharge.Status.PAID), NOW);
+        order.attachInvoice(PARTNER_INVOICE, NOW);
         order.markTicketsSent(NOW);
         return order;
     }
 
     public static OrderSettlement settlement(OrderRepository repository, PartnerIntegrationClient partnerClient,
-                                             PaymentClient paymentClient, InvoiceClient invoiceClient,
                                              MailerClient mailerClient, LocalDateTime now) {
         OrderSettlement settlement = new OrderSettlement();
         ReflectionTestUtils.setField(settlement, "repository", repository);
         ReflectionTestUtils.setField(settlement, "partnerClient", partnerClient);
-        ReflectionTestUtils.setField(settlement, "paymentClient", paymentClient);
-        ReflectionTestUtils.setField(settlement, "invoiceClient", invoiceClient);
         ReflectionTestUtils.setField(settlement, "mailerClient", mailerClient);
         ReflectionTestUtils.setField(settlement, "usersClient", mock(UsersClient.class));
         at(settlement, now);

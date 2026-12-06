@@ -20,8 +20,14 @@ auth:bearer {
 
 body:json {
   {
-    "method": "CREDIT_CARD",
-    "cardToken": "tok_visa"
+    "method": "PIX"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    const c = res.body.charge || {};
+    bru.setVar("journeyCharge2", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -29,10 +35,20 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("status = PAID", function () {
-    expect(res.body.status).to.equal("PAID");
+  test("status = PAYMENT_PENDING", function () {
+    expect(res.body.status).to.equal("PAYMENT_PENDING");
   });
-  test("tickets issued", function () {
-    expect(res.body.tickets.length).to.equal(1);
+  test("charge.method = PIX", function () {
+    expect(res.body.charge.method).to.equal("PIX");
   });
+  test("charge.pixQrCode of the partner", function () {
+    expect(res.body.charge.pixQrCode.indexOf("PIX-PARTNER-SIM|") === 0).to.equal(true);
+  });
+  test("charge.expiresAt", function () {
+    expect(res.body.charge.expiresAt).to.not.equal(null);
+  });
+}
+
+docs {
+  UC2: the logged-in customer pays with the PIX of the partner (spec 026).
 }

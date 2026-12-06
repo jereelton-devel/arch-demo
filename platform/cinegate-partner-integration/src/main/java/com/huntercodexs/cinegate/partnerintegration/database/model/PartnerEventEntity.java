@@ -1,5 +1,8 @@
 package com.huntercodexs.cinegate.partnerintegration.database.model;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeMethod;
+import com.huntercodexs.cinegate.partnerintegration.domain.Money;
+import java.math.BigDecimal;
 import com.huntercodexs.cinegate.partnerintegration.domain.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -49,6 +52,25 @@ public class PartnerEventEntity {
     @Column(length = 60)
     private String seats;
 
+    /*CHARGE_* and INVOICE_ISSUED (spec 026): charge data, never personal data of the payer*/
+    @Column(length = 64)
+    private String chargeId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 12)
+    private ChargeMethod chargeMethod;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal chargeAmount;
+
+    @Column(length = 64)
+    private String transactionId;
+
+    private LocalDateTime paidAt;
+
+    @Column(length = 30)
+    private String invoiceNumber;
+
     @Column(nullable = false)
     private LocalDateTime occurredAt;
 
@@ -78,6 +100,22 @@ public class PartnerEventEntity {
         event.receivedAt = receivedAt;
         event.status = PartnerEventStatus.PENDING;
         return event;
+    }
+
+    /** Charge data of a CHARGE_* / INVOICE_ISSUED event (validated by the caller). */
+    public PartnerEventEntity withCharge(String chargeId, ChargeMethod method, Money amount, String transactionId,
+                                         LocalDateTime paidAt, String invoiceNumber) {
+        this.chargeId = chargeId;
+        this.chargeMethod = method;
+        this.chargeAmount = amount == null ? null : amount.amount();
+        this.transactionId = transactionId;
+        this.paidAt = paidAt;
+        this.invoiceNumber = invoiceNumber;
+        return this;
+    }
+
+    public boolean hasCharge() {
+        return chargeId != null;
     }
 
     public List<String> seatList() {

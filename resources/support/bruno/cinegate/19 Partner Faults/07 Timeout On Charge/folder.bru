@@ -1,0 +1,8 @@
+meta {
+  name: 07 Timeout On Charge
+  seq: 8
+}
+
+docs {
+  Spec 026: the partner answers the charge after the platform gave up (502 5009, the order stays CONFIRMED). Asking again returns the charge the partner created meanwhile (one charge per reservation, D8) and the purchase goes on.
+}

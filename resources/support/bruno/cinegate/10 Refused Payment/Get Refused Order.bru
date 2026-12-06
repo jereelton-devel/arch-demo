@@ -1,0 +1,42 @@
+meta {
+  name: Get Refused Order
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = PAYMENT_REFUSED", function () {
+    expect(res.body.cancelReason).to.equal("PAYMENT_REFUSED");
+  });
+  test("no tickets", function () {
+    expect(res.body.tickets.length).to.equal(0);
+  });
+}
+
+docs {
+  Waits for the CHARGE_REFUSED event (5 s): the order is CANCELED (cancelReason PAYMENT_REFUSED), without tickets.
+}

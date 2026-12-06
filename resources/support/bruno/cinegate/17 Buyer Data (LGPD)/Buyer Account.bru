@@ -22,8 +22,8 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("terms 1.1", function () {
-    expect(res.body.termsVersion).to.equal("1.1");
+  test("terms 1.2", function () {
+    expect(res.body.termsVersion).to.equal("1.2");
   });
   test("no notice", function () {
     expect(res.body.termsUpdateAvailable).to.equal(false);
@@ -37,5 +37,5 @@ tests {
 }
 
 docs {
-  Account created on terms 1.1: no new-terms notice; masked CPF.
+  Account created on terms 1.2: no new-terms notice; masked CPF.
 }

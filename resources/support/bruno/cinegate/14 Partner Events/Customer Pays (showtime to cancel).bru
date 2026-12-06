@@ -1,0 +1,34 @@
+meta {
+  name: Customer Pays (showtime to cancel)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{canceledShowtimeChargeId}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "APPROVED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).
+}

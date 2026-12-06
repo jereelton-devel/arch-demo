@@ -3,7 +3,6 @@ package com.huntercodexs.cinegate.order.client;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.UserId;
-import com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto;
 import com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto;
 import org.junit.Before;
 import org.junit.Test;
@@ -43,11 +42,6 @@ public class UsersClientTest {
                 body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
     }
 
-    private void identityAnswers(RuntimeException error) {
-        when(routerClient.exchangeInternal(eq(HttpMethod.GET), eq(UsersClient.INVOICE_IDENTITY_PATH), any(),
-                eq(InvoiceBuyerCallDto.class), eq(uuid(7)), eq(uuid(3)))).thenThrow(error);
-    }
-
     private static int code(Runnable call) {
         try {
             call.run();
@@ -80,40 +74,5 @@ public class UsersClientTest {
         assertEquals(5008, code(() -> client.summary(UserId.of(uuid(7)))));
         assertEquals(5008, code(() -> client.summary(UserId.of(uuid(7)))));
         assertEquals(5008, code(() -> client.summary(UserId.of(uuid(7)))));
-    }
-
-    @Test
-    public void invoiceIdentityAlwaysWithTheInternalAccount() {
-        InvoiceBuyerCallDto buyer = new InvoiceBuyerCallDto("Maria", "52998224725");
-        when(routerClient.exchangeInternal(eq(HttpMethod.GET), eq(UsersClient.INVOICE_IDENTITY_PATH), any(),
-                eq(InvoiceBuyerCallDto.class), eq(uuid(7)), eq(uuid(3)))).thenReturn(ResponseEntity.ok(buyer));
-        assertSame(buyer, client.invoiceIdentity(UserId.of(uuid(7)), uuid(3)).orElse(null));
-        verify(routerClient, never()).exchange(any(), any(), any(), any(), any());
-        assertEquals("InvoiceBuyerCallDto(***)", buyer.toString());
-    }
-
-    @Test
-    public void userGoneOrWithoutCpfIssuesTheInvoiceWithoutBuyer() {
-        identityAnswers(error(HttpStatus.NOT_FOUND, 2001));
-        assertEquals(Optional.empty(), client.invoiceIdentity(UserId.of(uuid(7)), uuid(3)));
-        reset(routerClient);
-        identityAnswers(error(HttpStatus.UNPROCESSABLE_ENTITY, 2011));
-        assertEquals(Optional.empty(), client.invoiceIdentity(UserId.of(uuid(7)), uuid(3)));
-    }
-
-    @Test
-    public void otherFailuresStopTheInvoice() {
-        identityAnswers(error(HttpStatus.NOT_FOUND, 9999));
-        assertEquals(5008, code(() -> client.invoiceIdentity(UserId.of(uuid(7)), uuid(3))));
-        reset(routerClient);
-        identityAnswers(error(HttpStatus.FORBIDDEN, 50011));
-        assertEquals(5008, code(() -> client.invoiceIdentity(UserId.of(uuid(7)), uuid(3))));
-        reset(routerClient);
-        identityAnswers(new ResourceAccessException("down"));
-        assertEquals(5008, code(() -> client.invoiceIdentity(UserId.of(uuid(7)), uuid(3))));
-        reset(routerClient);
-        when(routerClient.exchangeInternal(eq(HttpMethod.GET), eq(UsersClient.INVOICE_IDENTITY_PATH), any(),
-                eq(InvoiceBuyerCallDto.class), eq(uuid(7)), eq(uuid(3)))).thenReturn(ResponseEntity.ok(new InvoiceBuyerCallDto()));
-        assertEquals(5008, code(() -> client.invoiceIdentity(UserId.of(uuid(7)), uuid(3))));
     }
 }

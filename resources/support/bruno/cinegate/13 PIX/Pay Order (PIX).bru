@@ -26,7 +26,8 @@ body:json {
 
 script:post-response {
   if (res.status >= 200 && res.status < 300) {
-    bru.setVar("pixPaymentId", res.body.paymentId);
+    const c = res.body.charge || {};
+    bru.setVar("pixChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -37,11 +38,17 @@ tests {
   test("status = PAYMENT_PENDING", function () {
     expect(res.body.status).to.equal("PAYMENT_PENDING");
   });
-  test("pix.qrCode", function () {
-    expect(res.body.pix.qrCode).to.not.equal(null);
+  test("charge.method = PIX", function () {
+    expect(res.body.charge.method).to.equal("PIX");
+  });
+  test("charge.pixQrCode of the partner", function () {
+    expect(res.body.charge.pixQrCode.indexOf("PIX-PARTNER-SIM|") === 0).to.equal(true);
+  });
+  test("charge.expiresAt", function () {
+    expect(res.body.charge.expiresAt).to.not.equal(null);
   });
 }
 
 docs {
-  PIX: the order becomes PAYMENT_PENDING with pix.qrCode, valid until the reservation ends (pix.expiresAt). The simulated acquirer settles the PIX in ~5 s (payment.simulator.pix-settle-seconds) and CINEGATE-PAYMENT notifies ORDER through the internal route (Access-Code SYS-INTERNAL).
+  Spec 026: PIX of the partner. The order is PAYMENT_PENDING with charge.pixQrCode (PIX payload of the partner), valid until the reservation ends (charge.expiresAt).
 }

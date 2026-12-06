@@ -5,7 +5,6 @@ import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.OrderKey;
 import com.huntercodexs.cinegate.order.domain.UserId;
-import com.huntercodexs.cinegate.order.dto.OrderConfirmRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
@@ -86,21 +85,18 @@ public class OrderController {
     }
 
     @Operation(summary = "Confirm the order (ticket types and total locked; idempotent)",
-            description = "Checks that the seat reservation is still alive in the partner. Optional body (spec 016): "
-                    + "{\"documentOnInvoice\": true} puts the name and CPF of the customer on the invoice; it can be "
-                    + "changed by confirming again until the payment")
+            description = "Checks that the seat reservation is still alive in the partner. Spec 026: the invoice is "
+                    + "issued by the partner; the customer informs the CPF for it in the partner checkout")
     @ApiResponse(responseCode = "404", description = "Order not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "Reservation expired (5013, order canceled) or order not "
             + "RESERVED (5019)", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @ApiResponse(responseCode = "422", description = "Ticket types not chosen for every seat (5014) or "
-            + "\"CPF na nota\" without a CPF in the account (5022)",
+    @ApiResponse(responseCode = "422", description = "Ticket types not chosen for every seat (5014)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @PostMapping("/{id:" + PublicId.PATTERN + "}/confirm")
     public OrderResponseDto confirm(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                    @PathVariable String id,
-                                    @RequestBody(required = false) OrderConfirmRequestDto request) {
-        return service.confirm(id, customerOf(customer), request == null ? null : request.getDocumentOnInvoice());
+                                    @PathVariable String id) {
+        return service.confirm(id, customerOf(customer));
     }
 
     @Operation(summary = "List orders (optionally of one user; a logged customer only sees its own)")
@@ -119,17 +115,18 @@ public class OrderController {
         return service.get(id, customerOf(customer));
     }
 
-    @Operation(summary = "Pay a CONFIRMED order",
-            description = "Card approved: seats confirmed in the partner, status PAID, tickets, invoice and e-mail. "
-                    + "Refused: seats released, status CANCELED (cancelReason PAYMENT_REFUSED). "
-                    + "PIX: status PAYMENT_PENDING with pix.qrCode (valid until the reservation ends). All return 200")
+    @Operation(summary = "Pay a CONFIRMED order: the charge is asked to the partner (spec 026)",
+            description = "Status PAYMENT_PENDING with charge.checkoutUrl (CREDIT_CARD) or charge.pixQrCode (PIX), "
+                    + "valid until the reservation ends: the customer pays in the partner environment. The partner "
+                    + "tells the result (PAID with tickets and e-mail, or CANCELED PAYMENT_REFUSED/EXPIRED). Asking "
+                    + "again on a PAYMENT_PENDING order returns the same charge")
     @ApiResponse(responseCode = "404", description = "Order not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "The order cannot be paid (not CONFIRMED, 5010) or the "
             + "reservation expired (5013)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @ApiResponse(responseCode = "502", description = "CINEGATE-PAYMENT, CINEGATE-PARTNER-INTEGRATION or "
-            + "CINEGATE-INVOICE failure", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "502", description = "CINEGATE-PARTNER-INTEGRATION failure",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @PostMapping(path = "/{id:" + PublicId.PATTERN + "}/pay", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OrderResponseDto pay(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
                                 @PathVariable String id, @Valid @RequestBody OrderPaymentRequestDto payment) {

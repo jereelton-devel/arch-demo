@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.partnersimulator.service;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
+import com.huntercodexs.cinegate.partnersimulator.database.repository.ChargeRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
 import com.huntercodexs.cinegate.partnersimulator.demo.DemoSettings;
@@ -40,6 +41,11 @@ public class ReservationServiceTest {
         service.events = mock(PartnerEvents.class);
         service.clock = Clock.fixed(NOW, ZoneOffset.UTC);
         service.settings = new DemoSettings(10);
+        service.charges = new ChargeService();
+        service.charges.chargeRepository = mock(ChargeRepository.class);
+        service.charges.events = service.events;
+        service.charges.clock = service.clock;
+        when(service.charges.chargeRepository.findByReservation(any())).thenReturn(Optional.empty());
 
         showtime = ShowtimeEntity.create("Filme", "Sala 1", LocalDateTime.of(2026, 12, 4, 19, 0), Money.of("30"),
                 RoomLayout.of(2, 2));

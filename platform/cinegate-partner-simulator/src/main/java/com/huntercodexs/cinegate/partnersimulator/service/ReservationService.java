@@ -49,6 +49,9 @@ public class ReservationService {
     @Autowired
     DemoSettings settings;
 
+    @Autowired
+    ChargeService charges;
+
     /**
      * With an Idempotency-Key, a retry (same key, showtime and seats) returns the reservation already created;
      * the same key with another showtime/seats is rejected (409).
@@ -102,13 +105,18 @@ public class ReservationService {
                 .collect(Collectors.toList());
     }
 
-    /** Expires one reservation (own transaction) and notifies the platform. Returns false if it was not due. */
+    /**
+     * Expires one reservation (own transaction) and notifies the platform: CHARGE_EXPIRED when it had a pending charge
+     * (spec 026), otherwise RESERVATION_EXPIRED. Returns false if it was not due.
+     */
     public boolean expire(String code) {
         ReservationEntity reservation = find(code);
         if (!reservation.expire(now())) {
             return false;
         }
-        events.publishAfterCommit(event(PartnerEventType.RESERVATION_EXPIRED, reservation));
+        if (!charges.expireWith(reservation)) {
+            events.publishAfterCommit(event(PartnerEventType.RESERVATION_EXPIRED, reservation));
+        }
         return true;
     }
 

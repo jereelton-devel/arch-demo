@@ -1,5 +1,13 @@
 package com.huntercodexs.cinegate.order.client;
 
+import com.huntercodexs.cinegate.order.domain.ChargeId;
+import com.huntercodexs.cinegate.order.domain.ChargeMethod;
+import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
+import com.huntercodexs.cinegate.order.domain.PartnerCharge;
+import com.huntercodexs.cinegate.order.dto.integration.IntegrationChargeDto;
+import com.huntercodexs.cinegate.order.dto.integration.IntegrationChargeRequestDto;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
@@ -37,7 +45,8 @@ public class PartnerIntegrationClient {
     static final String SHOWTIME_PATH = PARTNER_PATH + "/showtimes/{showtimeId}";
     static final String RESERVATIONS_PATH = PARTNER_PATH + "/reservations";
     static final String RELEASE_PATH = RESERVATIONS_PATH + "/{code}/release";
-    static final String CONFIRM_PATH = RESERVATIONS_PATH + "/{code}/confirm";
+    static final String CHARGE_PATH = RESERVATIONS_PATH + "/{code}/charge";
+    static final String REFUND_PATH = CHARGE_PATH + "/refund";
     private static final String RESERVED = "RESERVED";
 
     /*CINEGATE-PARTNER-INTEGRATION error codes that mean something to the order; any other is an integration failure*/
@@ -51,6 +60,10 @@ public class PartnerIntegrationClient {
         /*confirm/release of a reservation that no longer exists or expired in the partner*/
         ERRORS.put(8004, ApiError.RESERVATION_EXPIRED);
         ERRORS.put(8005, ApiError.RESERVATION_EXPIRED);
+        /*spec 026: charge of a reservation*/
+        ERRORS.put(8014, ApiError.CHARGE_NOT_FOUND);
+        ERRORS.put(8015, ApiError.RESERVATION_EXPIRED);
+        ERRORS.put(8016, ApiError.CHARGE_NOT_REFUNDABLE);
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -95,9 +108,37 @@ public class PartnerIntegrationClient {
                 .collect(Collectors.toSet());
     }
 
-    public void confirm(PartnerId partnerId, ReservationCode code) {
-        call(() -> routerClient.exchange(HttpMethod.POST, CONFIRM_PATH, null, String.class,
-                partnerId.value(), code.value()).getBody());
+    /**
+     * Spec 026: asks the partner to charge the reservation (one charge per reservation: asking again returns it).
+     * Only reservation code, amount, method and deadline go to the partner. Reservation no longer held -> 5013.
+     */
+    public PartnerCharge requestCharge(PartnerId partnerId, ReservationCode code, Money amount, ChargeMethod method,
+                                       LocalDateTime expiresAt) {
+        IntegrationChargeRequestDto request = new IntegrationChargeRequestDto(amount.amount(), method.name(),
+                expiresAt == null ? null : DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(expiresAt));
+        IntegrationChargeDto dto = call(() -> routerClient.exchange(HttpMethod.POST, CHARGE_PATH, request,
+                IntegrationChargeDto.class, partnerId.value(), code.value()).getBody());
+        return charge(dto);
+    }
+
+    /** Current state of the charge in the partner (reconciliation). No charge -> 5023. */
+    public PartnerCharge charge(PartnerId partnerId, ReservationCode code) {
+        return charge(call(() -> routerClient.exchange(HttpMethod.GET, CHARGE_PATH, null, IntegrationChargeDto.class,
+                partnerId.value(), code.value()).getBody()));
+    }
+
+    /** Asks the partner to refund the paid charge. Idempotent. Not paid -> 5024. */
+    public PartnerCharge refundCharge(PartnerId partnerId, ReservationCode code) {
+        return charge(call(() -> routerClient.exchange(HttpMethod.POST, REFUND_PATH, null, IntegrationChargeDto.class,
+                partnerId.value(), code.value()).getBody()));
+    }
+
+    private static PartnerCharge charge(IntegrationChargeDto dto) {
+        return translate(() -> new PartnerCharge(ChargeId.of(dto.getChargeId()),
+                PartnerCharge.Status.valueOf(dto.getStatus()),
+                dto.getMethod() == null ? null : ChargeMethod.valueOf(dto.getMethod()),
+                dto.getCheckoutUrl(), dto.getPixQrCode(), dto.getExpiresAt(), dto.getTransactionId(), dto.getPaidAt(),
+                dto.getInvoiceNumber() == null ? null : InvoiceNumber.of(dto.getInvoiceNumber())));
     }
 
     public void release(PartnerId partnerId, ReservationCode code) {

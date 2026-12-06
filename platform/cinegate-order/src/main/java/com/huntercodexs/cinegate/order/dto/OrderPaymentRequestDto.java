@@ -11,18 +11,14 @@ import javax.validation.constraints.Pattern;
 
 @Getter
 @Setter
-@ToString(exclude = "cardToken")
+@ToString
 @NoArgsConstructor
-@Schema(name = "Order Payment Request")
+@Schema(name = "Order Payment Request", description = "Spec 026: the charge is asked to the partner; the customer "
+        + "pays in the partner environment (card checkout or PIX). No card data goes through the platform")
 public class OrderPaymentRequestDto {
 
-    @Schema(example = "CREDIT_CARD", allowableValues = {"PIX", "CREDIT_CARD"}, required = true)
+    @Schema(example = "PIX", allowableValues = {"PIX", "CREDIT_CARD"}, required = true)
     @NotBlank
     @Pattern(regexp = "PIX|CREDIT_CARD")
     private String method;
-
-    @Schema(description = "Card token from the acquirer (CREDIT_CARD only). Simulated acquirer: tok_declined and "
-            + "tok_insufficient_funds are refused, any other token is approved", example = "tok_visa")
-    @Pattern(regexp = "tok_[a-z0-9_]{3,40}")
-    private String cardToken;
 }

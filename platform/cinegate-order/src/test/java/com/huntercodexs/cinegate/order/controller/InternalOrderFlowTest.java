@@ -27,7 +27,7 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -48,7 +48,6 @@ public class InternalOrderFlowTest {
     private OrderRepository repository;
     private ProcessedPartnerEventRepository processed;
     private PartnerIntegrationClient partnerClient;
-    private PaymentClient paymentClient;
     private MailerClient mailerClient;
     private OrderSettlement settlement;
     private MockMvc mvc;
@@ -58,13 +57,11 @@ public class InternalOrderFlowTest {
         repository = mock(OrderRepository.class);
         processed = mock(ProcessedPartnerEventRepository.class);
         partnerClient = mock(PartnerIntegrationClient.class);
-        paymentClient = mock(PaymentClient.class);
         mailerClient = mock(MailerClient.class);
-        InvoiceClient invoiceClient = mock(InvoiceClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
-        settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
+        when(partnerClient.refundCharge(PARTNER, CODE)).thenReturn(charge(PartnerCharge.Status.REFUNDED));
+        settlement = settlement(repository, partnerClient, mailerClient, NOW.plusMinutes(2));
         OrderEventService service = new OrderEventService();
         ReflectionTestUtils.setField(service, "repository", repository);
         ReflectionTestUtils.setField(service, "processedEvents", processed);
@@ -81,86 +78,78 @@ public class InternalOrderFlowTest {
     }
 
     private OrderEntity stored(OrderEntity order) {
-        when(repository.findByPublicId(order.getPublicId())).thenReturn(Optional.of(order));
+        when(repository.findByPartnerIdAndReservationCode(PARTNER, CODE)).thenReturn(Collections.singletonList(order));
         return order;
     }
 
-    private ResultActions paymentEvent(long orderId, String status) throws Exception {
-        return mvc.perform(post(API + "/internal/orders/" + uuid(orderId) + "/payment-events")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"paymentId\":\"" + uuid(13) + "\",\"orderId\":\"" + uuid(orderId) + "\",\"status\":\"" + status + "\","
-                        + "\"transactionId\":\"SIM-PIX-1\",\"settledAt\":\"2026-12-03T12:02:00\"}"));
+    private ResultActions partnerEvent(String eventId, String type) throws Exception {
+        return partnerEvent(eventId, type, null);
     }
 
-    private ResultActions partnerEvent(String eventId, String type) throws Exception {
+    private ResultActions partnerEvent(String eventId, String type, String charge) throws Exception {
         return mvc.perform(post(API + "/internal/partner-events").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"eventId\":\"" + eventId + "\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"" + type + "\","
-                        + "\"showtimeId\":\"1\",\"reservationCode\":\"abc\",\"occurredAt\":\"2026-12-03T12:01:00\"}"));
+                        + "\"showtimeId\":\"1\",\"reservationCode\":\"abc\",\"occurredAt\":\"2026-12-03T12:01:00\""
+                        + (charge == null ? "" : ",\"charge\":" + charge) + "}"));
+    }
+
+    private static final String PAID = "{\"chargeId\":\"c-1\",\"method\":\"PIX\",\"amount\":48.00,"
+            + "\"transactionId\":\"TX-1\",\"paidAt\":\"2026-12-03T12:01:00\",\"invoiceNumber\":\"NFP-ABCDEF12\"}";
+
+    /* ---------- charge events of the partner (spec 026) ---------- */
+
+    @Test
+    public void chargePaidPaysTheOrder() throws Exception {
+        OrderEntity order = stored(pending(3L));
+        partnerEvent("e1", "CHARGE_PAID", PAID)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PROCESSED"))
+                .andExpect(jsonPath("$.orders").value(1));
+        assertEquals(OrderStatus.PAID, order.getStatus());
+        assertEquals(PARTNER_INVOICE, order.getInvoiceNumber());
+        assertEquals(2, order.getTickets().size());
+        verifyZeroInteractions(partnerClient);
     }
 
     @Test
-    public void pixApprovedPaysTheOrder() throws Exception {
-        stored(pixPending(3L));
-        paymentEvent(3, "APPROVED")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PAID"))
-                .andExpect(jsonPath("$.invoiceNumber").value("SIM-2026-ABCDEF12"))
-                .andExpect(jsonPath("$.tickets.length()").value(2))
-                .andExpect(jsonPath("$.pix").doesNotExist());
-        verify(partnerClient).confirm(PARTNER, CODE);
-    }
-
-    @Test
-    public void pixExpiredCancelsAndReleases() throws Exception {
-        stored(pixPending(3L));
-        paymentEvent(3, "EXPIRED")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELED"))
-                .andExpect(jsonPath("$.cancelReason").value("EXPIRED"));
+    public void chargeExpiredCancelsAndReleases() throws Exception {
+        OrderEntity order = stored(pending(3L));
+        partnerEvent("e1", "CHARGE_EXPIRED", "{\"chargeId\":\"c-1\"}").andExpect(status().isOk());
+        assertEquals(CancelReason.EXPIRED, order.getCancelReason());
         verify(partnerClient).release(PARTNER, CODE);
     }
 
     @Test
-    public void pixPaidAfterExpirationIsRefunded() throws Exception {
-        OrderEntity order = stored(pixPending(3L));
+    public void chargePaidAfterExpirationIsRefunded() throws Exception {
+        OrderEntity order = stored(pending(3L));
         order.cancelFor(CancelReason.EXPIRED, NOW);
-        paymentEvent(3, "APPROVED")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELED"));
-        verify(paymentClient).refund(PIX_PAYMENT);
+        partnerEvent("e1", "CHARGE_PAID", PAID).andExpect(status().isOk());
+        assertEquals(OrderStatus.CANCELED, order.getStatus());
+        assertNotNull(order.getLateChargeAt());
+        assertNotNull(order.getRefundedAt());
+        verify(partnerClient).refundCharge(PARTNER, CODE);
     }
 
     @Test
-    public void seatsLostAfterThePixAreRefunded() throws Exception {
-        stored(pixPending(3L));
-        doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
-        paymentEvent(3, "APPROVED")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELED"))
-                .andExpect(jsonPath("$.cancelReason").value("RESERVATION_LOST"))
-                .andExpect(jsonPath("$.refundRequestedAt").value("2026-12-03T12:02:00"))
-                .andExpect(jsonPath("$.refundedAt").value("2026-12-03T12:02:00"));
-        verify(paymentClient).refund(PIX_PAYMENT);
-    }
-
-    @Test
-    public void unreachablePartnerAsksForANewDelivery() throws Exception {
-        stored(pixPending(3L));
-        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
-        paymentEvent(3, "APPROVED")
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.errorCode").value(5009));
+    public void unreachablePartnerOnTheRefundStillAcceptsTheEvent() throws Exception {
+        OrderEntity order = stored(pending(3L));
+        order.cancelFor(CancelReason.EXPIRED, NOW);
+        when(partnerClient.refundCharge(PARTNER, CODE)).thenThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL));
+        partnerEvent("e1", "CHARGE_PAID", PAID).andExpect(status().isOk());
+        assertTrue("refund retried by the reconciliation", order.isRefundPending());
     }
 
     @Test
     public void concurrentChangeAsksForANewDelivery() throws Exception {
-        stored(pixPending(3L));
+        stored(pending(3L));
         when(repository.save(any(OrderEntity.class)))
                 .thenThrow(new ObjectOptimisticLockingFailureException(OrderEntity.class, 3L));
-        paymentEvent(3, "REFUSED")
+        partnerEvent("e1", "CHARGE_REFUSED", "{\"chargeId\":\"c-1\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5020));
     }
+
+    /* ---------- reservation and showtime events ---------- */
 
     @Test
     public void reservationExpiredEventCancelsTheOrder() throws Exception {
@@ -181,7 +170,7 @@ public class InternalOrderFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orders").value(1));
         assertEquals(OrderStatus.REFUNDED, order.getStatus());
-        verify(paymentClient).refund(PaymentId.of(uuid(11)));
+        verify(partnerClient).refundCharge(PARTNER, CODE);
         verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Sessão cancelada - pedido " + uuid(3)), any());
     }
 
@@ -195,8 +184,7 @@ public class InternalOrderFlowTest {
 
     @Test
     public void invalidCallbacks() throws Exception {
-        stored(pixPending(3L));
-        paymentEvent(3, "PENDING")
+        partnerEvent("e1", "CHARGE_PAID", "{\"chargeId\":\"c-1\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5017));
         partnerEvent("e1", "SOLD_OUT")
@@ -206,9 +194,9 @@ public class InternalOrderFlowTest {
                 .content("{\"type\":\"SEATS_CHANGED\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
-        when(repository.findByPublicId(uuid(9))).thenReturn(Optional.empty());
-        paymentEvent(9, "APPROVED")
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.errorCode").value(5001));
+        /*the old PAYMENT callback no longer exists (spec 026)*/
+        mvc.perform(post(API + "/internal/orders/" + uuid(3) + "/payment-events").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"APPROVED\"}"))
+                .andExpect(status().isNotFound());
     }
 }

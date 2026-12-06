@@ -1,0 +1,34 @@
+meta {
+  name: Card Refused In The Partner
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{refusedChargeId}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "REFUSED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge REFUSED", function () {
+    expect(res.body.status).to.equal("REFUSED");
+  });
+}
+
+docs {
+  Demo (simulator): the card is refused in the partner checkout. The partner releases the seats and sends CHARGE_REFUSED to the platform.
+}

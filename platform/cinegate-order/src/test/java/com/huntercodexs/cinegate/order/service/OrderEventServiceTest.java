@@ -10,7 +10,6 @@ import com.huntercodexs.cinegate.order.database.repository.ProcessedPartnerEvent
 import com.huntercodexs.cinegate.order.domain.*;
 import com.huntercodexs.cinegate.order.dto.internal.PartnerEventAckDto;
 import com.huntercodexs.cinegate.order.dto.internal.PartnerEventDto;
-import com.huntercodexs.cinegate.order.dto.internal.PaymentEventDto;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,8 +34,6 @@ public class OrderEventServiceTest {
     private OrderRepository repository;
     private ProcessedPartnerEventRepository processed;
     private PartnerIntegrationClient partnerClient;
-    private PaymentClient paymentClient;
-    private InvoiceClient invoiceClient;
     private MailerClient mailerClient;
 
     @Before
@@ -44,13 +41,11 @@ public class OrderEventServiceTest {
         repository = mock(OrderRepository.class);
         processed = mock(ProcessedPartnerEventRepository.class);
         partnerClient = mock(PartnerIntegrationClient.class);
-        paymentClient = mock(PaymentClient.class);
-        invoiceClient = mock(InvoiceClient.class);
         mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
-        settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
+        when(partnerClient.refundCharge(PARTNER, CODE)).thenReturn(charge(PartnerCharge.Status.REFUNDED));
+        settlement = settlement(repository, partnerClient, mailerClient, NOW.plusMinutes(2));
         service = new OrderEventService();
         service.repository = repository;
         service.processedEvents = processed;
@@ -59,16 +54,8 @@ public class OrderEventServiceTest {
     }
 
     private OrderEntity stored(OrderEntity order) {
-        when(repository.findByPublicId(order.getPublicId())).thenReturn(Optional.of(order));
+        when(repository.findByPartnerIdAndReservationCode(PARTNER, CODE)).thenReturn(Collections.singletonList(order));
         return order;
-    }
-
-    private static PaymentEventDto payment(long paymentId, String status) {
-        PaymentEventDto event = new PaymentEventDto();
-        event.setPaymentId(uuid(paymentId));
-        event.setOrderId(uuid(3));
-        event.setStatus(status);
-        return event;
     }
 
     private static PartnerEventDto partnerEvent(String type) {
@@ -81,122 +68,183 @@ public class OrderEventServiceTest {
         return event;
     }
 
-    /* ---------- payment events ---------- */
+    /*CHARGE_* / INVOICE_ISSUED as CINEGATE-PARTNER-INTEGRATION forwards them (spec 026)*/
+    private static PartnerEventDto chargeEvent(String type, String eventId) {
+        PartnerEventDto event = partnerEvent(type);
+        event.setEventId(eventId);
+        PartnerEventDto.Charge charge = new PartnerEventDto.Charge();
+        charge.setChargeId("c-1");
+        if ("CHARGE_PAID".equals(type)) {
+            charge.setMethod("PIX");
+            charge.setAmount(new java.math.BigDecimal("48.00"));
+            charge.setTransactionId("TX-1");
+            charge.setPaidAt(NOW.plusMinutes(1));
+        }
+        event.setCharge(charge);
+        return event;
+    }
+
+    /* ---------- charge of the partner (spec 026) ---------- */
 
     @Test
-    public void approvedPixConfirmsTheSeatsAndCompletesTheOrder() {
-        OrderEntity order = stored(pixPending(3L));
+    public void chargePaidCompletesTheOrderWithoutConfirmingTheSeats() {
+        OrderEntity order = stored(pending(3L));
 
-        assertEquals("PAID", service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")).getStatus());
+        PartnerEventAckDto ack = service.onPartnerEvent(chargeEvent("CHARGE_PAID", "e1"));
 
-        verify(partnerClient).confirm(PARTNER, CODE);
-        assertEquals(InvoiceNumber.of("SIM-2026-ABCDEF12"), order.getInvoiceNumber());
+        assertEquals(1, ack.getOrders());
+        assertEquals(OrderStatus.PAID, order.getStatus());
+        assertEquals("TX-1", order.getTransactionId());
+        assertEquals(NOW.plusMinutes(1), order.getPaidAt());
+        assertNull("the invoice of the partner may come later", order.getInvoiceNumber());
         assertTrue(order.isTicketsSent());
+        assertEquals(2, order.getTickets().size());
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Seus ingressos - pedido " + uuid(3)), any());
+        /*D7: the partner sold the seats together with the payment*/
+        verifyZeroInteractions(partnerClient);
+    }
+
+    @Test
+    public void repeatedPaymentCompletesWhatIsMissingAndKeepsTheInvoice() {
+        OrderEntity order = pending(3L);
+        when(mailerClient.send(any(), any(), any())).thenReturn(false);
+        service.applyCharge(order, charge(PartnerCharge.Status.PAID));
+        assertFalse(order.isTicketsSent());
+
+        when(mailerClient.send(any(), any(), any())).thenReturn(true);
+        service.applyCharge(order, charge(PartnerCharge.Status.PAID));
+        service.applyCharge(order, charge(PartnerCharge.Status.PAID));
+
+        assertTrue(order.isTicketsSent());
+        assertEquals(PARTNER_INVOICE, order.getInvoiceNumber());
+        verify(mailerClient, times(2)).send(any(), any(), any());
         assertEquals(2, order.getTickets().size());
     }
 
     @Test
-    public void repeatedApprovalOnlyCompletesWhatIsMissing() {
-        OrderEntity order = stored(pixPending(3L));
-        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenThrow(new ApiException(ApiError.INVOICE_SERVICE_FAIL));
-        assertError(5012, () -> service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")));
-        assertEquals(OrderStatus.PAID, order.getStatus());
-
-        reset(invoiceClient);
-        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
-        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
-
-        verify(partnerClient, times(1)).confirm(PARTNER, CODE);
-        verify(invoiceClient, times(1)).issue(anyString(), any(), any(), any(), isNull());
-        verify(mailerClient, times(1)).send(any(), any(), any());
+    public void paymentOfAConfirmedOrderWhoseChargeAnswerWasLost() {
+        OrderEntity order = confirmed(3L);
+        assertEquals(OrderStatus.PAID, service.applyCharge(order, charge(PartnerCharge.Status.PAID)).getStatus());
+        assertEquals(CHARGE, order.getChargeId());
     }
 
     @Test
-    public void partnerUnreachableIsRetriedUntilTheTolerance() {
-        OrderEntity order = stored(pixPending(3L));
-        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
-
-        assertError(5009, () -> service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")));
-        assertEquals(OrderStatus.PAYMENT_PENDING, order.getStatus());
-
-        at(settlement, EXPIRES.plusSeconds(30));
-        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
-        assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
-        verify(paymentClient).refund(PIX_PAYMENT);
-    }
-
-    @Test
-    public void reservationLostAfterThePixIsCompensated() {
-        OrderEntity order = stored(pixPending(3L));
-        doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
-
-        assertEquals("CANCELED", service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")).getStatus());
-
-        assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
-        verify(paymentClient).refund(PIX_PAYMENT);
-        assertNotNull(order.getRefundedAt());
-        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Pedido " + uuid(3) + " cancelado"), any());
-        verifyZeroInteractions(invoiceClient);
-    }
-
-    @Test
-    public void pixPaidAfterTheOrderExpiredIsRefundedOnce() {
-        OrderEntity order = stored(pixPending(3L));
+    public void chargePaidAfterTheOrderEndedIsRefundedOnce() {
+        OrderEntity order = stored(pending(3L));
         order.cancelFor(CancelReason.EXPIRED, NOW);
 
-        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
-        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
+        service.onPartnerEvent(chargeEvent("CHARGE_PAID", "e1"));
+        service.onPartnerEvent(chargeEvent("CHARGE_PAID", "e2"));
 
         assertEquals(OrderStatus.CANCELED, order.getStatus());
         assertEquals(CancelReason.EXPIRED, order.getCancelReason());
-        verify(paymentClient, times(1)).refund(PIX_PAYMENT);
-        verify(partnerClient, never()).confirm(any(), any());
+        assertNotNull(order.getLateChargeAt());
+        assertEquals("TX-1", order.getTransactionId());
+        assertNotNull(order.getRefundedAt());
+        verify(partnerClient, times(1)).refundCharge(PARTNER, CODE);
+        assertTrue(order.getTickets().isEmpty());
+    }
+
+    /*spec 026 (D3): the partner approved after the deadline (seats not sold) before the order expired here*/
+    @Test
+    public void chargePaidAfterTheDeadlineExpiresTheOrderAndIsRefunded() {
+        OrderEntity order = pending(3L);
+        PartnerCharge late = new PartnerCharge(CHARGE, PartnerCharge.Status.PAID, ChargeMethod.PIX, null, null, null,
+                "TX-LATE", EXPIRES.plusSeconds(1), null);
+
+        service.applyCharge(order, late);
+
+        assertEquals(OrderStatus.CANCELED, order.getStatus());
+        assertEquals(CancelReason.EXPIRED, order.getCancelReason());
+        assertNotNull(order.getLateChargeAt());
+        assertEquals("TX-LATE", order.getTransactionId());
+        assertNotNull(order.getRefundedAt());
+        assertTrue("no tickets for seats the partner did not sell", order.getTickets().isEmpty());
+        verify(partnerClient).refundCharge(PARTNER, CODE);
+        verify(partnerClient).release(PARTNER, CODE);
+        verify(mailerClient, never()).send(any(), eq("Seus ingressos - pedido " + uuid(3)), any());
+
+        /*the same for a CONFIRMED order whose charge answer was lost*/
+        OrderEntity confirmed = confirmed(4L);
+        service.applyCharge(confirmed, late);
+        assertEquals(CancelReason.EXPIRED, confirmed.getCancelReason());
+        assertNotNull(confirmed.getLateChargeAt());
     }
 
     @Test
-    public void refusedAndExpiredPixReleaseTheSeats() {
-        OrderEntity refused = stored(pixPending(3L));
-        service.onPaymentEvent(uuid(3), payment(13L, "REFUSED"));
+    public void refusedAndExpiredChargesCancelAndReleaseOnce() {
+        OrderEntity refused = stored(pending(3L));
+        service.onPartnerEvent(chargeEvent("CHARGE_REFUSED", "e1"));
         assertEquals(CancelReason.PAYMENT_REFUSED, refused.getCancelReason());
 
-        OrderEntity expired = stored(pixPending(4L));
-        PaymentEventDto event = payment(13L, "EXPIRED");
-        event.setOrderId(uuid(4));
-        service.onPaymentEvent(uuid(4), event);
+        OrderEntity expired = stored(pending(4L));
+        service.onPartnerEvent(chargeEvent("CHARGE_EXPIRED", "e2"));
         assertEquals(CancelReason.EXPIRED, expired.getCancelReason());
         verify(partnerClient, times(2)).release(PARTNER, CODE);
 
-        /*repeated: nothing else*/
-        service.onPaymentEvent(uuid(4), event);
+        /*another delivery (new eventId) of the same outcome: nothing else*/
+        assertEquals(0, service.onPartnerEvent(chargeEvent("CHARGE_EXPIRED", "e3")).getOrders());
         verify(partnerClient, times(2)).release(PARTNER, CODE);
     }
 
     @Test
-    public void invalidPaymentEvents() {
-        stored(pixPending(3L));
-        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(99L, "APPROVED")));
-        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(13L, "PENDING")));
-        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(13L, "PAGO")));
-        PaymentEventDto otherOrder = payment(13L, "APPROVED");
-        otherOrder.setOrderId(uuid(8));
-        assertError(5017, () -> service.onPaymentEvent(uuid(3), otherOrder));
-        stored(confirmed(5L));
-        PaymentEventDto notPending = payment(13L, "APPROVED");
-        notPending.setOrderId(null);
-        assertError(5017, () -> service.onPaymentEvent(uuid(5), notPending));
-        when(repository.findByPublicId(uuid(9))).thenReturn(Optional.empty());
-        PaymentEventDto unknown = payment(13L, "APPROVED");
-        unknown.setOrderId(null);
-        assertError(5001, () -> service.onPaymentEvent(uuid(9), unknown));
-        verifyZeroInteractions(partnerClient, paymentClient);
+    public void chargeRefundedConfirmsTheRefundOrRefundsAPaidOrder() {
+        OrderEntity refunding = paid(3L);
+        refunding.refundForCanceledShowtime(NOW);
+        stored(refunding);
+        service.onPartnerEvent(chargeEvent("CHARGE_REFUNDED", "e1"));
+        assertNotNull(refunding.getRefundedAt());
+
+        OrderEntity paid = stored(paid(4L));
+        service.onPartnerEvent(chargeEvent("CHARGE_REFUNDED", "e2"));
+        assertEquals(OrderStatus.REFUNDED, paid.getStatus());
+        assertNotNull(paid.getRefundedAt());
+        verifyZeroInteractions(partnerClient);
+    }
+
+    @Test
+    public void invoiceOfThePartnerArrivesLater() {
+        OrderEntity order = pending(3L);
+        PartnerCharge withoutInvoice = new PartnerCharge(CHARGE, PartnerCharge.Status.PAID, ChargeMethod.PIX, null, null,
+                null, "TX-1", NOW, null);
+        service.applyCharge(order, withoutInvoice);
+        stored(order);
+        PartnerEventDto invoice = chargeEvent("INVOICE_ISSUED", "e1");
+        invoice.getCharge().setInvoiceNumber("NFP-LATER001");
+
+        assertEquals(1, service.onPartnerEvent(invoice).getOrders());
+        assertEquals(InvoiceNumber.of("NFP-LATER001"), order.getInvoiceNumber());
+
+        invoice.setEventId("e2");
+        invoice.getCharge().setInvoiceNumber("NFP-OTHER001");
+        assertEquals("the first invoice stays", 0, service.onPartnerEvent(invoice).getOrders());
+    }
+
+    @Test
+    public void chargeOfAnotherChargeIdIsIgnored() {
+        OrderEntity order = pending(3L);
+        PartnerCharge other = new PartnerCharge(ChargeId.of("c-9"), PartnerCharge.Status.PAID, ChargeMethod.PIX, null,
+                null, null, "TX-9", NOW, null);
+        assertEquals(OrderStatus.PAYMENT_PENDING, service.applyCharge(order, other).getStatus());
+    }
+
+    @Test
+    public void invalidChargeEvents() {
+        PartnerEventDto noCharge = chargeEvent("CHARGE_PAID", "e1");
+        noCharge.setCharge(null);
+        assertError(5017, () -> service.onPartnerEvent(noCharge));
+        PartnerEventDto badMethod = chargeEvent("CHARGE_PAID", "e1");
+        badMethod.getCharge().setMethod("BOLETO");
+        assertError(5017, () -> service.onPartnerEvent(badMethod));
+        assertError(5017, () -> service.onPartnerEvent(chargeEvent("INVOICE_ISSUED", "e1")));
+        verify(processed, never()).save(any());
     }
 
     /* ---------- partner events ---------- */
 
     @Test
     public void reservationExpiredOrReleasedCancelsOpenOrders() {
-        OrderEntity pending = pixPending(3L);
+        OrderEntity pending = pending(3L);
         OrderEntity paid = paid(4L);
         when(repository.findByPartnerIdAndReservationCode(PARTNER, CODE)).thenReturn(Arrays.asList(pending, paid));
 
@@ -230,7 +278,7 @@ public class OrderEventServiceTest {
         assertEquals(2, ack.getOrders());
         assertEquals(OrderStatus.REFUNDED, paid.getStatus());
         assertNotNull(paid.getRefundedAt());
-        verify(paymentClient).refund(PaymentId.of(uuid(11)));
+        verify(partnerClient).refundCharge(PARTNER, CODE);
         assertEquals(CancelReason.SHOWTIME_CANCELED, reserved.getCancelReason());
         assertEquals(CancelReason.CUSTOMER, canceled.getCancelReason());
         verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Sessão cancelada - pedido " + uuid(3)), any());
@@ -241,7 +289,7 @@ public class OrderEventServiceTest {
     public void refundFailureKeepsTheRefundPending() {
         OrderEntity paid = paid(3L);
         when(repository.findByPartnerIdAndShowtimeId(PARTNER, SHOWTIME)).thenReturn(Collections.singletonList(paid));
-        doThrow(new ApiException(ApiError.PAYMENT_SERVICE_FAIL)).when(paymentClient).refund(any());
+        when(partnerClient.refundCharge(any(), any())).thenThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL));
 
         assertEquals("PROCESSED", service.onPartnerEvent(partnerEvent("SHOWTIME_CANCELED")).getStatus());
 

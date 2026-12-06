@@ -2207,7 +2207,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2284,11 +2284,95 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"status = PAID\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
          "});",
-         "pm.test(\"ticketsSent = true\", function () {",
-         "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+         "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"paidChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{paidOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Spec 026: the partner sells and charges the ticket. The platform asks the charge (reservation code, amount, method and deadline only, no personal data) and the order is PAYMENT_PENDING with charge.checkoutUrl, the partner checkout where the customer pays by card. The charge expires with the reservation.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Again (same charge)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+         "});",
+         "pm.test(\"same charge (CREDIT_CARD)\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});"
         ]
        }
@@ -2323,7 +2407,7 @@
         "pay"
        ]
       },
-      "description": "Pays the order: CINEGATE-PAYMENT (simulated acquirer) approves, the seats are confirmed at the partner (SOLD), CINEGATE-INVOICE issues the invoice and CINEGATE-MAILER sends the tickets with the type of each seat (Mailpit, http://localhost:8025). In the simulated acquirer, tok_declined and tok_insufficient_funds are refused. If the seats are lost at the partner after the approval, the payment is refunded (409, errorCode 5018).",
+      "description": "One charge per reservation (spec 026, D8): asking again returns the pending charge, whatever the method.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2336,7 +2420,64 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "raw": "{\n  \"method\": \"PIX\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer Pays In The Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{paidChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{paidChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the customer pays in the partner checkout. The partner sells the seats together with the payment (SOLD), issues its invoice (NFP-...) and sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER -> CINEGATE-PARTNER-INTEGRATION -> CINEGATE-ORDER).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2350,6 +2491,15 @@
      "name": "Get Paid Order",
      "event": [
       {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 5000);"
+        ]
+       }
+      },
+      {
        "listen": "test",
        "script": {
         "type": "text/javascript",
@@ -2360,8 +2510,26 @@
          "pm.test(\"status = PAID\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
          "});",
+         "pm.test(\"payment.transactionId of the partner\", function () {",
+         "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"invoice of the partner\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"no pending charge\", function () {",
+         "  pm.expect(pm.response.json().charge == null).to.eql(true);",
+         "});",
+         "pm.test(\"ticketsSent\", function () {",
+         "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+         "});",
          "pm.test(\"2 tickets\", function () {",
          "  pm.expect(pm.response.json().tickets.length).to.eql(2);",
+         "});",
+         "pm.test(\"payment.method\", function () {",
+         "  pm.expect(pm.response.json().payment.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"payment.amount = total\", function () {",
+         "  pm.expect(pm.response.json().payment.amount).to.eql(pm.response.json().total);",
          "});"
         ]
        }
@@ -2390,7 +2558,7 @@
         "{{paidOrderId}}"
        ]
       },
-      "description": "PAID order with paymentId, invoiceNumber, items per type and one ticket (TKT-...) per seat.",
+      "description": "Waits for the CHARGE_PAID event (5 s): PAID with the proof of payment of the partner (payment.transactionId, paidAt), the invoice of the partner (invoiceNumber) and one ticket (TKT-...) per seat, sent by e-mail (Mailpit, http://localhost:8025). Without the event, the ORDER reconciliation (60 s) reads the charge in the partner.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2470,238 +2638,6 @@
          "language": "json"
         }
        }
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "List Order Payments",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
-         "});",
-         "pm.test(\"[0].status = 'APPROVED'\", function () {",
-         "  pm.expect(pm.response.json()[0].status).to.eql(\"APPROVED\");",
-         "});",
-         "if (pm.response.code >= 200 && pm.response.code < 300) {",
-         "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"paymentId\", body[0].id);",
-         "}"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments?orderId={{paidOrderId}}",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "payments"
-       ],
-       "query": [
-        {
-         "key": "orderId",
-         "value": "{{paidOrderId}}"
-        }
-       ]
-      },
-      "description": "Order payments in CINEGATE-PAYMENT (the card token is never stored).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "Get Payment",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
-         "});",
-         "pm.test(\"status = 'APPROVED'\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"APPROVED\");",
-         "});"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{paymentId}}",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "payments",
-        "{{paymentId}}"
-       ]
-      },
-      "description": "Payment detail (transactionId from the simulated acquirer).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "List Order Invoices",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
-         "});",
-         "if (pm.response.code >= 200 && pm.response.code < 300) {",
-         "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"invoiceId\", body[0].id);",
-         "}"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices?orderId={{paidOrderId}}",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "invoices"
-       ],
-       "query": [
-        {
-         "key": "orderId",
-         "value": "{{paidOrderId}}"
-        }
-       ]
-      },
-      "description": "Order invoice in CINEGATE-INVOICE, issued on behalf of the partner (simulated issuer).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "Get Invoice",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
-         "});"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices/{{invoiceId}}",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "invoices",
-        "{{invoiceId}}"
-       ]
-      },
-      "description": "Invoice detail (number SIM-year-xxxx and verification code).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
       }
      },
      "response": []
@@ -2924,7 +2860,7 @@
      "response": []
     },
     {
-     "name": "Pay Without Card Token",
+     "name": "Pay With Unknown Method",
      "event": [
       {
        "listen": "test",
@@ -2970,7 +2906,7 @@
         "pay"
        ]
       },
-      "description": "CREDIT_CARD requires cardToken: CINEGATE-PAYMENT refuses (6003) and ORDER responds 400 (errorCode 5000). The order stays CONFIRMED.",
+      "description": "method is PIX or CREDIT_CARD (400, errorCode 5000). The order stays CONFIRMED.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -2983,7 +2919,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
+       "raw": "{\n  \"method\": \"BOLETO\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2994,7 +2930,7 @@
      "response": []
     },
     {
-     "name": "Pay Order (declined card)",
+     "name": "Pay Order (card to refuse)",
      "event": [
       {
        "listen": "test",
@@ -3004,12 +2940,23 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"status = CANCELED\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
          "});",
-         "pm.test(\"cancelReason = PAYMENT_REFUSED\", function () {",
-         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PAYMENT_REFUSED\");",
-         "});"
+         "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"refusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "}"
         ]
        }
       }
@@ -3043,7 +2990,7 @@
         "pay"
        ]
       },
-      "description": "The simulated acquirer refuses tok_declined: the seats are released at the partner and the order becomes CANCELED (cancelReason PAYMENT_REFUSED).",
+      "description": "Spec 026: the platform asks the partner (CINEGATE-PARTNER-INTEGRATION) to charge the reservation, sending only reservation code, amount, method and deadline. The order is PAYMENT_PENDING with the partner checkout (card) or PIX; the customer pays in the partner environment.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3056,12 +3003,139 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_declined\"\n}",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
        "options": {
         "raw": {
          "language": "json"
         }
        }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Card Refused In The Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"charge REFUSED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"REFUSED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{refusedChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{refusedChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the card is refused in the partner checkout. The partner releases the seats and sends CHARGE_REFUSED to the platform.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"REFUSED\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Refused Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 5000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = PAYMENT_REFUSED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PAYMENT_REFUSED\");",
+         "});",
+         "pm.test(\"no tickets\", function () {",
+         "  pm.expect(pm.response.json().tickets.length).to.eql(0);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{refusedOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{refusedOrderId}}"
+       ]
+      },
+      "description": "Waits for the CHARGE_REFUSED event (5 s): the order is CANCELED (cancelReason PAYMENT_REFUSED), without tickets.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
       }
      },
      "response": []
@@ -3585,12 +3659,19 @@
          "pm.test(\"status = PAYMENT_PENDING\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
          "});",
-         "pm.test(\"pix.qrCode\", function () {",
-         "  pm.expect(pm.response.json().pix.qrCode).to.not.eql(null);",
+         "pm.test(\"charge.method = PIX\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"PIX\");",
+         "});",
+         "pm.test(\"charge.pixQrCode of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.pixQrCode.indexOf(\"PIX-PARTNER-SIM|\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"pixPaymentId\", body.paymentId);",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"pixChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -3625,7 +3706,7 @@
         "pay"
        ]
       },
-      "description": "PIX: the order becomes PAYMENT_PENDING with pix.qrCode, valid until the reservation ends (pix.expiresAt). The simulated acquirer settles the PIX in ~5 s (payment.simulator.pix-settle-seconds) and CINEGATE-PAYMENT notifies ORDER through the internal route (Access-Code SYS-INTERNAL).",
+      "description": "Spec 026: PIX of the partner. The order is PAYMENT_PENDING with charge.pixQrCode (PIX payload of the partner), valid until the reservation ends (charge.expiresAt).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3690,7 +3771,7 @@
         "cancel"
        ]
       },
-      "description": "A pending PIX cannot be canceled by the customer: it ends by settlement or by expiration.",
+      "description": "A pending charge cannot be canceled by the customer: it ends when the partner tells the outcome (paid, refused or expired).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3705,6 +3786,63 @@
      "response": []
     },
     {
+     "name": "Customer Pays The PIX",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{pixChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{pixChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the customer pays the PIX of the partner; the invoice is issued later (issueInvoice false). The partner sends CHARGE_PAID without invoiceNumber.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"issueInvoice\": false\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
      "name": "Get Paid PIX Order",
      "event": [
       {
@@ -3712,7 +3850,7 @@
        "script": {
         "type": "text/javascript",
         "exec": [
-         "setTimeout(function () {}, 9000);"
+         "setTimeout(function () {}, 5000);"
         ]
        }
       },
@@ -3727,8 +3865,17 @@
          "pm.test(\"status = PAID\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
          "});",
-         "pm.test(\"invoiceNumber\", function () {",
-         "  pm.expect(pm.response.json().invoiceNumber).to.not.eql(null);",
+         "pm.test(\"payment.method\", function () {",
+         "  pm.expect(pm.response.json().payment.method).to.eql(\"PIX\");",
+         "});",
+         "pm.test(\"payment.transactionId\", function () {",
+         "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"invoice not issued yet\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber == null).to.eql(true);",
+         "});",
+         "pm.test(\"1 ticket\", function () {",
+         "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
          "});"
         ]
        }
@@ -3757,7 +3904,7 @@
         "{{pixOrderId}}"
        ]
       },
-      "description": "Waits for the settlement (9 s pre-request): PIX approved -> seats confirmed at the partner -> PAID -> invoice -> e-mail. Without the notice, the ORDER reconciliation (60 s) queries the payment.",
+      "description": "Waits for CHARGE_PAID (5 s): PAID and tickets sent; the invoice of the partner comes later.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3772,7 +3919,7 @@
      "response": []
     },
     {
-     "name": "Get PIX Payment",
+     "name": "Partner Issues The Invoice",
      "event": [
       {
        "listen": "test",
@@ -3782,11 +3929,67 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"status = APPROVED\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"APPROVED\");",
+         "pm.test(\"invoiceNumber\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
          "});",
-         "pm.test(\"method = PIX\", function () {",
-         "  pm.expect(pm.response.json().method).to.eql(\"PIX\");",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"pixInvoiceNumber\", body.invoiceNumber);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{pixChargeId}}/invoice",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{pixChargeId}}",
+        "invoice"
+       ]
+      },
+      "description": "Demo (simulator): the partner issues the invoice of the paid charge and sends INVOICE_ISSUED."
+     },
+     "response": []
+    },
+    {
+     "name": "Get PIX Order With Invoice",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"invoice of the partner\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber).to.eql(pm.collectionVariables.get(\"pixInvoiceNumber\"));",
          "});"
         ]
        }
@@ -3802,7 +4005,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{pixPaymentId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{pixOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -3811,11 +4014,11 @@
         "api",
         "v1",
         "cinegate",
-        "payments",
-        "{{pixPaymentId}}"
+        "orders",
+        "{{pixOrderId}}"
        ]
       },
-      "description": "Settled PIX payment (settledAt).",
+      "description": "Waits for INVOICE_ISSUED (4 s): the order shows the invoice number of the partner.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -3895,7 +4098,7 @@
         "orders"
        ]
       },
-      "description": "Order whose PIX will be refused in the demo.",
+      "description": "Order whose PIX will be refused in the partner (demo).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4055,9 +4258,19 @@
          "pm.test(\"status = PAYMENT_PENDING\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
          "});",
+         "pm.test(\"charge.method = PIX\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"PIX\");",
+         "});",
+         "pm.test(\"charge.pixQrCode of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.pixQrCode.indexOf(\"PIX-PARTNER-SIM|\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"pixRefusedPaymentId\", body.paymentId);",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"pixRefusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -4092,7 +4305,7 @@
         "pay"
        ]
       },
-      "description": "PIX created (PAYMENT_PENDING).",
+      "description": "PIX of the partner created (PAYMENT_PENDING).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4116,7 +4329,7 @@
      "response": []
     },
     {
-     "name": "Simulate PIX Refused",
+     "name": "PIX Refused In The Partner",
      "event": [
       {
        "listen": "test",
@@ -4126,7 +4339,7 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"status = REFUSED\", function () {",
+         "pm.test(\"charge REFUSED\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"REFUSED\");",
          "});"
         ]
@@ -4137,8 +4350,8 @@
       "method": "POST",
       "header": [
        {
-        "key": "Access-Code",
-        "value": "{{accessCode}}",
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
         "type": "text"
        },
        {
@@ -4148,34 +4361,21 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/payments/{{pixRefusedPaymentId}}/simulate-pix",
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{pixRefusedChargeId}}/pay",
        "host": [
-        "{{baseUrl}}"
+        "{{partnerSimulatorUrl}}"
        ],
        "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "payments",
-        "{{pixRefusedPaymentId}}",
-        "simulate-pix"
+        "demo",
+        "charges",
+        "{{pixRefusedChargeId}}",
+        "pay"
        ]
       },
-      "description": "Demo: the simulated acquirer refuses the PIX right away (before the automatic settlement).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{accessToken}}",
-         "type": "string"
-        }
-       ]
-      },
+      "description": "Demo (simulator): the customer is refused in the partner environment; the partner sends CHARGE_REFUSED to the platform (HMAC webhook through CINEGATE-ROUTER).",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"approve\": false\n}",
+       "raw": "{\n  \"outcome\": \"REFUSED\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4193,7 +4393,7 @@
        "script": {
         "type": "text/javascript",
         "exec": [
-         "setTimeout(function () {}, 3000);"
+         "setTimeout(function () {}, 5000);"
         ]
        }
       },
@@ -4238,7 +4438,7 @@
         "{{pixRefusedOrderId}}"
        ]
       },
-      "description": "The CINEGATE-PAYMENT notice releases the seats and cancels the order (3 s pre-request).",
+      "description": "Waits for CHARGE_REFUSED (5 s): the order is CANCELED and the partner freed the seat.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4792,9 +4992,23 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"status = PAID\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
-         "});"
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+         "});",
+         "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"canceledShowtimeChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "}"
         ]
        }
       }
@@ -4828,7 +5042,7 @@
         "pay"
        ]
       },
-      "description": "Order paid by card.",
+      "description": "Order charged by card in the partner checkout.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -4841,12 +5055,133 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
        "options": {
         "raw": {
          "language": "json"
         }
        }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer Pays (showtime to cancel)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{canceledShowtimeChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{canceledShowtimeChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid Order (showtime to cancel)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 5000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{canceledShowtimeOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{canceledShowtimeOrderId}}"
+       ]
+      },
+      "description": "Waits for CHARGE_PAID (5 s): the order is PAID before the partner cancels the showtime.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
       }
      },
      "response": []
@@ -4946,7 +5281,7 @@
         "{{canceledShowtimeOrderId}}"
        ]
       },
-      "description": "Paid order of a canceled showtime: refund in CINEGATE-PAYMENT, REFUNDED and e-mail to the customer (8 s pre-request). Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).",
+      "description": "Paid order of a canceled showtime: the platform asks the refund to the partner (spec 026), REFUNDED and e-mail to the customer (8 s pre-request). Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -5347,7 +5682,7 @@
          "  pm.response.to.have.status(200);",
          "});",
          "pm.test(\"current version\", function () {",
-         "  pm.expect(pm.response.json().version).to.eql(\"1.1\");",
+         "  pm.expect(pm.response.json().version).to.eql(\"1.2\");",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
@@ -6697,9 +7032,23 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"paid\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
-         "});"
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+         "});",
+         "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"appChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "}"
         ]
        }
       }
@@ -6733,7 +7082,7 @@
         "pay"
        ]
       },
-      "description": "Card payment. ORDER calls PAYMENT, PARTNER-INTEGRATION, INVOICE and MAILER with the internal account (APP-WEB does not reach these routes).",
+      "description": "Card charge in the partner checkout (spec 026). ORDER calls PARTNER-INTEGRATION with the internal account (APP-WEB does not reach that route).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -6746,12 +7095,145 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
        "options": {
         "raw": {
          "language": "json"
         }
        }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer Pays In The Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{appChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{appChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid Customer Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 5000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"payment.transactionId of the partner\", function () {",
+         "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"invoice of the partner\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"no pending charge\", function () {",
+         "  pm.expect(pm.response.json().charge == null).to.eql(true);",
+         "});",
+         "pm.test(\"ticketsSent\", function () {",
+         "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{appOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{appOrderId}}"
+       ]
+      },
+      "description": "Waits for CHARGE_PAID (5 s): the customer sees the order PAID, with the proof of payment and the invoice of the partner.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{customerAccessToken}}",
+         "type": "string"
+        }
+       ]
       }
      },
      "response": []
@@ -7118,7 +7600,7 @@
      "response": []
     },
     {
-     "name": "Terms 1.1",
+     "name": "Terms 1.2",
      "event": [
       {
        "listen": "test",
@@ -7128,11 +7610,11 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"version 1.1\", function () {",
-         "  pm.expect(pm.response.json().version).to.eql(\"1.1\");",
+         "pm.test(\"version 1.2\", function () {",
+         "  pm.expect(pm.response.json().version).to.eql(\"1.2\");",
          "});",
-         "pm.test(\"mentions the CPF on the invoice\", function () {",
-         "  pm.expect(pm.response.json().content.indexOf(\"CPF na nota\") >= 0).to.eql(true);",
+         "pm.test(\"mentions the payment in the partner environment\", function () {",
+         "  pm.expect(pm.response.json().content.indexOf(\"ambiente do parceiro\") >= 0).to.eql(true);",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
@@ -7165,7 +7647,7 @@
         "terms"
        ]
       },
-      "description": "Spec 016 (R10): current terms 1.1, covering the CPF on the invoice and what the partner receives.",
+      "description": "Spec 026 (D4): current terms 1.2: what the platform sends to the partner, the payment in the partner environment (data typed there goes straight to the partner) and the invoice issued by the partner.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -7247,7 +7729,7 @@
         "sign-up"
        ]
       },
-      "description": "Customer with a valid (generated) CPF who will ask for the CPF on the invoice.",
+      "description": "Customer with a valid (generated) CPF: the CPF must never reach the partner (spec 026: the CPF for the invoice is typed by the customer in the partner checkout).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -7508,8 +7990,8 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"terms 1.1\", function () {",
-         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.1\");",
+         "pm.test(\"terms 1.2\", function () {",
+         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.2\");",
          "});",
          "pm.test(\"no notice\", function () {",
          "  pm.expect(pm.response.json().termsUpdateAvailable).to.eql(false);",
@@ -7547,7 +8029,7 @@
         "me"
        ]
       },
-      "description": "Account created on terms 1.1: no new-terms notice; masked CPF.",
+      "description": "Account created on terms 1.2: no new-terms notice; masked CPF.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -7642,8 +8124,8 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"terms 1.1\", function () {",
-         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.1\");",
+         "pm.test(\"terms 1.2\", function () {",
+         "  pm.expect(pm.response.json().termsVersion).to.eql(\"1.2\");",
          "});"
         ]
        }
@@ -7828,8 +8310,8 @@
          "pm.test(\"status 201\", function () {",
          "  pm.response.to.have.status(201);",
          "});",
-         "pm.test(\"no CPF on the invoice by default\", function () {",
-         "  pm.expect(pm.response.json().documentOnInvoice).to.eql(false);",
+         "pm.test(\"no invoice choice in the platform (spec 026)\", function () {",
+         "  pm.expect(pm.response.json().documentOnInvoice == null).to.eql(true);",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
@@ -7957,7 +8439,7 @@
      "response": []
     },
     {
-     "name": "Confirm With CPF On Invoice",
+     "name": "Confirm Order (old invoice choice ignored)",
      "event": [
       {
        "listen": "test",
@@ -7970,8 +8452,8 @@
          "pm.test(\"confirmed\", function () {",
          "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
          "});",
-         "pm.test(\"CPF on the invoice\", function () {",
-         "  pm.expect(pm.response.json().documentOnInvoice).to.eql(true);",
+         "pm.test(\"no invoice choice\", function () {",
+         "  pm.expect(pm.response.json().documentOnInvoice == null).to.eql(true);",
          "});"
         ]
        }
@@ -8006,7 +8488,7 @@
         "confirm"
        ]
       },
-      "description": "Spec 016 (R2): the customer chooses the CPF on the invoice when confirming.",
+      "description": "Spec 026 (D1): the invoice is issued by the partner and the CPF for it is typed by the customer in the partner checkout. The old documentOnInvoice field (spec 016) is ignored and no personal data is read for the invoice.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -8040,12 +8522,23 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"paid\", function () {",
-         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "pm.test(\"status = PAYMENT_PENDING\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
          "});",
-         "pm.test(\"invoice issued\", function () {",
-         "  pm.expect(typeof pm.response.json().invoiceNumber).to.eql(\"string\");",
-         "});"
+         "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+         "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+         "});",
+         "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "});",
+         "pm.test(\"charge.expiresAt\", function () {",
+         "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  const c = body.charge || {};",
+         "  pm.collectionVariables.set(\"buyerChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "}"
         ]
        }
       }
@@ -8079,7 +8572,7 @@
         "pay"
        ]
       },
-      "description": "Card payment: invoice issued with the buyer (name + CPF, encrypted in INVOICE).",
+      "description": "Spec 026: card charge in the partner checkout. Only reservation code, amount, method and deadline go to the partner.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -8092,7 +8585,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -8103,77 +8596,7 @@
      "response": []
     },
     {
-     "name": "Change Choice After Payment",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 409\", function () {",
-         "  pm.response.to.have.status(409);",
-         "});",
-         "pm.test(\"code = 5019\", function () {",
-         "  pm.expect(pm.response.json().errorCode).to.eql(5019);",
-         "});"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "POST",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{appAccessCode}}",
-        "type": "text"
-       },
-       {
-        "key": "Content-Type",
-        "value": "application/json",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}/confirm",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "orders",
-        "{{buyerOrderId}}",
-        "confirm"
-       ]
-      },
-      "description": "After payment the choice does not change (5019).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{buyerAccessToken}}",
-         "type": "string"
-        }
-       ]
-      },
-      "body": {
-       "mode": "raw",
-       "raw": "{\n  \"documentOnInvoice\": false\n}",
-       "options": {
-        "raw": {
-         "language": "json"
-        }
-       }
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "Operator Invoice (masked)",
+     "name": "Buyer Pays In The Partner",
      "event": [
       {
        "listen": "test",
@@ -8183,18 +8606,90 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"buyer\", function () {",
-         "  pm.expect(pm.response.json()[0].buyer.name).to.eql(\"Lia Compradora Souza\");",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/charges/{{buyerChargeId}}/pay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "charges",
+        "{{buyerChargeId}}",
+        "pay"
+       ]
+      },
+      "description": "Demo (simulator): the buyer pays in the partner checkout (where the card holder and the CPF for the invoice would be typed, straight to the partner). The partner issues its invoice and sends CHARGE_PAID.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid Buyer Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 5000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"masked CPF\", function () {",
-         "  pm.expect(pm.response.json()[0].buyer.document).to.eql(pm.collectionVariables.get(\"buyerMasked\"));",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
          "});",
-         "pm.test(\"without the full CPF\", function () {",
-         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "pm.test(\"payment.transactionId of the partner\", function () {",
+         "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"invoice of the partner\", function () {",
+         "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+         "});",
+         "pm.test(\"no pending charge\", function () {",
+         "  pm.expect(pm.response.json().charge == null).to.eql(true);",
+         "});",
+         "pm.test(\"ticketsSent\", function () {",
+         "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"buyerInvoiceId\", body[0].id);",
+         "  pm.collectionVariables.set(\"buyerReservationCode\", body.reservationCode);",
          "}"
         ]
        }
@@ -8205,12 +8700,12 @@
       "header": [
        {
         "key": "Access-Code",
-        "value": "{{accessCode}}",
+        "value": "{{appAccessCode}}",
         "type": "text"
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/invoices?orderId={{buyerOrderId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{buyerOrderId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -8219,22 +8714,17 @@
         "api",
         "v1",
         "cinegate",
-        "invoices"
-       ],
-       "query": [
-        {
-         "key": "orderId",
-         "value": "{{buyerOrderId}}"
-        }
+        "orders",
+        "{{buyerOrderId}}"
        ]
       },
-      "description": "Spec 016 (R5): in regular queries the buyer shows up with a masked CPF.",
+      "description": "Waits for CHARGE_PAID (5 s): PAID with the invoice of the partner.",
       "auth": {
        "type": "bearer",
        "bearer": [
         {
          "key": "token",
-         "value": "{{accessToken}}",
+         "value": "{{buyerAccessToken}}",
          "type": "string"
         }
        ]
@@ -8308,7 +8798,7 @@
      "response": []
     },
     {
-     "name": "Partner Invoices (masked)",
+     "name": "Partner Charge Without Personal Data",
      "event": [
       {
        "listen": "test",
@@ -8318,14 +8808,17 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
-         "pm.test(\"one invoice\", function () {",
-         "  pm.expect(pm.response.json().length).to.eql(1);",
+         "pm.test(\"charge PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
          "});",
-         "pm.test(\"masked CPF\", function () {",
-         "  pm.expect(pm.response.json()[0].buyer.document).to.eql(pm.collectionVariables.get(\"buyerMasked\"));",
-         "});",
-         "pm.test(\"without the full CPF\", function () {",
+         "pm.test(\"without the CPF\", function () {",
          "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerDocument\"))).to.eql(-1);",
+         "});",
+         "pm.test(\"without the e-mail\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(pm.collectionVariables.get(\"buyerEmail\"))).to.eql(-1);",
+         "});",
+         "pm.test(\"without the name\", function () {",
+         "  pm.expect(JSON.stringify(pm.response.json()).indexOf(\"Lia\")).to.eql(-1);",
          "});"
         ]
        }
@@ -8335,103 +8828,23 @@
       "method": "GET",
       "header": [
        {
-        "key": "Access-Code",
-        "value": "{{partnerAccessCode}}",
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
         "type": "text"
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices?orderId={{buyerOrderId}}",
+       "raw": "{{partnerSimulatorUrl}}/reservations/{{buyerReservationCode}}/charge",
        "host": [
-        "{{baseUrl}}"
+        "{{partnerSimulatorUrl}}"
        ],
        "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "partners",
-        "me",
-        "invoices"
-       ],
-       "query": [
-        {
-         "key": "orderId",
-         "value": "{{buyerOrderId}}"
-        }
+        "reservations",
+        "{{buyerReservationCode}}",
+        "charge"
        ]
       },
-      "description": "Spec 016 (R6): the partner invoice list carries the masked CPF (minimum necessary).",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{partnerAccessToken}}",
-         "type": "string"
-        }
-       ]
-      }
-     },
-     "response": []
-    },
-    {
-     "name": "Partner Invoice Detail",
-     "event": [
-      {
-       "listen": "test",
-       "script": {
-        "type": "text/javascript",
-        "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
-         "});",
-         "pm.test(\"buyer\", function () {",
-         "  pm.expect(pm.response.json().buyer.name).to.eql(\"Lia Compradora Souza\");",
-         "});",
-         "pm.test(\"full CPF\", function () {",
-         "  pm.expect(pm.response.json().buyer.document).to.eql(pm.collectionVariables.get(\"buyerDocument\"));",
-         "});"
-        ]
-       }
-      }
-     ],
-     "request": {
-      "method": "GET",
-      "header": [
-       {
-        "key": "Access-Code",
-        "value": "{{partnerAccessCode}}",
-        "type": "text"
-       }
-      ],
-      "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices/{{buyerInvoiceId}}",
-       "host": [
-        "{{baseUrl}}"
-       ],
-       "path": [
-        "huntercodexs",
-        "api",
-        "v1",
-        "cinegate",
-        "partners",
-        "me",
-        "invoices",
-        "{{buyerInvoiceId}}"
-       ]
-      },
-      "description": "Spec 016 (R6/R7): the issuing partner sees the full buyer of its own invoice; the access is logged in INVOICE.",
-      "auth": {
-       "type": "bearer",
-       "bearer": [
-        {
-         "key": "token",
-         "value": "{{partnerAccessToken}}",
-         "type": "string"
-        }
-       ]
-      }
+      "description": "LGPD (spec 026, R2): what the partner system knows about the charge: reservation, amount, method, deadline and the result. No name, e-mail or CPF of the buyer sent by the platform."
      },
      "response": []
     },
@@ -8523,7 +8936,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId={{partnerId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/00000000-0000-4000-8000-000000000000/full?partnerId={{partnerId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -8534,7 +8947,7 @@
         "cinegate",
         "internal",
         "invoices",
-        "{{buyerInvoiceId}}",
+        "00000000-0000-4000-8000-000000000000",
         "full"
        ],
        "query": [
@@ -8751,7 +9164,7 @@
         "{{buyerId}}"
        ]
       },
-      "description": "Cleanup: removes the customer (the invoice stays, as a tax obligation).",
+      "description": "Cleanup: removes the customer.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -9754,12 +10167,23 @@
            "pm.test(\"status 200\", function () {",
            "  pm.response.to.have.status(200);",
            "});",
-           "pm.test(\"status = PAID\", function () {",
-           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "pm.test(\"status = PAYMENT_PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
            "});",
-           "pm.test(\"tickets issued\", function () {",
-           "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
-           "});"
+           "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+           "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+           "});",
+           "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "});",
+           "pm.test(\"charge.expiresAt\", function () {",
+           "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const c = body.charge || {};",
+           "  pm.collectionVariables.set(\"journeyCharge1\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "}"
           ]
          }
         }
@@ -9793,6 +10217,7 @@
           "pay"
          ]
         },
+        "description": "UC1: the customer goes to the partner checkout to pay by card (spec 026).",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -9805,12 +10230,148 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
          "options": {
           "raw": {
            "language": "json"
           }
          }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pays In The Partner (UC1)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"charge PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{journeyCharge1}}/pay",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{journeyCharge1}}",
+          "pay"
+         ]
+        },
+        "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Get Paid Order (UC1)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 5000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});",
+           "pm.test(\"payment.transactionId of the partner\", function () {",
+           "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"invoice of the partner\", function () {",
+           "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"no pending charge\", function () {",
+           "  pm.expect(pm.response.json().charge == null).to.eql(true);",
+           "});",
+           "pm.test(\"ticketsSent\", function () {",
+           "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+           "});",
+           "pm.test(\"1 ticket\", function () {",
+           "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{journeyOrder1}}"
+         ]
+        },
+        "description": "UC1: back from the partner checkout, the order is PAID with the ticket (CHARGE_PAID, 5 s).",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{journeyToken}}",
+           "type": "string"
+          }
+         ]
         }
        },
        "response": []
@@ -10138,12 +10699,23 @@
            "pm.test(\"status 200\", function () {",
            "  pm.response.to.have.status(200);",
            "});",
-           "pm.test(\"status = PAID\", function () {",
-           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "pm.test(\"status = PAYMENT_PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
            "});",
-           "pm.test(\"tickets issued\", function () {",
-           "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
-           "});"
+           "pm.test(\"charge.method = PIX\", function () {",
+           "  pm.expect(pm.response.json().charge.method).to.eql(\"PIX\");",
+           "});",
+           "pm.test(\"charge.pixQrCode of the partner\", function () {",
+           "  pm.expect(pm.response.json().charge.pixQrCode.indexOf(\"PIX-PARTNER-SIM|\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"charge.expiresAt\", function () {",
+           "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const c = body.charge || {};",
+           "  pm.collectionVariables.set(\"journeyCharge2\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "}"
           ]
          }
         }
@@ -10177,6 +10749,7 @@
           "pay"
          ]
         },
+        "description": "UC2: the logged-in customer pays with the PIX of the partner (spec 026).",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -10189,12 +10762,148 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"PIX\"\n}",
          "options": {
           "raw": {
            "language": "json"
           }
          }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pays The PIX (UC2)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"charge PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{journeyCharge2}}/pay",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{journeyCharge2}}",
+          "pay"
+         ]
+        },
+        "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Get Paid Order (UC2)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 5000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});",
+           "pm.test(\"payment.transactionId of the partner\", function () {",
+           "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"invoice of the partner\", function () {",
+           "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"no pending charge\", function () {",
+           "  pm.expect(pm.response.json().charge == null).to.eql(true);",
+           "});",
+           "pm.test(\"ticketsSent\", function () {",
+           "  pm.expect(pm.response.json().ticketsSent).to.eql(true);",
+           "});",
+           "pm.test(\"1 ticket\", function () {",
+           "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder2}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{journeyOrder2}}"
+         ]
+        },
+        "description": "UC2: PIX paid, the order is PAID with the ticket (CHARGE_PAID, 5 s).",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{journeyToken}}",
+           "type": "string"
+          }
+         ]
         }
        },
        "response": []
@@ -12412,10 +13121,10 @@
      ]
     },
     {
-     "name": "06 Confirmation Refused After Payment",
+     "name": "06 Charge Refused By The Partner",
      "item": [
       {
-       "name": "Choose Ticket Type (lost seats)",
+       "name": "Choose Ticket Type (charge refused)",
        "event": [
         {
          "listen": "test",
@@ -12481,7 +13190,7 @@
        "response": []
       },
       {
-       "name": "Confirm Order (lost seats)",
+       "name": "Confirm Order (charge refused)",
        "event": [
         {
          "listen": "test",
@@ -12536,7 +13245,7 @@
        "response": []
       },
       {
-       "name": "Partner Refuses Confirmation",
+       "name": "Partner Refuses The Charge",
        "event": [
         {
          "listen": "test",
@@ -12547,7 +13256,7 @@
            "  pm.response.to.have.status(200);",
            "});",
            "pm.test(\"fault active\", function () {",
-           "  pm.expect(pm.response.json().filter(f => f.operation === \"CONFIRM\").length).to.eql(1);",
+           "  pm.expect(pm.response.json().filter(f => f.operation === \"CHARGE\").length).to.eql(1);",
            "});"
           ]
          }
@@ -12577,10 +13286,10 @@
           "faults"
          ]
         },
-        "description": "The partner refuses the next confirmation (reservation expired, 9007).",
+        "description": "The partner refuses the next charge (reservation no longer chargeable, 9014).",
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"operation\": \"CONFIRM\",\n  \"mode\": \"REJECT\",\n  \"times\": 1\n}",
+         "raw": "{\n  \"operation\": \"CHARGE\",\n  \"mode\": \"REJECT\",\n  \"times\": 1\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12591,7 +13300,7 @@
        "response": []
       },
       {
-       "name": "Pay Order (confirmation refused)",
+       "name": "Pay Order (charge refused)",
        "event": [
         {
          "listen": "test",
@@ -12601,8 +13310,8 @@
            "pm.test(\"status 409\", function () {",
            "  pm.response.to.have.status(409);",
            "});",
-           "pm.test(\"errorCode = 5018\", function () {",
-           "  pm.expect(pm.response.json().errorCode).to.eql(5018);",
+           "pm.test(\"errorCode = 5013\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(5013);",
            "});"
           ]
          }
@@ -12637,7 +13346,7 @@
           "pay"
          ]
         },
-        "description": "Card approved but the partner did not confirm the seats: 409 5018, the order is compensated.",
+        "description": "The partner does not charge the reservation: 409 5013 (reservation expired) and the order ends.",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -12650,7 +13359,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12661,7 +13370,7 @@
        "response": []
       },
       {
-       "name": "Get Lost Order",
+       "name": "Get Expired Order",
        "event": [
         {
          "listen": "test",
@@ -12674,11 +13383,11 @@
            "pm.test(\"status = CANCELED\", function () {",
            "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
            "});",
-           "pm.test(\"cancelReason = RESERVATION_LOST\", function () {",
-           "  pm.expect(pm.response.json().cancelReason).to.eql(\"RESERVATION_LOST\");",
+           "pm.test(\"cancelReason = EXPIRED\", function () {",
+           "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
            "});",
-           "pm.test(\"refunded\", function () {",
-           "  pm.expect(pm.response.json().refundedAt === null).to.eql(false);",
+           "pm.test(\"no payment\", function () {",
+           "  pm.expect(pm.response.json().payment == null).to.eql(true);",
            "});"
           ]
          }
@@ -12707,7 +13416,7 @@
           "{{timeoutOrderId}}"
          ]
         },
-        "description": "CANCELED (RESERVATION_LOST) and the payment refunded.",
+        "description": "CANCELED (EXPIRED), without payment and without refund: no money was taken.",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -12724,10 +13433,10 @@
      ]
     },
     {
-     "name": "07 Timeout On Confirm",
+     "name": "07 Timeout On Charge",
      "item": [
       {
-       "name": "Create Order (confirm timeout)",
+       "name": "Create Order (charge timeout)",
        "event": [
         {
          "listen": "test",
@@ -12799,7 +13508,7 @@
        "response": []
       },
       {
-       "name": "Choose Ticket Type (confirm timeout)",
+       "name": "Choose Ticket Type (charge timeout)",
        "event": [
         {
          "listen": "test",
@@ -12865,7 +13574,7 @@
        "response": []
       },
       {
-       "name": "Confirm Order (confirm timeout)",
+       "name": "Confirm Order (charge timeout)",
        "event": [
         {
          "listen": "test",
@@ -12920,7 +13629,7 @@
        "response": []
       },
       {
-       "name": "Partner Timeout On Confirm",
+       "name": "Partner Timeout On Charge",
        "event": [
         {
          "listen": "test",
@@ -12931,7 +13640,7 @@
            "  pm.response.to.have.status(200);",
            "});",
            "pm.test(\"fault active\", function () {",
-           "  pm.expect(pm.response.json().filter(f => f.operation === \"CONFIRM\").length).to.eql(1);",
+           "  pm.expect(pm.response.json().filter(f => f.operation === \"CHARGE\").length).to.eql(1);",
            "});"
           ]
          }
@@ -12961,10 +13670,10 @@
           "faults"
          ]
         },
-        "description": "The next confirmation takes 12 s: the platform gives up after 10 s.",
+        "description": "The next charge takes 12 s: the platform gives up after 10 s, but the partner creates the charge.",
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"operation\": \"CONFIRM\",\n  \"mode\": \"DELAY\",\n  \"delayMs\": 12000,\n  \"times\": 1\n}",
+         "raw": "{\n  \"operation\": \"CHARGE\",\n  \"mode\": \"DELAY\",\n  \"delayMs\": 12000,\n  \"times\": 1\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12975,18 +13684,18 @@
        "response": []
       },
       {
-       "name": "Pay Order (confirm timeout)",
+       "name": "Pay Order (charge timeout)",
        "event": [
         {
          "listen": "test",
          "script": {
           "type": "text/javascript",
           "exec": [
-           "pm.test(\"status 409\", function () {",
-           "  pm.response.to.have.status(409);",
+           "pm.test(\"status 502\", function () {",
+           "  pm.response.to.have.status(502);",
            "});",
-           "pm.test(\"errorCode = 5018\", function () {",
-           "  pm.expect(pm.response.json().errorCode).to.eql(5018);",
+           "pm.test(\"errorCode = 5009\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(5009);",
            "});"
           ]
          }
@@ -13021,7 +13730,7 @@
           "pay"
          ]
         },
-        "description": "The card checkout cannot wait: the order is compensated (RESERVATION_LOST) and refunded.",
+        "description": "The partner did not answer in time: 502 5009. Nothing was paid; the order stays CONFIRMED.",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -13034,7 +13743,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -13045,7 +13754,7 @@
        "response": []
       },
       {
-       "name": "Seat Not Sold Without An Order",
+       "name": "Get Order (still confirmed)",
        "event": [
         {
          "listen": "prerequest",
@@ -13064,8 +13773,268 @@
            "pm.test(\"status 200\", function () {",
            "  pm.response.to.have.status(200);",
            "});",
-           "pm.test(\"A4 AVAILABLE\", function () {",
-           "  pm.expect(pm.response.json().seats.filter(s => s.code === \"A4\")[0].status).to.eql(\"AVAILABLE\");",
+           "pm.test(\"status = CONFIRMED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{confirmTimeoutOrderId}}"
+         ]
+        },
+        "description": "After the late answer reaches the partner (4 s pre-request) the order is still CONFIRMED: the customer can try again.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Order Again (charge timeout)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAYMENT_PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+           "});",
+           "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+           "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+           "});",
+           "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "});",
+           "pm.test(\"charge.expiresAt\", function () {",
+           "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const c = body.charge || {};",
+           "  pm.collectionVariables.set(\"confirmTimeoutChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}/pay",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{confirmTimeoutOrderId}}",
+          "pay"
+         ]
+        },
+        "description": "Asking again returns the charge the partner created during the timeout (one charge per reservation, spec 026 D8): PAYMENT_PENDING with the partner checkout.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Customer Pays (charge timeout)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"charge PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{confirmTimeoutChargeId}}/pay",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{confirmTimeoutChargeId}}",
+          "pay"
+         ]
+        },
+        "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Get Paid Order (charge timeout)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 5000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{confirmTimeoutOrderId}}"
+         ]
+        },
+        "description": "CHARGE_PAID (5 s): PAID.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Seat Sold With The Payment",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"A4 SOLD\", function () {",
+           "  pm.expect(pm.response.json().seats.filter(s => s.code === \"A4\")[0].status).to.eql(\"SOLD\");",
            "});"
           ]
          }
@@ -13090,7 +14059,7 @@
           "{{faultShowtimeId}}"
          ]
         },
-        "description": "After the late confirmation reaches the partner (4 s pre-request) the seat must not stay SOLD for a refunded order: the platform released the reservation, so the late confirmation fails."
+        "description": "The partner sold the seat together with the payment (spec 026, D7): no separate confirmation."
        },
        "response": []
       }
@@ -13679,9 +14648,23 @@
            "pm.test(\"status 200\", function () {",
            "  pm.response.to.have.status(200);",
            "});",
-           "pm.test(\"status = PAID\", function () {",
-           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
-           "});"
+           "pm.test(\"status = PAYMENT_PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+           "});",
+           "pm.test(\"charge.method = CREDIT_CARD\", function () {",
+           "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
+           "});",
+           "pm.test(\"charge.checkoutUrl of the partner\", function () {",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "});",
+           "pm.test(\"charge.expiresAt\", function () {",
+           "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const c = body.charge || {};",
+           "  pm.collectionVariables.set(\"lateEventChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "}"
           ]
          }
         }
@@ -13715,6 +14698,7 @@
           "pay"
          ]
         },
+        "description": "Spec 026: the platform asks the partner (CINEGATE-PARTNER-INTEGRATION) to charge the reservation, sending only reservation code, amount, method and deadline. The order is PAYMENT_PENDING with the partner checkout (card) or PIX; the customer pays in the partner environment.",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -13727,12 +14711,133 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
          "options": {
           "raw": {
            "language": "json"
           }
          }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Customer Pays (paid before late event)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"charge PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{lateEventChargeId}}/pay",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{lateEventChargeId}}",
+          "pay"
+         ]
+        },
+        "description": "Demo (simulator): the customer pays in the partner environment; the partner sends CHARGE_PAID to the platform (HMAC webhook through CINEGATE-ROUTER).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"outcome\": \"APPROVED\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Get Paid Order (before the late event)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 5000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{paidOrderId}}"
+         ]
+        },
+        "description": "CHARGE_PAID (5 s): PAID.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
         }
        },
        "response": []
@@ -15367,7 +16472,7 @@
           "pay"
          ]
         },
-        "description": "Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); nothing is charged either way.",
+        "description": "Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); no charge is asked to the partner either way.",
         "auth": {
          "type": "bearer",
          "bearer": [
@@ -15380,7 +16485,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+         "raw": "{\n  \"method\": \"CREDIT_CARD\"\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -15408,7 +16513,7 @@
            "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
            "});",
            "pm.test(\"no payment\", function () {",
-           "  pm.expect(pm.response.json().paymentId).to.eql(null);",
+           "  pm.expect(pm.response.json().payment == null).to.eql(true);",
            "});"
           ]
          }
@@ -15695,7 +16800,704 @@
      ]
     },
     {
-     "name": "06 Cleanup",
+     "name": "06 Late Payment Refunded",
+     "item": [
+      {
+       "name": "Hold Time For Late Payment",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"hold 5 s\", function () {",
+           "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(5);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/settings",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "settings"
+         ]
+        },
+        "description": "New reservations last 5 s in the partner.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holdSeconds\": 5\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Reserve D4 (late payment)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"orderKey\", \"bru-\" + Date.now() + \"-\" + Math.floor(Math.random() * 1000000));"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"status = RESERVED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"latePayOrder\", body.id);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{orderKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders"
+         ]
+        },
+        "description": "Reservation of 5 s.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"userId\": \"{{raceUserA}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D4\"]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Choose Ticket Type (D4)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}/tickets",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{latePayOrder}}",
+          "tickets"
+         ]
+        },
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"D4\", \"ticketType\": \"INTEIRA\"}]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Confirm Order (D4)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = CONFIRMED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}/confirm",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{latePayOrder}}",
+          "confirm"
+         ]
+        },
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Order (PIX, late)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = PAYMENT_PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAYMENT_PENDING\");",
+           "});",
+           "pm.test(\"charge.method = PIX\", function () {",
+           "  pm.expect(pm.response.json().charge.method).to.eql(\"PIX\");",
+           "});",
+           "pm.test(\"charge.pixQrCode of the partner\", function () {",
+           "  pm.expect(pm.response.json().charge.pixQrCode.indexOf(\"PIX-PARTNER-SIM|\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"charge.expiresAt\", function () {",
+           "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const c = body.charge || {};",
+           "  pm.collectionVariables.set(\"latePayChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}/pay",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{latePayOrder}}",
+          "pay"
+         ]
+        },
+        "description": "PIX of the partner, valid until the reservation ends (5 s).",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"method\": \"PIX\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Partner Expires The Charge",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 6000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/expirations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "expirations"
+         ]
+        },
+        "description": "Runs the partner expiration job after the hold (6 s pre-request): the reservation and its charge expire and CHARGE_EXPIRED is sent (the regular job may have done it already)."
+       },
+       "response": []
+      },
+      {
+       "name": "Get Expired Order (charge)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 4000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"status = CANCELED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+           "});",
+           "pm.test(\"cancelReason = EXPIRED\", function () {",
+           "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{latePayOrder}}"
+         ]
+        },
+        "description": "CHARGE_EXPIRED (4 s pre-request): CANCELED (EXPIRED).",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Customer Pays The PIX Late",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"charge PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{latePayChargeId}}/pay",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{latePayChargeId}}",
+          "pay"
+         ]
+        },
+        "description": "Demo (simulator): the PIX money arrives after the charge expired. The partner approves it as a late payment (seats not sold) and sends CHARGE_PAID.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"issueInvoice\": false,\n  \"late\": true\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Get Order Refunded (late payment)",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "setTimeout(function () {}, 5000);"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"still CANCELED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+           "});",
+           "pm.test(\"cancelReason = EXPIRED\", function () {",
+           "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+           "});",
+           "pm.test(\"lateChargeAt\", function () {",
+           "  pm.expect(pm.response.json().lateChargeAt == null).to.eql(false);",
+           "});",
+           "pm.test(\"payment.transactionId of the late payment\", function () {",
+           "  pm.expect(pm.response.json().payment.transactionId.indexOf(\"TX-\") === 0).to.eql(true);",
+           "});",
+           "pm.test(\"refund asked\", function () {",
+           "  pm.expect(pm.response.json().refundRequestedAt == null).to.eql(false);",
+           "});",
+           "pm.test(\"refunded by the partner\", function () {",
+           "  pm.expect(pm.response.json().refundedAt == null).to.eql(false);",
+           "});",
+           "pm.test(\"no tickets\", function () {",
+           "  pm.expect(pm.response.json().tickets.length).to.eql(0);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders",
+          "{{latePayOrder}}"
+         ]
+        },
+        "description": "CHARGE_PAID on a CANCELED order (5 s pre-request): the platform asks the refund to the partner (refundCharge), which answers REFUNDED. No tickets.",
+        "auth": {
+         "type": "bearer",
+         "bearer": [
+          {
+           "key": "token",
+           "value": "{{accessToken}}",
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Late Charge Refunded In The Partner",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"CHARGE_REFUNDED sent\", function () {",
+           "  pm.expect(pm.response.json().filter(e => e.type === \"CHARGE_REFUNDED\").length > 0).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/events",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "events"
+         ]
+        },
+        "description": "The partner refunded the late charge and announced it (CHARGE_REFUNDED)."
+       },
+       "response": []
+      },
+      {
+       "name": "Default Hold Time",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/settings",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "settings"
+         ]
+        },
+        "description": "Back to the default hold time.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holdSeconds\": null\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "07 Cleanup",
      "item": [
       {
        "name": "Customer A Order Still Reserved",
@@ -15960,15 +17762,11 @@
    "value": ""
   },
   {
-   "key": "paymentId",
-   "value": ""
-  },
-  {
-   "key": "invoiceId",
-   "value": ""
-  },
-  {
    "key": "paidOrderId",
+   "value": ""
+  },
+  {
+   "key": "paidChargeId",
    "value": ""
   },
   {
@@ -16004,6 +17802,10 @@
    "value": ""
   },
   {
+   "key": "refusedChargeId",
+   "value": ""
+  },
+  {
    "key": "refusedOrderId",
    "value": ""
   },
@@ -16012,7 +17814,11 @@
    "value": ""
   },
   {
-   "key": "pixRefusedPaymentId",
+   "key": "pixRefusedChargeId",
+   "value": ""
+  },
+  {
+   "key": "pixInvoiceNumber",
    "value": ""
   },
   {
@@ -16020,7 +17826,7 @@
    "value": ""
   },
   {
-   "key": "pixPaymentId",
+   "key": "pixChargeId",
    "value": ""
   },
   {
@@ -16029,6 +17835,10 @@
   },
   {
    "key": "canceledShowtimeOrderId",
+   "value": ""
+  },
+  {
+   "key": "canceledShowtimeChargeId",
    "value": ""
   },
   {
@@ -16092,6 +17902,10 @@
    "value": ""
   },
   {
+   "key": "appChargeId",
+   "value": ""
+  },
+  {
    "key": "appOrderId",
    "value": ""
   },
@@ -16113,10 +17927,6 @@
   },
   {
    "key": "buyerShowtimeId",
-   "value": ""
-  },
-  {
-   "key": "buyerInvoiceId",
    "value": ""
   },
   {
@@ -16156,7 +17966,19 @@
    "value": ""
   },
   {
+   "key": "buyerReservationCode",
+   "value": ""
+  },
+  {
+   "key": "buyerChargeId",
+   "value": ""
+  },
+  {
    "key": "journeyShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "journeyCharge2",
    "value": ""
   },
   {
@@ -16173,6 +17995,10 @@
   },
   {
    "key": "journeyVerificationToken",
+   "value": ""
+  },
+  {
+   "key": "journeyCharge1",
    "value": ""
   },
   {
@@ -16236,11 +18062,7 @@
    "value": ""
   },
   {
-   "key": "confirmTimeoutOrderId",
-   "value": ""
-  },
-  {
-   "key": "confirmTimeoutOrderIdReservation",
+   "key": "lateEventChargeId",
    "value": ""
   },
   {
@@ -16265,6 +18087,18 @@
   },
   {
    "key": "slowOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "confirmTimeoutOrderId",
+   "value": ""
+  },
+  {
+   "key": "confirmTimeoutOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "confirmTimeoutChargeId",
    "value": ""
   },
   {
@@ -16301,6 +18135,14 @@
   },
   {
    "key": "raceUserB",
+   "value": ""
+  },
+  {
+   "key": "latePayOrder",
+   "value": ""
+  },
+  {
+   "key": "latePayChargeId",
    "value": ""
   },
   {

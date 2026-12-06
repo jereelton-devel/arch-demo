@@ -3,8 +3,11 @@ package com.huntercodexs.cinegate.partnersimulator.controller;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
+import com.huntercodexs.cinegate.partnersimulator.dto.ChargeDto;
+import com.huntercodexs.cinegate.partnersimulator.dto.ChargeRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ReservationDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ReservationRequestDto;
+import com.huntercodexs.cinegate.partnersimulator.service.ChargeService;
 import com.huntercodexs.cinegate.partnersimulator.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -37,6 +40,9 @@ public class ReservationController {
 
     @Autowired
     ReservationService service;
+
+    @Autowired
+    ChargeService charges;
 
     @Operation(summary = "Reserve seats of a showtime (held until expiresAt)")
     @ApiResponse(responseCode = "201", description = "Seats reserved (or the same reservation, for a repeated "
@@ -71,5 +77,27 @@ public class ReservationController {
     @PostMapping(CODE + "/box-office-release")
     public ReservationDto releaseAtBoxOffice(@PathVariable String code) {
         return service.releaseAtBoxOffice(code);
+    }
+
+    @Operation(summary = "Charge a held reservation (spec 026): the customer pays in the partner checkout (card) or "
+            + "PIX; paying sells the seats. One charge per reservation: asking again returns it")
+    @ApiResponse(responseCode = "201", description = "Charge created (or the existing one)")
+    @PostMapping(path = CODE + "/charge", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ChargeDto> charge(@PathVariable String code, @Valid @RequestBody ChargeRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(charges.request(code, request));
+    }
+
+    @Operation(summary = "Read the charge of a reservation")
+    @ApiResponse(responseCode = "404", description = "Reservation or charge not found",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @GetMapping(CODE + "/charge")
+    public ChargeDto readCharge(@PathVariable String code) {
+        return charges.get(code);
+    }
+
+    @Operation(summary = "Refund the paid charge of a reservation (CHARGE_REFUNDED). Idempotent")
+    @PostMapping(CODE + "/charge/refund")
+    public ChargeDto refund(@PathVariable String code) {
+        return charges.refund(code);
     }
 }

@@ -51,3 +51,25 @@ CREATE TABLE IF NOT EXISTS `reservations` (
   KEY `idx_reservations_status_expires` (`status`, `expiresAt`),
   CONSTRAINT `fk_reservations_showtime` FOREIGN KEY (`showtimeId`) REFERENCES `showtimes` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Charges asked by the platform (spec 026): the customer pays in the partner checkout/PIX; one charge per reservation
+CREATE TABLE IF NOT EXISTS `charges` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `chargeId` varchar(36) NOT NULL,
+  `reservationId` bigint NOT NULL,
+  `method` varchar(12) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `status` varchar(10) NOT NULL,
+  `expiresAt` datetime NOT NULL,
+  `transactionId` varchar(64) DEFAULT NULL,
+  `paidAt` datetime DEFAULT NULL,
+  `refundedAt` datetime DEFAULT NULL,
+  `invoiceNumber` varchar(30) DEFAULT NULL,
+  `version` bigint NOT NULL DEFAULT 0,
+  `createdAt` datetime NOT NULL,
+  `updatedAt` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_charges_charge_id` (`chargeId`),
+  UNIQUE KEY `uk_charges_reservation` (`reservationId`),
+  CONSTRAINT `fk_charges_reservation` FOREIGN KEY (`reservationId`) REFERENCES `reservations` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

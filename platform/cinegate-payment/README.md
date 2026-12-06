@@ -12,12 +12,13 @@ adquirente. Hoje a adquirente é simulada (`SimulatedPaymentGateway`).
   - `PIX`: cria o QR code (`PENDING`), válido até o fim da reserva; a liquidação é avisada depois ao ORDER.
 - `GET /payments[?orderId=]`, `GET /payments/{id}`.
 - `POST /payments/{id}/simulate-pix` (demonstração): aprova ou recusa um PIX na hora.
-- `POST /internal/payments/{id}/refund`: estorno (chamado pelo ORDER).
+- `POST /internal/payments/{id}/refund`: estorno (era chamado pelo ORDER até a spec 026).
 - Status: `PENDING`, `APPROVED`, `REFUSED`, `EXPIRED`, `REFUNDED`. O token do cartão nunca é gravado.
 
 ## Dados e dependências
 - Banco `cinegate_payment`: `payments`.
-- Chama: ORDER (`/internal/orders/{id}/payment-events`, conta interna). Chamado por: ORDER.
+- Chama: ORDER (`/internal/orders/{id}/payment-events`, conta interna; rota removida na spec 026, ver pontos de
+  atenção). Desde a spec 026 nenhum serviço chama o PAYMENT no fluxo de compra.
 - Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) do pagamento; `orderId` é o id público do pedido. Os jobs do PIX usam o id interno, que não sai do serviço.
 
 ## Jobs
@@ -30,8 +31,11 @@ Faixa `6000`–`6099` (ex.: `6003` cartão sem token).
 51 testes.
 
 ## Pontos de atenção
-- **Decisão de negócio de 2026-12-06:** a plataforma **não** cobra o ingresso no fluxo padrão (o parceiro cobra e
-  informa o status). Este serviço sai do fluxo padrão, mas **não deve ser removido**: é a base da futura opção de
-  pagamento pela plataforma, para parceiros sem sistema próprio (BACKLOG; análise de negócio, L6).
+- **Fora do fluxo de compra desde a spec 026:** o parceiro cobra o ingresso e informa o status por eventos; o ORDER
+  não chama mais este serviço. Ele **não deve ser removido** (D9): é a base da futura opção de pagamento pela
+  plataforma, para parceiros sem sistema próprio (modo `PLATFORM`, BACKLOG; análise de negócio, L6), e da cobrança
+  das faturas ao parceiro (specs 030/031).
+- Usado diretamente, o aviso de liquidação do PIX ao ORDER recebe 404 (rota `payment-events` removida) e é
+  descartado após `payment.order-callback.max-attempts` (3) tentativas. Religar exige o modo `PLATFORM`.
 - O estorno não tem idempotency key junto à adquirente (spec 018, que deve ser revista à luz da decisão acima).
 - Jobs sem bloqueio entre réplicas (spec 018).

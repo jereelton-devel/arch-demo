@@ -1,0 +1,54 @@
+meta {
+  name: Get Order Refunded (late payment)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{latePayOrder}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("still CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = EXPIRED", function () {
+    expect(res.body.cancelReason).to.equal("EXPIRED");
+  });
+  test("lateChargeAt", function () {
+    expect(res.body.lateChargeAt == null).to.equal(false);
+  });
+  test("payment.transactionId of the late payment", function () {
+    expect(res.body.payment.transactionId.indexOf("TX-") === 0).to.equal(true);
+  });
+  test("refund asked", function () {
+    expect(res.body.refundRequestedAt == null).to.equal(false);
+  });
+  test("refunded by the partner", function () {
+    expect(res.body.refundedAt == null).to.equal(false);
+  });
+  test("no tickets", function () {
+    expect(res.body.tickets.length).to.equal(0);
+  });
+}
+
+docs {
+  CHARGE_PAID on a CANCELED order (5 s pre-request): the platform asks the refund to the partner (refundCharge), which answers REFUNDED. No tickets.
+}

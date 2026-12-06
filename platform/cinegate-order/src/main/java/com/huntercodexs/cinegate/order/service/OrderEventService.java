@@ -8,11 +8,8 @@ import com.huntercodexs.cinegate.order.database.model.ProcessedPartnerEventEntit
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.database.repository.ProcessedPartnerEventRepository;
 import com.huntercodexs.cinegate.order.domain.*;
-import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
 import com.huntercodexs.cinegate.order.dto.internal.PartnerEventAckDto;
 import com.huntercodexs.cinegate.order.dto.internal.PartnerEventDto;
-import com.huntercodexs.cinegate.order.dto.internal.PaymentEventDto;
-import com.huntercodexs.cinegate.order.mapper.OrderMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -21,10 +18,11 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Internal callbacks (only with the internal Access-Code; spec 003). Both may be delivered more than once and must
- * be idempotent: a repeated payment event finds the order already changed; a repeated partner event is ignored by
- * its eventId. A failure that must be retried (partner or payment unreachable) is answered with an error, so the
- * caller delivers it again.
+ * Partner events forwarded by CINEGATE-PARTNER-INTEGRATION (only with the internal Access-Code; specs 003 and 026).
+ * They may be delivered more than once and must be idempotent: a repeated event is ignored by its eventId, and every
+ * change checks the current status of the order. A failure that must be retried (partner unreachable) is answered
+ * with an error, so the caller delivers it again. {@link #applyCharge} is the single rule for the status of a partner
+ * charge, used by the events, the payment request and the reconciliation.
  */
 @Slf4j
 @Service
@@ -45,69 +43,90 @@ public class OrderEventService {
     @Autowired
     MailerClient mailerClient;
 
-    /* ---------------- payment events (CINEGATE-PAYMENT) ---------------- */
+    /* ---------------- charge of the partner (spec 026) ---------------- */
 
-    public OrderResponseDto onPaymentEvent(String orderId, PaymentEventDto event) {
-        PaymentResult.Status status = paymentStatus(event.getStatus());
-        if (event.getOrderId() != null && !event.getOrderId().equals(orderId)) {
-            throw invalid("orderId differs from the path");
+    /** Applies the status of the partner charge of the order (event, payment request or reconciliation lookup). */
+    public OrderEntity applyCharge(OrderEntity order, PartnerCharge charge) {
+        if (!order.isCharge(charge.getChargeId())) {
+            log.warn("Order " + order.getPublicId() + ": charge " + charge.getChargeId() + " is not the order charge "
+                    + order.getChargeId() + "; ignored");
+            return order;
         }
-        OrderEntity order = repository.findByPublicId(orderId).orElseThrow(() -> new ApiException(ApiError.ORDER_NOT_FOUND));
-        PaymentId paymentId = PaymentId.of(event.getPaymentId());
-        if (order.getPaymentId() != null && !order.getPaymentId().equals(paymentId)) {
-            throw invalid("payment " + paymentId + " is not the payment of the order");
-        }
-        return OrderMapper.toResponse(applyPayment(order, paymentId, status));
-    }
-
-    /** Applies the settled state of a payment (callback or reconciliation lookup). */
-    public OrderEntity applyPayment(OrderEntity order, PaymentId paymentId, PaymentResult.Status status) {
-        switch (status) {
-            case APPROVED:
-                return approved(order, paymentId);
+        switch (charge.getStatus()) {
+            case PAID:
+                return chargePaid(order, charge);
             case REFUSED:
             case EXPIRED:
-                return notPaid(order, paymentId, status);
+                return chargeEnded(order, charge);
+            case REFUNDED:
+                return chargeRefunded(order);
             default:
                 return order;
         }
     }
 
-    private OrderEntity approved(OrderEntity order, PaymentId paymentId) {
+    private OrderEntity chargePaid(OrderEntity order, PartnerCharge charge) {
+        if ((order.getStatus() == OrderStatus.CONFIRMED || order.getStatus() == OrderStatus.PAYMENT_PENDING)
+                && order.isPaidLate(charge)) {
+            /*paid after the deadline, before the order expired here: the seats were not sold (D3)*/
+            log.warn("Order " + order.getPublicId() + ": charge " + charge.getChargeId() + " paid after the deadline");
+            settlement.releaseQuietly(order);
+            order.cancelFor(CancelReason.EXPIRED, settlement.now());
+        }
         switch (order.getStatus()) {
+            case CONFIRMED:
+                /*the answer of the charge request was lost: the charge exists in the partner*/
+                order.awaitCharge(charge, settlement.now());
+                return settlement.paid(repository.save(order), charge);
             case PAYMENT_PENDING:
-                return settlement.approve(order, paymentId, true);
+                return settlement.paid(order, charge);
             case PAID:
-                /*repeated callback: completes the invoice/e-mail if a previous delivery failed in the middle*/
+                /*repeated event: keeps a late invoice and completes the e-mail if a previous delivery failed*/
+                if (order.attachInvoice(charge.getInvoiceNumber(), settlement.now())) {
+                    order = repository.save(order);
+                }
                 return settlement.completePaid(order);
             case CANCELED:
-            case REFUNDED:
-                /*PIX paid after the order ended (expired, partner event, showtime canceled): refund*/
-                if (order.getRefundRequestedAt() == null) {
-                    log.warn("Order " + order.getPublicId() + " is " + order.getStatus() + ": payment " + paymentId
-                            + " approved late, refunding");
-                    order.requestRefund(paymentId, settlement.now());
+                /*paid after the order ended (expired, refused, showtime canceled): refund (D3)*/
+                if (order.getLateChargeAt() == null) {
+                    log.warn("Order " + order.getPublicId() + " is CANCELED: charge " + charge.getChargeId()
+                            + " paid late, asking the refund");
+                    order.lateCharge(charge, settlement.now());
                     order = repository.save(order);
                 }
                 return settlement.refund(order);
             default:
-                throw invalid("order " + order.getPublicId() + " is " + order.getStatus());
+                log.info("Order " + order.getPublicId() + " is " + order.getStatus() + ": charge PAID ignored");
+                return order;
         }
     }
 
-    private OrderEntity notPaid(OrderEntity order, PaymentId paymentId, PaymentResult.Status status) {
-        if (order.getStatus() != OrderStatus.PAYMENT_PENDING) {
-            log.info("Order " + order.getPublicId() + " is " + order.getStatus() + ": payment " + status + " ignored");
+    private OrderEntity chargeEnded(OrderEntity order, PartnerCharge charge) {
+        if (order.getStatus() != OrderStatus.PAYMENT_PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+            log.info("Order " + order.getPublicId() + " is " + order.getStatus() + ": charge " + charge.getStatus()
+                    + " ignored");
             return order;
         }
+        /*the partner already released the seats; the release is tolerated*/
         settlement.releaseQuietly(order);
-        if (status == PaymentResult.Status.REFUSED) {
-            order.refusePayment(paymentId, settlement.now());
-        } else {
-            order.cancelFor(CancelReason.EXPIRED, settlement.now());
-        }
-        log.info("Order " + order.getPublicId() + " canceled: PIX " + status);
+        order.cancelFor(charge.getStatus() == PartnerCharge.Status.REFUSED ? CancelReason.PAYMENT_REFUSED
+                : CancelReason.EXPIRED, settlement.now());
+        log.info("Order " + order.getPublicId() + " canceled: charge " + charge.getStatus());
         return repository.save(order);
+    }
+
+    private OrderEntity chargeRefunded(OrderEntity order) {
+        if (order.isRefundPending()) {
+            order.refunded(settlement.now());
+            log.info("Order " + order.getPublicId() + ": refund confirmed by the partner");
+            return repository.save(order);
+        }
+        if (order.getStatus() == OrderStatus.PAID) {
+            order.refundedByThePartner(settlement.now());
+            log.info("Order " + order.getPublicId() + " refunded by the partner on its own");
+            return repository.save(order);
+        }
+        return order;
     }
 
     /* ---------------- partner events (CINEGATE-PARTNER-INTEGRATION) ---------------- */
@@ -130,6 +149,15 @@ public class OrderEventService {
             case SHOWTIME_CANCELED:
                 changed = showtimeCanceled(partnerId, showtimeId(event));
                 break;
+            case CHARGE_PAID:
+            case CHARGE_REFUSED:
+            case CHARGE_EXPIRED:
+            case CHARGE_REFUNDED:
+                changed = chargeEvent(partnerId, reservationCode(event), charge(event, type));
+                break;
+            case INVOICE_ISSUED:
+                changed = invoiceIssued(partnerId, reservationCode(event), charge(event, type));
+                break;
             default:
                 log.info("Partner " + partnerId + " event " + type + " (showtime " + event.getShowtimeId() + ", seats "
                         + event.getSeats() + "): nothing to change");
@@ -145,7 +173,7 @@ public class OrderEventService {
         return new PartnerEventAckDto(event.getEventId(), PROCESSED, changed);
     }
 
-    /*the partner already freed the seats: no release; a PIX paid later is refunded (approved on a CANCELED order)*/
+    /*the partner already freed the seats: no release; a charge paid later is refunded (paid on a CANCELED order)*/
     private int reservationEnded(PartnerId partnerId, ReservationCode code, CancelReason reason) {
         int changed = 0;
         for (OrderEntity order : repository.findByPartnerIdAndReservationCode(partnerId, code)) {
@@ -159,6 +187,55 @@ public class OrderEventService {
             changed++;
         }
         return changed;
+    }
+
+    private int chargeEvent(PartnerId partnerId, ReservationCode code, PartnerCharge charge) {
+        int changed = 0;
+        for (OrderEntity order : repository.findByPartnerIdAndReservationCode(partnerId, code)) {
+            OrderStatus before = order.getStatus();
+            boolean refundBefore = order.isRefundPending();
+            OrderEntity after = applyCharge(order, charge);
+            if (after.getStatus() != before || after.isRefundPending() != refundBefore) {
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /*spec 026 (D1): the invoice of the tickets is issued by the partner*/
+    private int invoiceIssued(PartnerId partnerId, ReservationCode code, PartnerCharge charge) {
+        if (charge.getInvoiceNumber() == null) {
+            throw invalid("charge.invoiceNumber required for INVOICE_ISSUED");
+        }
+        int changed = 0;
+        for (OrderEntity order : repository.findByPartnerIdAndReservationCode(partnerId, code)) {
+            if (order.isCharge(charge.getChargeId()) && order.attachInvoice(charge.getInvoiceNumber(), settlement.now())) {
+                repository.save(order);
+                log.info("Order " + order.getPublicId() + ": invoice " + charge.getInvoiceNumber() + " of the partner");
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    private static PartnerCharge charge(PartnerEventDto event, PartnerEventType type) {
+        PartnerEventDto.Charge data = event.getCharge();
+        if (data == null || data.getChargeId() == null) {
+            throw invalid("charge.chargeId required for " + type);
+        }
+        if (type == PartnerEventType.CHARGE_PAID && data.getTransactionId() == null) {
+            throw invalid("charge.transactionId required for " + type);
+        }
+        PartnerCharge.Status status = type == PartnerEventType.INVOICE_ISSUED ? PartnerCharge.Status.PAID
+                : PartnerCharge.Status.valueOf(type.name().substring("CHARGE_".length()));
+        try {
+            return new PartnerCharge(ChargeId.of(data.getChargeId()), status,
+                    data.getMethod() == null ? null : ChargeMethod.valueOf(data.getMethod()), null, null, null,
+                    data.getTransactionId(), data.getPaidAt(),
+                    data.getInvoiceNumber() == null ? null : InvoiceNumber.of(data.getInvoiceNumber()));
+        } catch (IllegalArgumentException e) {
+            throw invalid(e.getMessage());
+        }
     }
 
     private int showtimeCanceled(PartnerId partnerId, ShowtimeId showtimeId) {
@@ -181,19 +258,6 @@ public class OrderEventService {
         }
         log.info("Partner " + partnerId + " canceled showtime " + showtimeId + ": " + changed + " order(s) changed");
         return changed;
-    }
-
-    private static PaymentResult.Status paymentStatus(String value) {
-        try {
-            PaymentResult.Status status = PaymentResult.Status.valueOf(value);
-            if (status == PaymentResult.Status.APPROVED || status == PaymentResult.Status.REFUSED
-                    || status == PaymentResult.Status.EXPIRED) {
-                return status;
-            }
-        } catch (IllegalArgumentException | NullPointerException e) {
-            /*invalid below*/
-        }
-        throw invalid("status " + value);
     }
 
     private static PartnerEventType partnerEventType(String value) {

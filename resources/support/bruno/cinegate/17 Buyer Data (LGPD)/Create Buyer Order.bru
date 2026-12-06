@@ -36,8 +36,8 @@ tests {
   test("status 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("no CPF on the invoice by default", function () {
-    expect(res.body.documentOnInvoice).to.equal(false);
+  test("no invoice choice in the platform (spec 026)", function () {
+    expect(res.body.documentOnInvoice == null).to.equal(true);
   });
 }
 

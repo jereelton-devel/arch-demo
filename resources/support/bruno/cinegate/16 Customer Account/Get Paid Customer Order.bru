@@ -1,0 +1,48 @@
+meta {
+  name: Get Paid Customer Order
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{appOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{customerAccessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("payment.transactionId of the partner", function () {
+    expect(res.body.payment.transactionId.indexOf("TX-") === 0).to.equal(true);
+  });
+  test("invoice of the partner", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+  test("no pending charge", function () {
+    expect(res.body.charge == null).to.equal(true);
+  });
+  test("ticketsSent", function () {
+    expect(res.body.ticketsSent).to.equal(true);
+  });
+}
+
+docs {
+  Waits for CHARGE_PAID (5 s): the customer sees the order PAID, with the proof of payment and the invoice of the partner.
+}

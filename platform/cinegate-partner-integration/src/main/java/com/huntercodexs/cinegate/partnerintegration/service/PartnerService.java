@@ -1,5 +1,10 @@
 package com.huntercodexs.cinegate.partnerintegration.service;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeMethod;
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeRequest;
+import com.huntercodexs.cinegate.partnerintegration.domain.Money;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeRequestDto;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiError;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiException;
 import com.huntercodexs.cinegate.partnerintegration.connector.PartnerConnector;
@@ -85,6 +90,27 @@ public class PartnerService {
         ensureCanReserve(scope);
         PartnerEntity partner = find(scope, partnerId);
         return IntegrationMapper.toReservation(connector(partner).release(partner, ReservationCode.of(code)));
+    }
+
+    /** Spec 026: the platform asks the partner to charge the reservation (one charge per reservation). */
+    public ChargeDto requestCharge(PartnerScope scope, String partnerId, String code, ChargeRequestDto request) {
+        ensureCanReserve(scope);
+        PartnerEntity partner = find(scope, partnerId);
+        ChargeRequest charge = new ChargeRequest(Money.of(request.getAmount()),
+                ChargeMethod.valueOf(request.getMethod()), request.getExpiresAt());
+        return IntegrationMapper.toCharge(connector(partner).requestCharge(partner, ReservationCode.of(code), charge));
+    }
+
+    public ChargeDto charge(PartnerScope scope, String partnerId, String code) {
+        ensureCanReserve(scope);
+        PartnerEntity partner = find(scope, partnerId);
+        return IntegrationMapper.toCharge(connector(partner).charge(partner, ReservationCode.of(code)));
+    }
+
+    public ChargeDto refundCharge(PartnerScope scope, String partnerId, String code) {
+        ensureCanReserve(scope);
+        PartnerEntity partner = find(scope, partnerId);
+        return IntegrationMapper.toCharge(connector(partner).refundCharge(partner, ReservationCode.of(code)));
     }
 
     /*a partner gets 403 for any other partner id, existing or not (no enumeration)*/

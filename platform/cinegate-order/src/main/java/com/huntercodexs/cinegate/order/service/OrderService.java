@@ -10,7 +10,6 @@ import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
 import com.huntercodexs.cinegate.order.dto.OrderTicketsRequestDto;
-import com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto;
 import com.huntercodexs.cinegate.order.mapper.OrderMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +50,7 @@ public class OrderService {
     PartnerIntegrationClient partnerClient;
 
     @Autowired
-    PaymentClient paymentClient;
+    OrderEventService events;
 
     @Autowired
     OrderSettlement settlement;
@@ -109,20 +108,8 @@ public class OrderService {
     }
 
     public OrderResponseDto confirm(String id, UserId customer) {
-        return confirm(id, customer, null);
-    }
-
-    /**
-     * documentOnInvoice (spec 016): null keeps the choice; true needs a CPF in the account (5022). Repeating the
-     * confirmation only changes the choice (until the payment).
-     */
-    public OrderResponseDto confirm(String id, UserId customer, Boolean documentOnInvoice) {
         OrderEntity order = find(id, customer);
         if (order.getStatus() == OrderStatus.CONFIRMED) {
-            ensureDocumentIfChosen(order, documentOnInvoice);
-            if (documentOnInvoice != null && order.chooseDocumentOnInvoice(documentOnInvoice, now())) {
-                order = repository.save(order);
-            }
             return OrderMapper.toResponse(order);
         }
         ensureAlive(order);
@@ -133,23 +120,8 @@ public class OrderService {
                 throw expire(order);
             }
         }
-        if (documentOnInvoice != null && order.getStatus() == OrderStatus.RESERVED) {
-            ensureDocumentIfChosen(order, documentOnInvoice);
-            order.chooseDocumentOnInvoice(documentOnInvoice, now());
-        }
         order.confirm(now());
         return OrderMapper.toResponse(repository.save(order));
-    }
-
-    /*the account must have a CPF for "CPF na nota" (only the masked value is read here)*/
-    private void ensureDocumentIfChosen(OrderEntity order, Boolean documentOnInvoice) {
-        if (!Boolean.TRUE.equals(documentOnInvoice) || order.isDocumentOnInvoice()) {
-            return;
-        }
-        UserCallResponseDto user = usersClient.summary(order.getUserId());
-        if (user.getDocument() == null || user.getDocument().trim().isEmpty()) {
-            throw new ApiException(ApiError.CUSTOMER_DOCUMENT_REQUIRED);
-        }
     }
 
     public List<OrderResponseDto> list(String userId) {
@@ -191,25 +163,34 @@ public class OrderService {
         return pay(id, payment, null);
     }
 
+    /**
+     * Spec 026: asks the partner to charge the order; the customer pays in the partner environment (checkout or PIX)
+     * and the status comes by the partner events (or the reconciliation). Asking again on a PAYMENT_PENDING order
+     * returns the same charge (D8). A charge already decided in the partner is applied at once.
+     */
     public OrderResponseDto pay(String id, OrderPaymentRequestDto payment, UserId customer) {
         OrderEntity order = find(id, customer);
+        if (order.getStatus() == OrderStatus.PAYMENT_PENDING) {
+            return OrderMapper.toResponse(order);
+        }
         order.ensurePayable();
         ensureAlive(order);
-        PaymentResult result = paymentClient.pay(order.getPublicId(), order.getTotal(), payment, order.getExpiresAt());
-        if (result.isPending()) {
-            order.awaitPixPayment(result.getPaymentId(), result.getPixQrCode(), result.getPixExpiresAt(), now());
-            log.info("Order " + order.getPublicId() + " waiting for the PIX payment " + result.getPaymentId());
-            return OrderMapper.toResponse(repository.save(order));
+        PartnerCharge charge;
+        try {
+            charge = partnerClient.requestCharge(order.getPartnerId(), order.getReservationCode(), order.getTotal(),
+                    ChargeMethod.valueOf(payment.getMethod()), order.getExpiresAt());
+        } catch (ApiException e) {
+            if (e.getErrorCode() == ApiError.RESERVATION_EXPIRED.getErrorCode()) {
+                throw expire(order);
+            }
+            throw e;
         }
-        if (!result.isApproved()) {
-            partnerClient.release(order.getPartnerId(), order.getReservationCode());
-            order.refusePayment(result.getPaymentId(), now());
-            log.info("Order " + order.getPublicId() + " canceled: payment refused (" + result.getRefusalReason() + ")");
-            return OrderMapper.toResponse(repository.save(order));
-        }
-        order = settlement.approve(order, result.getPaymentId(), false);
-        if (order.getStatus() != OrderStatus.PAID) {
-            throw new ApiException(ApiError.RESERVATION_LOST);
+        order.awaitCharge(charge, now());
+        order = repository.save(order);
+        log.info("Order " + order.getPublicId() + " waiting for the payment of charge " + charge.getChargeId()
+                + " in the partner (" + charge.getMethod() + ")");
+        if (charge.getStatus() != PartnerCharge.Status.PENDING) {
+            order = events.applyCharge(order, charge);
         }
         return OrderMapper.toResponse(order);
     }

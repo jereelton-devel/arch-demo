@@ -177,10 +177,28 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   serviços), eles são o **id público UUID** (`publicId`); o id `AUTO_INCREMENT` não sai do banco de cada serviço.
   Texto sugerido na legenda: "ids expostos = UUID público (spec 025)".
 
+### Cobrança do ingresso pelo parceiro (spec 026)
+
+- [ ] **V5 — ORDER deixa de chamar PAYMENT e INVOICE.** O "→ USERS\*, PARTNER-INTEGRATION\*, PAYMENT\*, INVOICE\*,
+  MAILER\*" passa a "→ USERS\*, PARTNER-INTEGRATION\*, MAILER\*". Somem a seta de callback PAYMENT → ORDER
+  (`payment-events`, rota removida) e a rota de estorno ORDER → PAYMENT; os itens V2 (seta de callback) e V4
+  (ORDER ↔ PAYMENT, ORDER → INVOICE) ficam obsoletos. PAYMENT e INVOICE continuam no diagrama, marcados "fora do
+  fluxo de compra (modo `PLATFORM` / faturamento)".
+- [ ] **V6 — Cobrança no parceiro.** Seta PARTNER-INTEGRATION → simulador com o rótulo de P3 acrescido de "cobrança
+  (`/reservations/{code}/charge`, consulta, estorno)"; no simulador, "checkout e PIX do parceiro" e o ator
+  **usuário → checkout do parceiro** (o pagamento acontece fora da plataforma; o que o usuário digita lá vai direto ao
+  parceiro).
+- [ ] **V7 — Eventos da cobrança.** Na seta de eventos do parceiro (ROUTER → PARTNER-INTEGRATION → ORDER), acrescentar
+  `CHARGE_PAID`, `CHARGE_REFUSED`, `CHARGE_EXPIRED`, `CHARGE_REFUNDED` e `INVOICE_ISSUED`. Fluxo do pedido:
+  `RESERVED → CONFIRMED → PAYMENT_PENDING → PAID`, `CANCELED`, `PAID → REFUNDED` (sem `CONFIRMED → PAID`).
+- [ ] **V8 — Nota do ingresso.** A nota fiscal do ingresso é emitida pelo parceiro; a caixa do INVOICE deixa de
+  aparecer como passo da compra.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-06 | Spec 026: itens V5–V8 (cobrança pelo parceiro; ORDER sem PAYMENT/INVOICE); diagrama não alterado |
 | 2026-12-06 | Spec 023: item C1 (CEP somente síncrono); diagrama não alterado |
 | 2026-12-04 | Spec 019: itens N3–N5 (renomeação para CineGate); diagrama e imagens não alterados |
 | 2026-12-04 | Verificação do diagrama do commit `92432e8` contra as specs 003, 015 e 002 (fases 0 e 1): itens A1–L3 anotados; diagrama não alterado (pedido do usuário) |

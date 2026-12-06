@@ -11,5 +11,15 @@ public enum PartnerEventType {
     /** The showtime was canceled by the partner. */
     SHOWTIME_CANCELED,
     /** Seats changed outside the platform (e.g. sold at the box office). */
-    SEATS_CHANGED
+    SEATS_CHANGED,
+    /** The customer paid the charge of a reservation; the seats are sold (spec 026). */
+    CHARGE_PAID,
+    /** The payment was refused in the partner checkout; the seats are released. */
+    CHARGE_REFUSED,
+    /** The charge expired with the reservation; the seats are released. */
+    CHARGE_EXPIRED,
+    /** The charge was refunded (asked by the platform). */
+    CHARGE_REFUNDED,
+    /** The partner issued the invoice of a paid charge (spec 026, D1). */
+    INVOICE_ISSUED
 }

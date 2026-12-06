@@ -24,6 +24,12 @@ public enum ApiError {
     DEMO_CONTROLS_DISABLED(HttpStatus.FORBIDDEN, 9010, "Demo controls are disabled"),
     EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, 9011, "Event not found among the recent events"),
     INJECTED_FAULT(HttpStatus.INTERNAL_SERVER_ERROR, 9012, "Injected fault (demo controls)"),
+    CHARGE_NOT_FOUND(HttpStatus.NOT_FOUND, 9013, "Charge not found"),
+    CHARGE_NOT_ALLOWED(HttpStatus.CONFLICT, 9014, "The reservation cannot be charged (not held or hold time over)"),
+    CHARGE_NOT_REFUNDABLE(HttpStatus.CONFLICT, 9015, "Only a paid charge can be refunded"),
+    CHARGE_EXPIRED(HttpStatus.CONFLICT, 9016, "The charge expired with the reservation"),
+    CHARGE_NOT_PENDING(HttpStatus.CONFLICT, 9017, "The charge is no longer waiting for the payment"),
+    CHARGE_NOT_PAID(HttpStatus.CONFLICT, 9018, "The charge is not paid"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

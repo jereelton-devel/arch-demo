@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,4 +23,18 @@ public class ForwardedPartnerEventDto {
     private String reservationCode;
     private List<String> seats;
     private LocalDateTime occurredAt;
+    /*CHARGE_* and INVOICE_ISSUED (spec 026)*/
+    private Charge charge;
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class Charge {
+        private String chargeId;
+        private String method;
+        private BigDecimal amount;
+        private String transactionId;
+        private LocalDateTime paidAt;
+        private String invoiceNumber;
+    }
 }

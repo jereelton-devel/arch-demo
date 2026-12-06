@@ -1,5 +1,8 @@
 package com.huntercodexs.cinegate.partnersimulator.controller;
 
+import com.huntercodexs.cinegate.partnersimulator.service.ChargeService;
+import com.huntercodexs.cinegate.partnersimulator.dto.demo.DemoChargePaymentDto;
+import com.huntercodexs.cinegate.partnersimulator.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
@@ -70,6 +73,9 @@ public class DemoController {
 
     @Autowired
     ReservationService reservations;
+
+    @Autowired
+    ChargeService charges;
 
     @Autowired
     FaultRegistry faults;
@@ -197,6 +203,26 @@ public class DemoController {
                 request.getSeats() == null ? null : Collections.unmodifiableList(request.getSeats()));
         return send(event, !Boolean.FALSE.equals(request.getValidSignature()),
                 request.getTimestampSkewSeconds() == null ? 0 : request.getTimestampSkewSeconds());
+    }
+
+    @Operation(summary = "The customer pays (APPROVED) or is refused (REFUSED) in the partner checkout/PIX (spec 026); "
+            + "the platform is notified (CHARGE_PAID / CHARGE_REFUSED)")
+    @ApiResponse(responseCode = "404", description = "Charge not found",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "409", description = "Charge no longer pending or expired",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(path = "/charges/{chargeId:[A-Za-z0-9-]{1,64}}/pay", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ChargeDto payCharge(@PathVariable String chargeId, @Valid @RequestBody DemoChargePaymentDto request) {
+        ensureEnabled();
+        return charges.pay(chargeId, "APPROVED".equals(request.getOutcome()),
+                !Boolean.FALSE.equals(request.getIssueInvoice()), Boolean.TRUE.equals(request.getLate()));
+    }
+
+    @Operation(summary = "The partner issues the invoice of a paid charge (INVOICE_ISSUED). Idempotent")
+    @PostMapping("/charges/{chargeId:[A-Za-z0-9-]{1,64}}/invoice")
+    public ChargeDto issueInvoice(@PathVariable String chargeId) {
+        ensureEnabled();
+        return charges.issueInvoice(chargeId);
     }
 
     private DemoEventResultDto send(PartnerEvent event, boolean validSignature, long timestampSkewSeconds) {

@@ -1,0 +1,34 @@
+meta {
+  name: Buyer Pays In The Partner
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{buyerChargeId}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "APPROVED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  Demo (simulator): the buyer pays in the partner checkout (where the card holder and the CPF for the invoice would be typed, straight to the partner). The partner issues its invoice and sends CHARGE_PAID.
+}

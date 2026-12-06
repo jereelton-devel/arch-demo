@@ -1,0 +1,36 @@
+meta {
+  name: Get Order (still confirmed)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CONFIRMED", function () {
+    expect(res.body.status).to.equal("CONFIRMED");
+  });
+}
+
+docs {
+  After the late answer reaches the partner (4 s pre-request) the order is still CONFIRMED: the customer can try again.
+}

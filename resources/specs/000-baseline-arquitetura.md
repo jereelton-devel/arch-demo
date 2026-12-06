@@ -43,9 +43,9 @@ Components/Design foram movidas para `old/`; o Platform-Architecture passou a mo
 | CINEGATE-USER-ADDRESSES | users | aleatória | `cinegate_user_addresses` | Endereços (`/addresses`); valida USERS e completa pelo POSTAL-CODE |
 | CINEGATE-MAILER | users | aleatória | `cinegate_mailer` | E-mail via SMTP (Mailpit) + histórico (`/messages`) |
 | CINEGATE-PARTNER-INTEGRATION | integration | aleatória | `cinegate_partner_integration` | Parceiros + `PartnerConnector` por `connectorType`; único que fala com os sistemas dos parceiros; recebe os eventos assinados (HMAC) do parceiro e repassa ao ORDER (spec 003) |
-| CINEGATE-ORDER | sales | aleatória | `cinegate_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, pagamento cartão/PIX, confirmação/liberação de assentos, nota, ingressos e e-mail; callbacks internos, reconciliação e estorno (spec 003) |
-| CINEGATE-PAYMENT | sales | aleatória | `cinegate_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono com aviso ao ORDER, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`) |
-| CINEGATE-INVOICE | sales | aleatória | `cinegate_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`) |
+| CINEGATE-ORDER | sales | aleatória | `cinegate_order` | Pedidos (`/orders`): reserva, tipos de ingresso, confirmação, cobrança pedida ao parceiro (cartão no checkout dele ou PIX dele), ingressos e e-mail; eventos do parceiro, reconciliação e estorno pedido ao parceiro (specs 003 e 026) |
+| CINEGATE-PAYMENT | sales | aleatória | `cinegate_payment` | Pagamentos (`/payments`): cartão síncrono, PIX assíncrono, estorno interno; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`). Fora do fluxo de compra desde a spec 026 (base do modo `PLATFORM`) |
+| CINEGATE-INVOICE | sales | aleatória | `cinegate_invoice` | Notas em nome do parceiro (`/invoices`); emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota do ingresso é do parceiro) |
 | CINEGATE-PARTNER-SIMULATOR | externo | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (`/partner-simulator/api`: showtimes com tipos de ingresso, reservations com expiração e idempotência, bilheteria), fora do Eureka, chamado com `X-Api-Key`; avisa a plataforma por webhook via ROUTER, assinado com HMAC (spec 003) |
 
 Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025).
@@ -88,31 +88,35 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
    /accounts/me`; no ORDER o pedido é do cliente (`userId` diferente → `5021`), a lista traz só os dele e pedido alheio
    → 404 `5001`. Em requisição de cliente, o `RouterClient` do ORDER chama os demais serviços com a conta interna.
 
-## Fluxo de vendas (spec 003)
+## Fluxo de vendas (specs 003 e 026)
 
 1. `POST /orders` (header `Idempotency-Key` opcional): o ORDER valida o usuário (USERS), busca a sessão (tipos de
    ingresso e preços do parceiro) e reserva os assentos no parceiro com a mesma chave (PARTNER-INTEGRATION → conector →
    sistema do parceiro), por 10 min. O pedido nasce `RESERVED` com `expiresAt`.
 2. `PUT /orders/{id}/tickets`: tipo de ingresso por assento → `total`. `POST /orders/{id}/confirm`: confere a reserva
    no parceiro → `CONFIRMED`.
-3. `POST /orders/{id}/pay` (só `CONFIRMED`):
-   - cartão aprovado: confirma a reserva no parceiro → `PAID` → INVOICE emite a nota em nome do parceiro → MAILER
-     envia os ingressos; se o parceiro não confirmar, estorno + `CANCELED(RESERVATION_LOST)` (409 `5018`);
-   - cartão recusado: libera os assentos → `CANCELED(PAYMENT_REFUSED)`;
-   - PIX: `PAYMENT_PENDING` com QR code; o PAYMENT liquida (adquirente simulada) e avisa o ORDER em
-     `POST /internal/orders/{id}/payment-events` (aprovado → mesmo caminho do cartão; recusado/vencido → `CANCELED`;
-     pago depois de o pedido terminar → estorno).
+3. `POST /orders/{id}/pay` (só `CONFIRMED`; spec 026): o ORDER **pede a cobrança ao parceiro**
+   (PARTNER-INTEGRATION → `PartnerConnector.requestCharge`: valor, meio `PIX`/`CREDIT_CARD` e prazo = fim da reserva,
+   sem dado pessoal) → `PAYMENT_PENDING` com `charge` (`checkoutUrl` do cartão ou `pixQrCode` do PIX do parceiro).
+   Uma cobrança por reserva (o `pay` repetido devolve a mesma). O cliente paga no ambiente do parceiro, que vende os
+   assentos junto com o pagamento e avisa por evento:
+   - `CHARGE_PAID` → `PAID` com o comprovante (`transactionId`, `paidAt`) → MAILER envia os ingressos; a nota é emitida
+     pelo parceiro (`invoiceNumber` no evento ou depois em `INVOICE_ISSUED`);
+   - `CHARGE_REFUSED` / `CHARGE_EXPIRED` → `CANCELED(PAYMENT_REFUSED | EXPIRED)`;
+   - pago depois do prazo ou com o pedido já cancelado → `CANCELED(EXPIRED)` + `lateChargeAt` + estorno pedido ao
+     parceiro (`refundCharge`), confirmado pela resposta ou por `CHARGE_REFUNDED`.
 4. `POST /orders/{id}/cancel`: só `RESERVED`/`CONFIRMED`; libera os assentos → `CANCELED(CUSTOMER)`.
 5. Parceiro → plataforma: o simulador envia eventos (`RESERVATION_EXPIRED`, `RESERVATION_RELEASED`,
-   `SHOWTIME_CANCELED`, `SEATS_CHANGED`) ao ROUTER com `client_credentials` + `PTN-CINE-DEMO` e assinatura HMAC; o
+   `SHOWTIME_CANCELED`, `SEATS_CHANGED` e os da cobrança, `CHARGE_*` e `INVOICE_ISSUED`) ao ROUTER com `client_credentials` + `PTN-CINE-DEMO` e assinatura HMAC; o
    PARTNER-INTEGRATION verifica, grava (`partner_events`) e repassa ao ORDER (`POST /internal/partner-events`), que
-   cancela os pedidos abertos e estorna os pagos de sessão cancelada (`REFUNDED`).
-6. Reconciliação do ORDER (60 s): reservas vencidas → `CANCELED(EXPIRED)`; PIX sem aviso → consulta o PAYMENT;
-   estornos pendentes → reenvia. O parceiro também consulta seus dados pela plataforma (`GET /partners/me`, sessões e
+   aplica a cobrança, cancela os pedidos abertos e pede ao parceiro o estorno dos pagos de sessão cancelada
+   (`REFUNDED`).
+6. Reconciliação do ORDER (60 s): reservas vencidas → `CANCELED(EXPIRED)`; cobrança sem evento → consulta a cobrança
+   no parceiro; estornos pendentes → pede de novo. O parceiro também consulta seus dados pela plataforma (`GET /partners/me`, sessões e
    reservas) com `PTN-CINE-DEMO`.
 
-Transições (`OrderStatus.canChangeTo`): `RESERVED → CONFIRMED | CANCELED`; `CONFIRMED → PAID | PAYMENT_PENDING |
-CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
+Transições (`OrderStatus.canChangeTo`): `RESERVED → CONFIRMED | CANCELED`; `CONFIRMED → PAYMENT_PENDING | CANCELED`
+(spec 026: sem `CONFIRMED → PAID` direto); `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
 
 ## Convenções
 

@@ -31,6 +31,20 @@ public class DomainValuesTest {
         assertEquals(2, SeatSelection.of(Arrays.asList("A1", "A2")).size());
     }
 
+    /*spec 026: the id of the charge comes from the partner and goes in paths; no path characters*/
+    @Test
+    public void chargeIdOfThePartner() {
+        assertEquals("c-1", ChargeId.of("c-1").value());
+        for (String invalid : new String[]{"", "c/1", "c 1", "../x"}) {
+            try {
+                ChargeId.of(invalid);
+                org.junit.Assert.fail(invalid);
+            } catch (IllegalArgumentException expected) {
+                /*ok*/
+            }
+        }
+    }
+
     /*spec 016 (R9): holder of the tickets e-mail, never the complete CPF*/
     @Test
     public void ticketHolder() {

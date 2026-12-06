@@ -1,5 +1,9 @@
 package com.huntercodexs.cinegate.partnerintegration.controller;
 
+import static org.junit.Assert.assertEquals;
+import com.huntercodexs.cinegate.partnerintegration.config.error.ApiException;
+import com.huntercodexs.cinegate.partnerintegration.config.error.ApiError;
+import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiExceptionHandler;
 import com.huntercodexs.cinegate.partnerintegration.config.partner.PartnerCredentials;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
@@ -174,5 +178,79 @@ public class PartnerEventFlowTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"showtimeId\":\"1\",\"seats\":[\"A1\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(8000));
+    }
+
+    private static final String PAID = "{\"eventId\":\"ev-10\",\"type\":\"CHARGE_PAID\","
+            + "\"occurredAt\":\"2026-12-03T11:59:59Z\",\"showtimeId\":\"1\",\"reservationCode\":\"r-1\","
+            + "\"charge\":{\"chargeId\":\"c-1\",\"method\":\"PIX\",\"amount\":50.00,\"transactionId\":\"TX-1\","
+            + "\"paidAt\":\"2026-12-03T11:59:58Z\",\"invoiceNumber\":\"NFP-1\"}}";
+
+    /*spec 026: the proof of payment is stored and forwarded; no personal data in the event*/
+    @Test
+    public void chargePaidEventKeepsTheProofOfPayment() throws Exception {
+        send("CINE-DEMO", TS, sign(TS, PAID), PAID)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
+
+        org.mockito.ArgumentCaptor<PartnerEventEntity> saved = org.mockito.ArgumentCaptor.forClass(PartnerEventEntity.class);
+        verify(eventRepository).save(saved.capture());
+        assertEquals(PartnerEventType.CHARGE_PAID, saved.getValue().getType());
+        assertEquals("c-1", saved.getValue().getChargeId());
+        assertEquals(ChargeMethod.PIX, saved.getValue().getChargeMethod());
+        assertEquals("TX-1", saved.getValue().getTransactionId());
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 3, 11, 59, 58), saved.getValue().getPaidAt());
+        assertEquals("NFP-1", saved.getValue().getInvoiceNumber());
+    }
+
+    @Test
+    public void invalidChargeEvents() throws Exception {
+        String[] invalid = {
+                PAID.replace(",\"charge\":{\"chargeId\":\"c-1\",\"method\":\"PIX\",\"amount\":50.00,"
+                        + "\"transactionId\":\"TX-1\",\"paidAt\":\"2026-12-03T11:59:58Z\",\"invoiceNumber\":\"NFP-1\"}", ""),
+                PAID.replace("\"transactionId\":\"TX-1\",", ""),
+                PAID.replace("\"method\":\"PIX\"", "\"method\":\"BOLETO\""),
+                PAID.replace("\"paidAt\":\"2026-12-03T11:59:58Z\"", "\"paidAt\":\"yesterday\""),
+                PAID.replace("CHARGE_PAID", "INVOICE_ISSUED").replace(",\"invoiceNumber\":\"NFP-1\"", ""),
+                PAID.replace(",\"reservationCode\":\"r-1\"", "")};
+        for (String body : invalid) {
+            send("CINE-DEMO", TS, sign(TS, body), body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(8009));
+        }
+        verifyZeroInteractions(forwarder);
+    }
+
+    @Test
+    public void chargeRefusedNeedsOnlyTheChargeId() throws Exception {
+        String refused = "{\"eventId\":\"ev-11\",\"type\":\"CHARGE_REFUSED\",\"occurredAt\":\"2026-12-03T11:59:59Z\","
+                + "\"showtimeId\":\"1\",\"reservationCode\":\"r-1\",\"charge\":{\"chargeId\":\"c-1\"}}";
+        send("CINE-DEMO", TS, sign(TS, refused), refused).andExpect(status().isAccepted());
+    }
+
+    @Test
+    public void chargeRoutesOfTheReservation() throws Exception {
+        String partnerPath = API + "/partners/00000000-0000-4000-8000-000000000001/reservations/r-1/charge";
+        ChargeDto charge = new ChargeDto();
+        charge.setChargeId("c-1");
+        charge.setStatus("PENDING");
+        when(partners.requestCharge(any(), eq("00000000-0000-4000-8000-000000000001"), eq("r-1"), any())).thenReturn(charge);
+        when(partners.charge(any(), any(), eq("r-1"))).thenReturn(charge);
+        when(partners.refundCharge(any(), any(), eq("r-1"))).thenReturn(charge);
+
+        mvc.perform(post(partnerPath).contentType(MediaType.APPLICATION_JSON).content("{\"amount\":50.00,\"method\":\"PIX\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.chargeId").value("c-1"));
+        mvc.perform(post(partnerPath).contentType(MediaType.APPLICATION_JSON).content("{\"amount\":0,\"method\":\"PIX\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(8000));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(partnerPath))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"));
+        mvc.perform(post(partnerPath + "/refund"))
+                .andExpect(status().isOk());
+        when(partners.refundCharge(any(), any(), eq("r-1"))).thenThrow(new ApiException(ApiError.CHARGE_NOT_REFUNDABLE));
+        mvc.perform(post(partnerPath + "/refund"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(8016));
     }
 }

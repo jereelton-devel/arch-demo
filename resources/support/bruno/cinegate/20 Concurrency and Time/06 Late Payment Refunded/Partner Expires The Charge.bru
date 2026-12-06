@@ -1,0 +1,29 @@
+meta {
+  name: Partner Expires The Charge
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/expirations
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+script:pre-request {
+  await bru.sleep(6000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Runs the partner expiration job after the hold (6 s pre-request): the reservation and its charge expire and CHARGE_EXPIRED is sent (the regular job may have done it already).
+}

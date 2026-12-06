@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnerintegration.event;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.Money;
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeMethod;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
 import com.huntercodexs.cinegate.partnerintegration.domain.BaseUrl;
@@ -101,5 +103,22 @@ public class PartnerEventForwarderTest {
     public void unknownEventIsIgnored() {
         assertFalse(forwarder.forward(99L));
         verifyZeroInteractions(forwarder.routerClient);
+    }
+
+    @Test
+    public void chargeDataIsForwarded() {
+        event.withCharge("c-1", ChargeMethod.CREDIT_CARD, Money.of("50"), "TX-1", NOW.minusSeconds(5), null);
+        when(forwarder.routerClient.exchangeInternal(any(), any(), any(), any())).thenReturn(ResponseEntity.ok("{}"));
+
+        assertTrue(forwarder.forward(10L));
+
+        ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+        verify(forwarder.routerClient).exchangeInternal(any(), any(), body.capture(), any());
+        ForwardedPartnerEventDto.Charge charge = ((ForwardedPartnerEventDto) body.getValue()).getCharge();
+        assertEquals("c-1", charge.getChargeId());
+        assertEquals("CREDIT_CARD", charge.getMethod());
+        assertEquals(new java.math.BigDecimal("50.00"), charge.getAmount());
+        assertEquals("TX-1", charge.getTransactionId());
+        assertEquals(NOW.minusSeconds(5), charge.getPaidAt());
     }
 }

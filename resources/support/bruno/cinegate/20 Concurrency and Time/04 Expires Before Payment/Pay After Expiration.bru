@@ -20,8 +20,7 @@ auth:bearer {
 
 body:json {
   {
-    "method": "CREDIT_CARD",
-    "cardToken": "tok_visa"
+    "method": "CREDIT_CARD"
   }
 }
 
@@ -39,5 +38,5 @@ tests {
 }
 
 docs {
-  Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); nothing is charged either way.
+  Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); no charge is asked to the partner either way.
 }

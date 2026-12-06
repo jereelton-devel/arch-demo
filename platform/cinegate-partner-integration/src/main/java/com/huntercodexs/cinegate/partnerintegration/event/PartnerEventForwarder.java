@@ -92,6 +92,16 @@ public class PartnerEventForwarder {
         dto.setReservationCode(event.getReservationCode());
         dto.setSeats(event.getSeats() == null ? null : event.seatList());
         dto.setOccurredAt(event.getOccurredAt());
+        if (event.hasCharge()) {
+            ForwardedPartnerEventDto.Charge charge = new ForwardedPartnerEventDto.Charge();
+            charge.setChargeId(event.getChargeId());
+            charge.setMethod(event.getChargeMethod() == null ? null : event.getChargeMethod().name());
+            charge.setAmount(event.getChargeAmount());
+            charge.setTransactionId(event.getTransactionId());
+            charge.setPaidAt(event.getPaidAt());
+            charge.setInvoiceNumber(event.getInvoiceNumber());
+            dto.setCharge(charge);
+        }
         return dto;
     }
 

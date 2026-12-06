@@ -1,7 +1,7 @@
 meta {
   name: Get Refused PIX Order
   type: http
-  seq: 13
+  seq: 15
 }
 
 get {
@@ -19,7 +19,7 @@ auth:bearer {
 }
 
 script:pre-request {
-  await bru.sleep(3000);
+  await bru.sleep(5000);
 }
 
 tests {
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  The CINEGATE-PAYMENT notice releases the seats and cancels the order (3 s pre-request).
+  Waits for CHARGE_REFUSED (5 s): the order is CANCELED and the partner freed the seat.
 }

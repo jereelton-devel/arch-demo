@@ -1,0 +1,41 @@
+meta {
+  name: Terms 1.2
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/terms
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("termsVersion", res.body.version);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("version 1.2", function () {
+    expect(res.body.version).to.equal("1.2");
+  });
+  test("mentions the payment in the partner environment", function () {
+    expect(res.body.content.indexOf("ambiente do parceiro") >= 0).to.equal(true);
+  });
+}
+
+docs {
+  Spec 026 (D4): current terms 1.2: what the platform sends to the partner, the payment in the partner environment (data typed there goes straight to the partner) and the invoice issued by the partner.
+}

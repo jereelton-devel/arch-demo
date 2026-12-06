@@ -5,7 +5,7 @@ import lombok.EqualsAndHashCode;
 import java.util.regex.Pattern;
 
 /**
- * Number of the invoice issued by CINEGATE-INVOICE.
+ * Number of the invoice of the tickets, issued by the partner (spec 026, D1).
  */
 @EqualsAndHashCode
 public final class InvoiceNumber {

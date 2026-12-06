@@ -88,6 +88,11 @@ public class ReservationEntity {
         return status == ReservationStatus.RESERVED && expiresAt != null && !now.isBefore(expiresAt);
     }
 
+    /** Seats still held for the platform (RESERVED and within the hold time). */
+    public boolean isHeld(LocalDateTime now) {
+        return status == ReservationStatus.RESERVED && (expiresAt == null || now.isBefore(expiresAt));
+    }
+
     public void confirm(LocalDateTime now) {
         if (status == ReservationStatus.CONFIRMED) {
             return;

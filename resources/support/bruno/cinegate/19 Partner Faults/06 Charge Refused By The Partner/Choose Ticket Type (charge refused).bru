@@ -1,0 +1,32 @@
+meta {
+  name: Choose Ticket Type (charge refused)
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [{"seat": "A3", "ticketType": "INTEIRA"}]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

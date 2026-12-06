@@ -10,6 +10,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.CHARGE;
+import static com.huntercodexs.cinegate.order.OrderFixtures.charge;
+import static com.huntercodexs.cinegate.order.OrderFixtures.paid;
+import static com.huntercodexs.cinegate.order.OrderFixtures.pending;
 import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 
@@ -100,31 +104,35 @@ public class OrderEntityTest {
         assertError(5010, order::ensurePayable);
         OrderEntity confirmed = confirmed();
         confirmed.ensurePayable();
-        confirmed.markPaid(PaymentId.of(uuid(3)), NOW);
+        try {
+            confirmed.markPaid(charge(PartnerCharge.Status.PAID), NOW);
+            fail("CONFIRMED -> PAID only through the charge");
+        } catch (ApiException expected) {
+            /*ok*/
+        }
+        confirmed.awaitCharge(charge(PartnerCharge.Status.PENDING), NOW);
+        confirmed.markPaid(charge(PartnerCharge.Status.PAID), NOW);
         assertEquals(OrderStatus.PAID, confirmed.getStatus());
+        assertEquals("TX-1", confirmed.getTransactionId());
         assertEquals(2, confirmed.getTickets().size());
         assertError(5010, confirmed::ensurePayable);
         assertError(5007, () -> confirmed.cancel(NOW));
     }
 
     @Test
-    public void pixWaitsInPaymentPending() {
+    public void chargeWaitsInPaymentPending() {
         OrderEntity pending = confirmed();
-        pending.awaitPixPayment(PaymentId.of(uuid(4)), "qr", EXPIRES, NOW);
+        pending.awaitCharge(charge(PartnerCharge.Status.PENDING), NOW);
         assertEquals(OrderStatus.PAYMENT_PENDING, pending.getStatus());
-        assertEquals("qr", pending.getPixQrCode());
+        assertEquals(CHARGE, pending.getChargeId());
+        assertEquals(ChargeMethod.PIX, pending.getChargeMethod());
+        assertEquals(EXPIRES, pending.getChargeExpiresAt());
+        assertTrue(pending.isCharge(CHARGE));
+        assertFalse(pending.isCharge(ChargeId.of("c-9")));
         assertError(5007, () -> pending.cancel(NOW));
         assertError(5010, pending::ensurePayable);
-        pending.markPaid(PaymentId.of(uuid(4)), NOW);
-        assertEquals(OrderStatus.PAID, pending.getStatus());
-    }
-
-    @Test
-    public void refusedPaymentCancelsTheOrder() {
-        OrderEntity refused = confirmed();
-        refused.refusePayment(PaymentId.of(uuid(5)), NOW);
-        assertEquals(OrderStatus.CANCELED, refused.getStatus());
-        assertEquals(CancelReason.PAYMENT_REFUSED, refused.getCancelReason());
+        pending.cancelFor(CancelReason.PAYMENT_REFUSED, NOW);
+        assertEquals(OrderStatus.CANCELED, pending.getStatus());
     }
 
     @Test
@@ -148,24 +156,32 @@ public class OrderEntityTest {
     }
 
     @Test
-    public void lostReservationAndCanceledShowtimeRequestARefund() {
-        OrderEntity lost = confirmed();
-        lost.loseReservation(PaymentId.of(uuid(5)), NOW);
-        assertEquals(CancelReason.RESERVATION_LOST, lost.getCancelReason());
-        assertEquals(PaymentId.of(uuid(5)), lost.getPaymentId());
-        assertTrue(lost.isRefundPending());
-        lost.refunded(NOW.plusMinutes(1));
-        lost.refunded(NOW.plusMinutes(2));
-        assertEquals(NOW.plusMinutes(1), lost.getRefundedAt());
-        assertFalse(lost.isRefundPending());
+    public void lateChargeAndCanceledShowtimeRequestARefund() {
+        OrderEntity late = confirmed();
+        late.awaitCharge(charge(PartnerCharge.Status.PENDING), NOW);
+        late.cancelFor(CancelReason.EXPIRED, NOW);
+        late.lateCharge(charge(PartnerCharge.Status.PAID), NOW.plusMinutes(1));
+        late.lateCharge(charge(PartnerCharge.Status.PAID), NOW.plusMinutes(2));
+        assertEquals(OrderStatus.CANCELED, late.getStatus());
+        assertEquals(NOW.plusMinutes(1), late.getLateChargeAt());
+        assertEquals("TX-1", late.getTransactionId());
+        assertTrue(late.isRefundPending());
+        late.refunded(NOW.plusMinutes(3));
+        late.refunded(NOW.plusMinutes(4));
+        assertEquals(NOW.plusMinutes(3), late.getRefundedAt());
+        assertFalse(late.isRefundPending());
 
-        OrderEntity paid = confirmed();
-        paid.markPaid(PaymentId.of(uuid(6)), NOW);
+        OrderEntity paid = paid(6L);
         paid.refundForCanceledShowtime(NOW);
         assertEquals(OrderStatus.REFUNDED, paid.getStatus());
         assertTrue(paid.isRefundPending());
-        paid.requestRefund(PaymentId.of(uuid(6)), NOW.plusMinutes(5));
+        paid.requestRefund(NOW.plusMinutes(5));
         assertEquals(NOW, paid.getRefundRequestedAt());
+
+        OrderEntity byThePartner = paid(7L);
+        byThePartner.refundedByThePartner(NOW);
+        assertEquals(OrderStatus.REFUNDED, byThePartner.getStatus());
+        assertNotNull(byThePartner.getRefundedAt());
 
         assertError(5010, () -> order.refundForCanceledShowtime(NOW));
         try {
@@ -174,6 +190,12 @@ public class OrderEntityTest {
         } catch (IllegalStateException expected) {
             /*no refund requested*/
         }
+        try {
+            order.lateCharge(charge(PartnerCharge.Status.PAID), NOW);
+            fail();
+        } catch (IllegalStateException expected) {
+            /*the order is still open*/
+        }
     }
 
     @Test
@@ -181,6 +203,7 @@ public class OrderEntityTest {
         assertTrue(OrderStatus.RESERVED.canChangeTo(OrderStatus.CONFIRMED));
         assertFalse(OrderStatus.RESERVED.canChangeTo(OrderStatus.PAID));
         assertTrue(OrderStatus.CONFIRMED.canChangeTo(OrderStatus.PAYMENT_PENDING));
+        assertFalse("spec 026", OrderStatus.CONFIRMED.canChangeTo(OrderStatus.PAID));
         assertTrue(OrderStatus.PAYMENT_PENDING.canChangeTo(OrderStatus.CANCELED));
         assertFalse(OrderStatus.PAYMENT_PENDING.customerCanCancel());
         assertTrue(OrderStatus.PAID.canChangeTo(OrderStatus.REFUNDED));
@@ -191,12 +214,14 @@ public class OrderEntityTest {
 
     @Test
     public void invoiceAndTicketsOnlyForPaidOrders() {
-        try {
-            order.attachInvoice(InvoiceNumber.of("SIM-2026-ABCDEF12"), NOW);
-            fail();
-        } catch (IllegalStateException expected) {
-            /*ok*/
-        }
+        assertFalse(order.attachInvoice(InvoiceNumber.of("NFP-ABCDEF12"), NOW));
+        assertNull(order.getInvoiceNumber());
+        OrderEntity paid = pending(8L);
+        paid.markPaid(new PartnerCharge(CHARGE, PartnerCharge.Status.PAID, ChargeMethod.PIX, null, null, null, "TX-1",
+                NOW, null), NOW);
+        assertTrue(paid.attachInvoice(InvoiceNumber.of("NFP-ABCDEF12"), NOW));
+        assertFalse("the first invoice stays", paid.attachInvoice(InvoiceNumber.of("NFP-OTHER001"), NOW));
+        assertEquals(InvoiceNumber.of("NFP-ABCDEF12"), paid.getInvoiceNumber());
         try {
             order.markTicketsSent(NOW);
             fail();
@@ -223,24 +248,5 @@ public class OrderEntityTest {
         } catch (ApiException e) {
             assertEquals(errorCode, e.getErrorCode());
         }
-    }
-
-    /*spec 016: "CPF na nota" changes only until the payment*/
-    @Test
-    public void documentOnInvoiceUntilThePayment() {
-        assertFalse(order.isDocumentOnInvoice());
-        assertTrue(order.chooseDocumentOnInvoice(true, NOW));
-        assertFalse(order.chooseDocumentOnInvoice(true, NOW));
-        OrderEntity confirmed = com.huntercodexs.cinegate.order.OrderFixtures.confirmed(4L);
-        assertTrue(confirmed.chooseDocumentOnInvoice(true, NOW));
-        assertTrue(confirmed.chooseDocumentOnInvoice(false, NOW));
-        OrderEntity paid = com.huntercodexs.cinegate.order.OrderFixtures.paid(5L);
-        try {
-            paid.chooseDocumentOnInvoice(true, NOW);
-            fail();
-        } catch (com.huntercodexs.cinegate.order.config.error.ApiException e) {
-            assertEquals(5019, e.getErrorCode());
-        }
-        assertFalse(paid.isDocumentOnInvoice());
     }
 }

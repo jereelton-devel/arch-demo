@@ -1,0 +1,34 @@
+meta {
+  name: PIX Refused In The Partner
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{pixRefusedChargeId}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "REFUSED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge REFUSED", function () {
+    expect(res.body.status).to.equal("REFUSED");
+  });
+}
+
+docs {
+  Demo (simulator): the customer is refused in the partner environment; the partner sends CHARGE_REFUSED to the platform (HMAC webhook through CINEGATE-ROUTER).
+}

@@ -14,10 +14,10 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Ticket order of an end user. userId, partnerId and paymentId reference other services (no foreign key: each
- * service owns its database); the showtime data and its ticket types are copied when the order is created.
- * Life cycle in {@link OrderStatus}: reserve -> choose ticket types -> confirm -> pay (card or PIX) -> tickets and
- * invoice, or cancel. No status setter: every change goes through a transition below.
+ * Ticket order of an end user. userId and partnerId reference other services (no foreign key: each service owns its
+ * database); the showtime data and its ticket types are copied when the order is created. Life cycle in
+ * {@link OrderStatus}: reserve -> choose ticket types -> confirm -> charge asked to the partner (spec 026) -> paid in
+ * the partner environment -> tickets, or cancel. No status setter: every change goes through a transition below.
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -101,15 +101,32 @@ public class OrderEntity {
 
     private LocalDateTime confirmedAt;
 
-    @Convert(converter = PaymentIdConverter.class)
-    @Column(length = 36)
-    private PaymentId paymentId;
+    /*spec 026: charge asked to the partner; the customer pays in the partner environment*/
+    @Convert(converter = ChargeIdConverter.class)
+    @Column(length = 64)
+    private ChargeId chargeId;
 
-    /*PIX only: payload to pay and until when*/
-    @Column(length = 200)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 12)
+    private ChargeMethod chargeMethod;
+
+    /*CREDIT_CARD: partner checkout; PIX: partner payload (copia e cola)*/
+    @Column(length = 512)
+    private String checkoutUrl;
+
+    @Column(length = 512)
     private String pixQrCode;
 
-    private LocalDateTime pixExpiresAt;
+    private LocalDateTime chargeExpiresAt;
+
+    /*proof of payment told by the partner (base of the symbolic receipt, spec 028)*/
+    @Column(length = 64)
+    private String transactionId;
+
+    private LocalDateTime paidAt;
+
+    /*paid after the order ended (spec 026, D3): the refund is asked to the partner*/
+    private LocalDateTime lateChargeAt;
 
     @Convert(converter = InvoiceNumberConverter.class)
     @Column(length = 30)
@@ -123,11 +140,7 @@ public class OrderEntity {
     @Column(nullable = false)
     private boolean ticketsSent;
 
-    /*spec 016: "CPF na nota" chosen by the customer on the confirmation (changeable until the payment)*/
-    @Column(nullable = false, columnDefinition = "bit(1) not null default b'0'")
-    private boolean documentOnInvoice;
-
-    /*refund requested to CINEGATE-PAYMENT (reservation lost, late PIX, showtime canceled) and when it was done*/
+    /*refund asked to the partner (showtime canceled, late payment) and when the partner told it was done*/
     private LocalDateTime refundRequestedAt;
 
     private LocalDateTime refundedAt;
@@ -221,22 +234,6 @@ public class OrderEntity {
         return true;
     }
 
-    /**
-     * "CPF na nota" (spec 016): chosen on the confirmation and changeable until the payment (RESERVED or CONFIRMED).
-     * Returns whether it changed.
-     */
-    public boolean chooseDocumentOnInvoice(boolean choice, LocalDateTime now) {
-        if (status != OrderStatus.RESERVED && status != OrderStatus.CONFIRMED) {
-            throw stateError(ApiError.ORDER_NOT_EDITABLE);
-        }
-        if (documentOnInvoice == choice) {
-            return false;
-        }
-        documentOnInvoice = choice;
-        updatedAt = now;
-        return true;
-    }
-
     /** Only a CONFIRMED order can be paid; checked before charging the customer. */
     public void ensurePayable() {
         if (status != OrderStatus.CONFIRMED) {
@@ -262,52 +259,62 @@ public class OrderEntity {
         cancelReason = reason;
     }
 
-    /** PIX created: waiting for its settlement. */
-    public void awaitPixPayment(PaymentId paymentId, String pixQrCode, LocalDateTime pixExpiresAt, LocalDateTime now) {
+    /** Charge asked to the partner (spec 026): waiting for the customer to pay in the partner environment. */
+    public void awaitCharge(PartnerCharge charge, LocalDateTime now) {
         changeTo(OrderStatus.PAYMENT_PENDING, now);
-        this.paymentId = paymentId;
-        this.pixQrCode = pixQrCode;
-        this.pixExpiresAt = pixExpiresAt;
+        this.chargeId = charge.getChargeId();
+        this.chargeMethod = charge.getMethod();
+        this.checkoutUrl = charge.getCheckoutUrl();
+        this.pixQrCode = charge.getPixQrCode();
+        this.chargeExpiresAt = charge.getExpiresAt();
     }
 
-    /** Payment approved (seats already confirmed in the partner): one ticket per seat. */
-    public void markPaid(PaymentId paymentId, LocalDateTime now) {
+    /** The partner tells the charge is paid (seats already sold by the partner, D7): one ticket per seat. */
+    public void markPaid(PartnerCharge charge, LocalDateTime now) {
         changeTo(OrderStatus.PAID, now);
-        this.paymentId = paymentId;
+        proofOfPayment(charge, now);
         this.tickets.clear();
         for (SeatCode seat : seats.seats()) {
             tickets.add(new Ticket(seat, TicketCode.random()));
         }
     }
 
-    /** Payment refused (seats already released in the partner). */
-    public void refusePayment(PaymentId paymentId, LocalDateTime now) {
-        changeTo(OrderStatus.CANCELED, now);
-        this.paymentId = paymentId;
-        this.cancelReason = CancelReason.PAYMENT_REFUSED;
-    }
-
     /**
-     * Payment approved but the seats could not be confirmed in the partner: CANCELED(RESERVATION_LOST) and refund.
+     * Paid after the order ended (expired, refused, showtime canceled; spec 026, D3): the order stays as it is and
+     * the refund is asked to the partner. Idempotent.
      */
-    public void loseReservation(PaymentId paymentId, LocalDateTime now) {
-        cancelFor(CancelReason.RESERVATION_LOST, now);
-        requestRefund(paymentId, now);
+    public void lateCharge(PartnerCharge charge, LocalDateTime now) {
+        if (status != OrderStatus.CANCELED) {
+            throw new IllegalStateException("late charge only for a CANCELED order");
+        }
+        if (lateChargeAt == null) {
+            if (chargeId == null) {
+                chargeId = charge.getChargeId();
+                chargeMethod = charge.getMethod();
+            }
+            proofOfPayment(charge, now);
+            lateChargeAt = now;
+        }
+        requestRefund(now);
     }
 
-    /** Showtime canceled by the partner after the payment: PAID -> REFUNDED (refund requested). */
+    /** Showtime canceled by the partner after the payment: PAID -> REFUNDED (refund asked to the partner). */
     public void refundForCanceledShowtime(LocalDateTime now) {
         changeTo(OrderStatus.REFUNDED, now);
-        requestRefund(paymentId, now);
+        requestRefund(now);
     }
 
-    /** Marks the payment to be refunded (also a PIX paid after the order was canceled). Idempotent. */
-    public void requestRefund(PaymentId paymentId, LocalDateTime now) {
-        if (this.paymentId == null) {
-            this.paymentId = paymentId;
-        }
-        if (this.paymentId == null) {
-            throw new IllegalStateException("refund without payment");
+    /** The partner refunded a PAID order on its own (CHARGE_REFUNDED without a request): PAID -> REFUNDED. */
+    public void refundedByThePartner(LocalDateTime now) {
+        changeTo(OrderStatus.REFUNDED, now);
+        requestRefund(now);
+        refunded(now);
+    }
+
+    /** Marks the charge to be refunded by the partner. Idempotent. */
+    public void requestRefund(LocalDateTime now) {
+        if (chargeId == null) {
+            throw new IllegalStateException("refund without charge");
         }
         if (refundRequestedAt == null) {
             refundRequestedAt = now;
@@ -329,11 +336,36 @@ public class OrderEntity {
         return refundRequestedAt != null && refundedAt == null;
     }
 
-    public void attachInvoice(InvoiceNumber number, LocalDateTime now) {
-        if (status != OrderStatus.PAID || invoiceNumber != null) {
-            throw new IllegalStateException("invoice only once and only for a PAID order");
+    /** Invoice issued by the partner (spec 026, D1): kept once, for a paid order. Returns whether it changed. */
+    public boolean attachInvoice(InvoiceNumber number, LocalDateTime now) {
+        if (number == null || invoiceNumber != null || transactionId == null) {
+            return false;
         }
         this.invoiceNumber = number;
+        this.updatedAt = now;
+        return true;
+    }
+
+    /**
+     * Paid at or after the deadline of the charge (or of the reservation, if no charge was recorded): the partner did
+     * not sell the seats (spec 026, D3), so the order cannot be completed.
+     */
+    public boolean isPaidLate(PartnerCharge charge) {
+        LocalDateTime deadline = chargeExpiresAt != null ? chargeExpiresAt : expiresAt;
+        return charge.getPaidAt() != null && deadline != null && !charge.getPaidAt().isBefore(deadline);
+    }
+
+    /** The order belongs to this charge of the partner (or no charge was recorded yet). */
+    public boolean isCharge(ChargeId id) {
+        return chargeId == null || id == null || chargeId.equals(id);
+    }
+
+    private void proofOfPayment(PartnerCharge charge, LocalDateTime now) {
+        if (charge.getMethod() != null) {
+            this.chargeMethod = charge.getMethod();
+        }
+        this.transactionId = charge.getTransactionId();
+        this.paidAt = charge.getPaidAt() == null ? now : charge.getPaidAt();
         this.updatedAt = now;
     }
 

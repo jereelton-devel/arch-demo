@@ -1,0 +1,36 @@
+meta {
+  name: Customer Pays The PIX Late
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{latePayChargeId}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "APPROVED",
+    "issueInvoice": false,
+    "late": true
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  Demo (simulator): the PIX money arrives after the charge expired. The partner approves it as a late payment (seats not sold) and sends CHARGE_PAID.
+}

@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnerintegration.connector;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.Charge;
+import com.huntercodexs.cinegate.partnerintegration.domain.ChargeRequest;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
 import com.huntercodexs.cinegate.partnerintegration.domain.Reservation;
@@ -33,4 +35,16 @@ public interface PartnerConnector {
     Reservation confirm(PartnerEntity partner, ReservationCode code);
 
     Reservation release(PartnerEntity partner, ReservationCode code);
+
+    /**
+     * Asks the partner to charge a held reservation (spec 026). One charge per reservation: asking again returns the
+     * existing charge.
+     */
+    Charge requestCharge(PartnerEntity partner, ReservationCode code, ChargeRequest request);
+
+    /** Current state of the charge of a reservation (reconciliation). */
+    Charge charge(PartnerEntity partner, ReservationCode code);
+
+    /** Asks the refund of a paid charge. Idempotent. */
+    Charge refundCharge(PartnerEntity partner, ReservationCode code);
 }

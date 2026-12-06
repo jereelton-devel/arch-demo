@@ -1,0 +1,37 @@
+meta {
+  name: Partner Timeout On Charge
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/faults
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "operation": "CHARGE",
+    "mode": "DELAY",
+    "delayMs": 12000,
+    "times": 1
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("fault active", function () {
+    expect(res.body.filter(f => f.operation === "CHARGE").length).to.equal(1);
+  });
+}
+
+docs {
+  The next charge takes 12 s: the platform gives up after 10 s, but the partner creates the charge.
+}

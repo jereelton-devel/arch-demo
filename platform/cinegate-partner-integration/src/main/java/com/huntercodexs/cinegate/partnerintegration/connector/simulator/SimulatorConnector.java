@@ -88,6 +88,39 @@ public class SimulatorConnector implements PartnerConnector {
                 SimulatorReservationDto.class, ApiError.RESERVATION_NOT_FOUND, ApiError.INVALID_RESERVATION_STATE));
     }
 
+    /*spec 026: only reservation code, amount, method and deadline go to the partner (no personal data, no platform id)*/
+    @Override
+    public Charge requestCharge(PartnerEntity partner, ReservationCode code, ChargeRequest request) {
+        SimulatorChargeRequestDto body = new SimulatorChargeRequestDto(request.getAmount().amount(),
+                request.getMethod().name(), request.getExpiresAt() == null ? null
+                : java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(request.getExpiresAt()));
+        return charge(call(partner, HttpMethod.POST, chargePath(code), body, null, SimulatorChargeDto.class,
+                ApiError.RESERVATION_NOT_FOUND, ApiError.CHARGE_NOT_ALLOWED));
+    }
+
+    @Override
+    public Charge charge(PartnerEntity partner, ReservationCode code) {
+        return charge(call(partner, HttpMethod.GET, chargePath(code), null, null, SimulatorChargeDto.class,
+                ApiError.CHARGE_NOT_FOUND, ApiError.PARTNER_FAIL));
+    }
+
+    @Override
+    public Charge refundCharge(PartnerEntity partner, ReservationCode code) {
+        return charge(call(partner, HttpMethod.POST, chargePath(code) + "/refund", null, null, SimulatorChargeDto.class,
+                ApiError.CHARGE_NOT_FOUND, ApiError.CHARGE_NOT_REFUNDABLE));
+    }
+
+    private static String chargePath(ReservationCode code) {
+        return RESERVATIONS + "/" + code.value() + "/charge";
+    }
+
+    private static Charge charge(SimulatorChargeDto dto) {
+        return translate(() -> new Charge(dto.getChargeId(), ReservationCode.of(dto.getReservationCode()),
+                ChargeMethod.valueOf(dto.getMethod()), Money.of(dto.getAmount()), ChargeStatus.valueOf(dto.getStatus()),
+                dto.getCheckoutUrl(), dto.getPixQrCode(), dto.getExpiresAt(), dto.getTransactionId(), dto.getPaidAt(),
+                dto.getRefundedAt(), dto.getInvoiceNumber()));
+    }
+
     /*the simulator uses numeric ids: any other id cannot exist there*/
     private static Long numeric(ShowtimeId showtimeId) {
         try {
