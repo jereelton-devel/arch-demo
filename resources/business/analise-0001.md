@@ -141,7 +141,7 @@ cobrança pelo parceiro. Como deve encaixar:
 - provável recurso premium ou plano próprio (L7).
 Registrado no BACKLOG e na questão 6 do ROADMAP; vira spec própria depois da cobrança pelo parceiro.
 
-Pontos em aberto (para a spec):
+Pontos em aberto (para a spec) — **decididos em 2026-12-06, ver [spec 026](../specs/026-cobranca-do-ingresso-pelo-parceiro.md) (D1–D5):**
 - **Parceiro sem sistema próprio (L3, `connectorType=PLATFORM`):** até existir a opção abaixo, ele precisa de um meio
   próprio de cobrança (ex.: a conta dele num provedor de pagamento) integrado à plataforma.
 - **Nota fiscal do ingresso:** hoje o INVOICE da plataforma emite em nome do parceiro. Se o parceiro cobra, é natural

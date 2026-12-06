@@ -31,6 +31,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 022 | [Testes de cenário, falhas do parceiro, concorrência e tempo](022-testes-de-cenario-e-integracao.md) | concluída | IMPL025, RF005 |
 | 023 | [CEP somente síncrono (remoção do webhook do POSTAL-CODE)](023-cep-somente-sincrono.md) | concluída | melhoria técnica |
 | 025 | [Ids públicos (UUID) fora do banco de cada serviço](025-ids-publicos-uuid.md) | concluída | RF011, IMPL015/033 (segurança) |
+| 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) | rascunho | RF001/RF005, IMPL009 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

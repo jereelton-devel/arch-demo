@@ -104,10 +104,10 @@ reservadas no ROADMAP.
 
 ## 5. Decisões pedidas ao usuário
 
-1. Aprovar a ordem do §3 e reservar os números 023–029 no ROADMAP?
-2. Antes de escrever a 023, os pontos em aberto da L6 (análise 0001): como o parceiro sem sistema cobra; quem emite a
+1. ~~Aprovar a ordem do §3 e reservar os números no ROADMAP?~~ **Aprovado (2026-12-06):** ordem do §3 com números renumerados (026 cobrança pelo parceiro, 027 i18n, 028 ingresso/comprovante/check-in, 029 onboarding, 030 planos e faturamento, 031 cobrança da fatura, 032 portal do parceiro; 024 = CINEGATE-AUDIT antes da 017). Ver ROADMAP.
+2. ~~Antes de escrever a 023, os pontos em aberto da L6~~ **Decidido (2026-12-06), ver spec 026 (D1–D5):** os pontos em aberto da L6 (análise 0001): como o parceiro sem sistema cobra; quem emite a
    nota do ingresso (plataforma ou parceiro); ajuste da regra de LGPD para o checkout do parceiro; prazo da cobrança x
    reserva de 10 min; pagamento aprovado após a reserva expirar.
 3. Pendências da análise 0001 (§4): terminologia, modelo híbrido, "filmes online"/boleto no BACKLOG, check-in com ou
    sem QR assinado.
-4. Manter o portão como está ou aplicar a alternativa do "MVP de negócio" (§4)?
+4. ~~Manter o portão como está ou aplicar a alternativa do "MVP de negócio" (§4)?~~ **Decidido (2026-12-06):** portão mantido.

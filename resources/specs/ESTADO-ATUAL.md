@@ -1,6 +1,6 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-06 (spec 025: ids públicos UUID)
+- **Atualizado em:** 2026-12-06 (spec 025: ids públicos UUID; nova ordem do bloco 1 aprovada, próxima spec: 026 cobrança do ingresso pelo parceiro, em rascunho)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
