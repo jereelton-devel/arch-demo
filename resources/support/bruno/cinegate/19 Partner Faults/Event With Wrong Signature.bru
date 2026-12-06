@@ -1,0 +1,40 @@
+meta {
+  name: Event With Wrong Signature
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "type": "SEATS_CHANGED",
+    "showtimeId": {{faultShowtimeId}},
+    "seats": ["A6"],
+    "validSignature": false
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("delivered = False", function () {
+    expect(res.body.delivered).to.equal(false);
+  });
+  test("platformStatus = 401", function () {
+    expect(res.body.platformStatus).to.equal(401);
+  });
+}
+
+docs {
+  Signed with a wrong secret: the platform refuses it (401; errorCode 8010 in the platform log and in 14 Partner Events/Webhook Without Signature; the JDK HTTP client of the simulator drops the body of a 401).
+}

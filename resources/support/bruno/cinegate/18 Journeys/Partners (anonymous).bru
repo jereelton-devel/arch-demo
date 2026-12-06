@@ -1,0 +1,35 @@
+meta {
+  name: Partners (anonymous)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("partnerId", res.body.filter(p => p.code === "CINE-DEMO")[0].id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  The visitor sees the cinemas.
+}

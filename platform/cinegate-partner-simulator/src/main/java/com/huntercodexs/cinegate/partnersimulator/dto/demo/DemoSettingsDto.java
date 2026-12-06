@@ -1,0 +1,21 @@
+package com.huntercodexs.cinegate.partnersimulator.dto.demo;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@Schema(name = "Demo Settings")
+public class DemoSettingsDto {
+
+    @Schema(description = "Hold time of new reservations in seconds (1 to 3600); null = partner.hold-minutes",
+            example = "3")
+    private Long holdSeconds;
+
+    @Schema(description = "Effective hold time of new reservations, in seconds (answer only)", example = "600",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private Long effectiveHoldSeconds;
+}

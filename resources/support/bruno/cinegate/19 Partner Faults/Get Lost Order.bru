@@ -1,0 +1,38 @@
+meta {
+  name: Get Lost Order
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = RESERVATION_LOST", function () {
+    expect(res.body.cancelReason).to.equal("RESERVATION_LOST");
+  });
+  test("refunded", function () {
+    expect(res.body.refundedAt === null).to.equal(false);
+  });
+}
+
+docs {
+  CANCELED (RESERVATION_LOST) and the payment refunded.
+}

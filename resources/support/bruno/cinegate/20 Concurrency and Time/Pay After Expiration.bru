@@ -1,0 +1,43 @@
+meta {
+  name: Pay After Expiration
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expirePayOrder}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+script:pre-request {
+  await bru.sleep(6000);
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("5013 or 5010", function () {
+    expect([5013, 5010].includes(res.body.errorCode)).to.equal(true);
+  });
+}
+
+docs {
+  Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); nothing is charged either way.
+}

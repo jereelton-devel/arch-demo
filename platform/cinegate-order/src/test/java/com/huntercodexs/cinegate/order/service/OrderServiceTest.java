@@ -397,6 +397,32 @@ public class OrderServiceTest {
         assertTrue("refund retried by the reconciliation", order.isRefundPending());
     }
 
+    /*spec 022: after a communication failure the partner may still confirm later; releasing makes it fail*/
+    @Test
+    public void lostReservationIsReleasedInThePartner() {
+        confirmedOrder();
+        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
+
+        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+
+        verify(partnerClient).release(PARTNER, CODE);
+        verify(paymentClient).refund(PaymentId.of(11L));
+    }
+
+    @Test
+    public void releaseFailureDoesNotStopTheCompensation() {
+        OrderEntity order = confirmedOrder();
+        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
+        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).release(PARTNER, CODE);
+
+        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+
+        assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
+        assertNotNull(order.getRefundedAt());
+    }
+
     @Test
     public void refusedPaymentReleasesSeatsAndCancels() {
         confirmedOrder();

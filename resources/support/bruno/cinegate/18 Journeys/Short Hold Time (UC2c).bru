@@ -1,0 +1,31 @@
+meta {
+  name: Short Hold Time (UC2c)
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/settings
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "holdSeconds": 3
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  UC2c: reservations held for 3 s, to see the abandonment.
+}

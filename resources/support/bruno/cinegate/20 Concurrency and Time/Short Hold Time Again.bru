@@ -1,0 +1,27 @@
+meta {
+  name: Short Hold Time Again
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/settings
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "holdSeconds": 3
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

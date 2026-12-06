@@ -1,0 +1,37 @@
+meta {
+  name: Slow Partner On Reserve
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/faults
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "operation": "RESERVE",
+    "mode": "DELAY",
+    "delayMs": 2000,
+    "times": 1
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("fault active", function () {
+    expect(res.body.filter(f => f.operation === "RESERVE").length).to.equal(1);
+  });
+}
+
+docs {
+  The next reservation waits 2 s (below the platform read timeout of 10 s).
+}

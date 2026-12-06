@@ -1,0 +1,42 @@
+meta {
+  name: Reserve Seat (UC1)
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{journeyShowtimeId}}",
+    "seats": ["A1"]
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("journeyOrder1", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}

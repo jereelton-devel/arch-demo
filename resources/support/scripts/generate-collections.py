@@ -24,7 +24,9 @@ DESCRIPTION = (
     "Run the folders in order (Run collection): Get Token saves the accessToken and each folder uses the variables "
     "saved by the previous ones. Sales flow (spec 003): 07 to 14 (reservation, ticket types, confirmation, card "
     "purchase, refused payment, partner access, PIX and partner events); 15 cleans up the data; 16 end customer "
-    "account (spec 015); 17 buyer data and LGPD (spec 016)."
+    "account (spec 015); 17 buyer data and LGPD (spec 016). Scenarios (spec 022, simulator demo controls): 18 customer "
+    "journeys, 19 partner faults, 20 concurrency and time. Each run creates its own showtimes, so the collection runs "
+    "again without recreating the data."
 )
 
 # fixed id: re-importing into Postman updates the same collection

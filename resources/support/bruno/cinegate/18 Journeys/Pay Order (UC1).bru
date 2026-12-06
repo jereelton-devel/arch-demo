@@ -1,0 +1,38 @@
+meta {
+  name: Pay Order (UC1)
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("tickets issued", function () {
+    expect(res.body.tickets.length).to.equal(1);
+  });
+}

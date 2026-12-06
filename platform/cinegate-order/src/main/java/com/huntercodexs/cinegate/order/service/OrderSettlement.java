@@ -131,9 +131,15 @@ public class OrderSettlement {
         return order;
     }
 
+    /*
+     * The reservation is also released (failure tolerated): after a communication failure (e.g. timeout) the partner
+     * may still apply the confirmation later, and a seat would stay SOLD for a refunded order (spec 022). If the
+     * partner had already refused (expired/released), the release changes nothing.
+     */
     private OrderEntity loseReservation(OrderEntity order, PaymentId paymentId, ApiException cause) {
         log.warn("Order " + order.getId() + ": seats not confirmed after the payment (" + cause.getMessage()
-                + "); refunding");
+                + "); releasing and refunding");
+        releaseQuietly(order);
         order.loseReservation(paymentId, now());
         order = repository.save(order);
         mailerClient.send(order.getUserId(), "Pedido " + order.getId() + " cancelado",

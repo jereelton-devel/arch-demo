@@ -1,0 +1,38 @@
+meta {
+  name: Operator Token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{clientId}}
+  password: {{clientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{operatorUsername}}
+  password: {{operatorPassword}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("accessToken", res.body.access_token);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Operator token (same as 01 OAuth2): makes the folder runnable on its own.
+}

@@ -17,6 +17,12 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.PreDestroy;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.List;
+import java.util.Optional;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +53,8 @@ public class PlatformNotifier {
     private final String webhookSecret;
     private final int maxAttempts;
     private final long backoffMs;
+    private static final int HISTORY_SIZE = 100;
+    private final Deque<PartnerEvent> history = new ArrayDeque<>();
 
     @Autowired
     public PlatformNotifier(
@@ -87,6 +95,7 @@ public class PlatformNotifier {
 
     /** Queues the event for delivery (never blocks nor fails the caller). */
     public void publish(PartnerEvent event) {
+        remember(event);
         if (!enabled) {
             log.info("Platform notifications disabled, event not sent: " + event.getType() + " " + event.getEventId());
             return;
@@ -126,14 +135,74 @@ public class PlatformNotifier {
     }
 
     private void send(byte[] body) {
-        String timestamp = String.valueOf(clock.instant().getEpochSecond());
+        restTemplate.exchange(webhookUrl, HttpMethod.POST, new HttpEntity<>(body, headers(body, true, 0)), String.class);
+    }
+
+    private HttpHeaders headers(byte[] body, boolean validSignature, long timestampSkewSeconds) {
+        String timestamp = String.valueOf(clock.instant().getEpochSecond() + timestampSkewSeconds);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Authorization", "Bearer " + tokens.token());
         headers.set("Access-Code", accessCode);
         headers.set(WebhookSigner.TIMESTAMP_HEADER, timestamp);
-        headers.set(WebhookSigner.SIGNATURE_HEADER, WebhookSigner.sign(webhookSecret, timestamp, body));
-        restTemplate.exchange(webhookUrl, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+        String secret = validSignature ? webhookSecret : webhookSecret + "-wrong";
+        headers.set(WebhookSigner.SIGNATURE_HEADER, WebhookSigner.sign(secret, timestamp, body));
+        return headers;
+    }
+
+    /**
+     * Demo controls (spec 022): one synchronous try, without retries, optionally with a wrong signature or a shifted
+     * timestamp, so a test can see how the platform answers. The event is remembered (it can be replayed).
+     */
+    public Delivery sendOnce(PartnerEvent event, boolean validSignature, long timestampSkewSeconds) {
+        remember(event);
+        byte[] body;
+        try {
+            body = objectMapper.writeValueAsBytes(event);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("event not serializable", e);
+        }
+        try {
+            String response = restTemplate.exchange(webhookUrl, HttpMethod.POST,
+                    new HttpEntity<>(body, headers(body, validSignature, timestampSkewSeconds)), String.class).getBody();
+            log.info("Demo event sent: " + event.getType() + " " + event.getEventId());
+            return new Delivery(true, HttpStatus.OK.value(), response);
+        } catch (HttpStatusCodeException e) {
+            log.info("Demo event " + event.getEventId() + " rejected by the platform: " + e.getStatusCode().value());
+            return new Delivery(false, e.getStatusCode().value(), e.getResponseBodyAsString());
+        } catch (RestClientException | IllegalStateException e) {
+            log.warn("Demo event " + event.getEventId() + " not sent: " + e.getMessage());
+            return new Delivery(false, 0, e.getMessage());
+        }
+    }
+
+    /** Events sent (or queued) recently, newest first. */
+    public List<PartnerEvent> recent() {
+        synchronized (history) {
+            return Collections.unmodifiableList(new ArrayList<>(history));
+        }
+    }
+
+    public Optional<PartnerEvent> recent(String eventId) {
+        return recent().stream().filter(event -> event.getEventId().equals(eventId)).findFirst();
+    }
+
+    private void remember(PartnerEvent event) {
+        synchronized (history) {
+            history.remove(event);
+            history.addFirst(event);
+            while (history.size() > HISTORY_SIZE) {
+                history.removeLast();
+            }
+        }
+    }
+
+    /** Result of {@link #sendOnce}: platform HTTP status (0 = not reached) and response body. */
+    @lombok.Value
+    public static class Delivery {
+        boolean delivered;
+        int platformStatus;
+        String platformBody;
     }
 
     private static boolean retryable(HttpStatus status) {

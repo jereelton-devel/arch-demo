@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEnti
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
+import com.huntercodexs.cinegate.partnersimulator.demo.DemoSettings;
 import com.huntercodexs.cinegate.partnersimulator.domain.PartnerEventType;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationCode;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationStatus;
@@ -16,7 +17,6 @@ import com.huntercodexs.cinegate.partnersimulator.event.PartnerEvent;
 import com.huntercodexs.cinegate.partnersimulator.event.PartnerEvents;
 import com.huntercodexs.cinegate.partnersimulator.mapper.SimulatorMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,8 +46,8 @@ public class ReservationService {
     @Autowired
     Clock clock;
 
-    @Value("${partner.hold-minutes:10}")
-    long holdMinutes;
+    @Autowired
+    DemoSettings settings;
 
     /**
      * With an Idempotency-Key, a retry (same key, showtime and seats) returns the reservation already created;
@@ -67,7 +67,7 @@ public class ReservationService {
         ShowtimeEntity showtime = showtimeRepository.findById(request.getShowtimeId())
                 .orElseThrow(() -> new ApiException(ApiError.SHOWTIME_NOT_FOUND));
         LocalDateTime now = now();
-        ReservationEntity reservation = ReservationEntity.reserve(showtime, seats, now, now.plusMinutes(holdMinutes),
+        ReservationEntity reservation = ReservationEntity.reserve(showtime, seats, now, now.plus(settings.hold()),
                 idempotencyKey);
         return SimulatorMapper.toReservation(reservationRepository.save(reservation));
     }

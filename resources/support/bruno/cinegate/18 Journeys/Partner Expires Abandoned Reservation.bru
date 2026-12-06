@@ -1,0 +1,29 @@
+meta {
+  name: Partner Expires Abandoned Reservation
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/expirations
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  The customer left; the partner expires the reservation (4 s pre-request) and notifies the platform.
+}

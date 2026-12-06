@@ -1,6 +1,6 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-06 (spec 021: tradução geral para o inglês)
+- **Atualizado em:** 2026-12-06 (spec 022: testes de cenário, falhas do parceiro, concorrência e tempo)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -34,7 +34,7 @@
   Mailpit :1025/:8025).
 - Scripts locais: `resources/support/scripts/` (`env.sh`, `build-all.sh`, `start-all.sh`, `stop-all.sh`, `status.sh`,
   `generate-collections.py`).
-- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 16 pastas / 135 requisições) e
+- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 250 requisições; pastas 18–20 = cenários da spec 022, matriz em `MATRIZ-CASOS-DE-USO.md`) e
   Postman gerada em `resources/support/postman/cinegate.postman_collection.json`.
 - CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8).
 - Idioma (spec 021, 2026-12-06): comentários, configuração, SQL, scripts, testes e collection em inglês; continuam em
@@ -46,9 +46,9 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 631 testes, sem banco/rede (2026-12-06, spec 021 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 670 testes, sem banco/rede (2026-12-06, spec 022 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–17 em ordem) | asserts verdes (2026-12-06, spec 021, bancos recriados: 135 requisições / 247 asserts, 0 falhas nas pastas 01–17; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 022: 250 requisições / 464 asserts, 0 falhas, três execuções seguidas **sem** `down -v`; cada execução cria as próprias sessões no simulador) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
@@ -66,8 +66,11 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,
   `APP-WEB`) (README, "Como rodar localmente").
-- A reconciliação do ORDER não reemite nota de pedido `PAID` sem nota (BACKLOG); expiração de reserva por tempo
-  (10 min) coberta por testes, não pela collection.
+- A reconciliação do ORDER não reemite nota de pedido `PAID` sem nota (BACKLOG). A expiração de reserva é testada na
+  collection com o tempo de reserva do simulador em segundos (pastas 18 e 20).
+- Timeout na confirmação após o pagamento: o ORDER libera a reserva e estorna; se o parceiro real já tiver confirmado,
+  o assento fica vendido sem pedido (consulta do estado da reserva no parceiro → BACKLOG).
+- Simulador do parceiro com controles de demonstração (`/partner-simulator/api/demo/*`), em memória e só nele.
 - Credenciais de demonstração nos `application.properties`/`database.sql`.
 - Observabilidade limitada ao actuator; Zipkin desligado → spec 007.
 

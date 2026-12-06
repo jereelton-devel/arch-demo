@@ -1,0 +1,38 @@
+meta {
+  name: Create Collection Showtime
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Collection Run",
+    "room": "Sala Bruno"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("showtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Partner system (simulator demo controls, spec 022): a fresh showtime (5 x 8 seats) for this run of the collection. Replaces the showtimeId saved by List Showtimes, so folders 08-17 never depend on seats sold in previous runs and the collection runs again without recreating the data.
+}

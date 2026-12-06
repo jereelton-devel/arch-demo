@@ -25,8 +25,12 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 - Automatizado: `./mvnw clean package`. Os testes unitários e de fluxo ficam dentro de cada serviço e rodam sem banco
   e sem rede. **Não há smoke tests externos.**
 - Manual, ponta a ponta: collection Bruno `resources/support/bruno/cinegate` (ambiente `local`). Rode as pastas
-  01–17 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX) e 14 (eventos do parceiro) esperam eventos
-  assíncronos; a 14 cancela uma sessão do simulador, então repeti-la exige recriar os dados (`down -v`). A Postman é gerada a partir da Bruno por
+  01–20 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX), 14 (eventos do parceiro) e 18–20
+  (cenários da spec 022: jornadas, falhas do parceiro, concorrência e tempo) esperam eventos assíncronos. Cada
+  execução cria as próprias sessões pelos controles de demonstração do simulador (`/partner-simulator/api/demo/*`),
+  então a collection roda de novo **sem** `down -v`. Uma pasta de cenário que parar no meio pode deixar uma falha
+  injetada ou um tempo de reserva curto: `DELETE /demo/faults` e `PUT /demo/settings {"holdSeconds": null}` no
+  simulador (ou rode a pasta até o fim). A Postman é gerada a partir da Bruno por
   `python3 resources/support/scripts/generate-collections.py`.
 - Para validar uma mudança HTTP, rode a collection **antes** e **depois** e explique qualquer diferença.
 

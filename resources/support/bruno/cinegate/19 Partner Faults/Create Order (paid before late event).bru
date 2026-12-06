@@ -1,0 +1,44 @@
+meta {
+  name: Create Order (paid before late event)
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{faultUserId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{faultShowtimeId}}",
+    "seats": ["A6"]
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("paidOrderId", res.body.id);
+    bru.setVar("paidOrderIdReservation", res.body.reservationCode);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}

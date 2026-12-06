@@ -1,0 +1,25 @@
+meta {
+  name: Reset Faults (end)
+  type: http
+  seq: 45
+}
+
+delete {
+  url: {{partnerSimulatorUrl}}/demo/faults
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  Simulator demo controls (spec 022): removes every injected fault, the partner works normally.
+}

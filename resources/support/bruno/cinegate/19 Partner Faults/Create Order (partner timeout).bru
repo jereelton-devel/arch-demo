@@ -1,0 +1,46 @@
+meta {
+  name: Create Order (partner timeout)
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+  Idempotency-Key: {{timeoutKey}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{faultUserId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{faultShowtimeId}}",
+    "seats": ["A3"]
+  }
+}
+
+script:pre-request {
+  bru.setVar("timeoutKey", "bru-timeout-" + Date.now());
+}
+
+tests {
+  test("status 502", function () {
+    expect(res.status).to.equal(502);
+  });
+  test("errorCode = 5009", function () {
+    expect(res.body.errorCode).to.equal(5009);
+  });
+}
+
+docs {
+  Timeout: 502 5009 and no order. The seat was reserved in the partner with the Idempotency-Key.
+}

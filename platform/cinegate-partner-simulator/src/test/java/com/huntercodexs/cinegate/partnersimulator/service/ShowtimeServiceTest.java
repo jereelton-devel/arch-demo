@@ -92,6 +92,20 @@ public class ShowtimeServiceTest {
     }
 
     @Test
+    public void createSavesAShowtimeWithTheRoomAndDefaultTicketTypes() {
+        when(service.repository.save(any(ShowtimeEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ShowtimeDetailDto dto = service.create("Scenario", "Room 9", LocalDateTime.of(2026, 12, 24, 20, 0),
+                Money.of("20.00"), RoomLayout.of(2, 3));
+
+        assertEquals("Scenario", dto.getMovieTitle());
+        assertEquals("SCHEDULED", dto.getStatus());
+        assertEquals(6, dto.getSeats().size());
+        assertEquals(5, dto.getTicketTypes().size());
+        verifyZeroInteractions(service.events);
+    }
+
+    @Test
     public void unknownShowtime() {
         ReservationServiceTest.assertError(9001, () -> service.get(2L));
     }

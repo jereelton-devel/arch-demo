@@ -5,6 +5,7 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEnti
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
+import com.huntercodexs.cinegate.partnersimulator.demo.DemoSettings;
 import com.huntercodexs.cinegate.partnersimulator.domain.*;
 import com.huntercodexs.cinegate.partnersimulator.dto.ReservationDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ReservationRequestDto;
@@ -38,7 +39,7 @@ public class ReservationServiceTest {
         service.reservationRepository = mock(ReservationRepository.class);
         service.events = mock(PartnerEvents.class);
         service.clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service.holdMinutes = 10;
+        service.settings = new DemoSettings(10);
 
         showtime = ShowtimeEntity.create("Filme", "Sala 1", LocalDateTime.of(2026, 12, 4, 19, 0), Money.of("30"),
                 RoomLayout.of(2, 2));
@@ -69,6 +70,13 @@ public class ReservationServiceTest {
         verify(service.reservationRepository).save(saved.capture());
         assertEquals("key-1", saved.getValue().getIdempotencyKey());
         verifyZeroInteractions(service.events);
+    }
+
+    @Test
+    public void reserveUsesTheHoldTimeOfTheDemoSettings() {
+        service.settings.holdSeconds(3L);
+        ReservationDto dto = service.reserve(request(1L, "A1"), null);
+        assertEquals(LocalDateTime.of(2026, 12, 3, 12, 0, 3), dto.getExpiresAt());
     }
 
     @Test

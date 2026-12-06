@@ -1,0 +1,35 @@
+meta {
+  name: My Orders
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("4 orders", function () {
+    expect(res.body.length).to.equal(4);
+  });
+  test("2 paid", function () {
+    expect(res.body.filter(o => o.status === "PAID").length).to.equal(2);
+  });
+}
+
+docs {
+  The history of the customer: two purchases, one canceled, one abandoned.
+}

@@ -21,6 +21,9 @@ public enum ApiError {
     RESERVATION_EXPIRED(HttpStatus.CONFLICT, 9007, "The reservation hold time is over"),
     IDEMPOTENCY_KEY_REUSED(HttpStatus.CONFLICT, 9008, "Idempotency-Key already used for another reservation"),
     SHOWTIME_CANCELED(HttpStatus.CONFLICT, 9009, "The showtime was canceled"),
+    DEMO_CONTROLS_DISABLED(HttpStatus.FORBIDDEN, 9010, "Demo controls are disabled"),
+    EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, 9011, "Event not found among the recent events"),
+    INJECTED_FAULT(HttpStatus.INTERNAL_SERVER_ERROR, 9012, "Injected fault (demo controls)"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

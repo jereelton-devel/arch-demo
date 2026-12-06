@@ -1,0 +1,44 @@
+meta {
+  name: Customer A Reserves C1
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{raceUserA}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{raceShowtimeId}}",
+    "seats": ["C1"]
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("raceOrderA", res.body.id);
+    bru.setVar("raceOrderAReservation", res.body.reservationCode);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}

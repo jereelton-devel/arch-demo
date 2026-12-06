@@ -1,6 +1,8 @@
 package com.huntercodexs.cinegate.order.controller;
 
 import com.huntercodexs.cinegate.order.client.*;
+import com.huntercodexs.cinegate.order.config.error.ApiError;
+import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.config.error.ApiExceptionHandler;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
@@ -152,6 +154,29 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.tickets.length()").value(2))
                 .andExpect(jsonPath("$.ticketsSent").value(true));
         verify(partnerClient).confirm(PARTNER, ReservationCode.of("abc"));
+    }
+
+    /*spec 022 (19 Partner Faults): the partner answers the confirmation after the platform gave up; the reservation
+    must be released so the late confirmation fails, never a seat SOLD for a refunded order*/
+    @Test
+    public void partnerTimeoutOnConfirmReleasesTheReservationAndRefunds() throws Exception {
+        chooseAndConfirm();
+        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL))
+                .when(partnerClient).confirm(PARTNER, ReservationCode.of("abc"));
+
+        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5018));
+
+        verify(partnerClient).release(PARTNER, ReservationCode.of("abc"));
+        verify(paymentClient).refund(PaymentId.of(11L));
+        mvc.perform(get(API + "/orders/3"))
+                .andExpect(jsonPath("$.status").value("CANCELED"))
+                .andExpect(jsonPath("$.cancelReason").value("RESERVATION_LOST"))
+                .andExpect(jsonPath("$.refundedAt").exists());
     }
 
     @Test

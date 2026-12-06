@@ -1272,6 +1272,62 @@
      "response": []
     },
     {
+     "name": "Create Collection Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"showtimeId\", String(body.id));",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "showtimes"
+       ]
+      },
+      "description": "Partner system (simulator demo controls, spec 022): a fresh showtime (5 x 8 seats) for this run of the collection. Replaces the showtimeId saved by List Showtimes, so folders 08-17 never depend on seats sold in previous runs and the collection runs again without recreating the data.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"movieTitle\": \"Collection Run\",\n  \"room\": \"Sala Bruno\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
      "name": "Get Showtime",
      "event": [
       {
@@ -4200,42 +4256,58 @@
    "name": "14 Partner Events",
    "item": [
     {
-     "name": "Simulator Showtimes",
+     "name": "Create Showtime To Cancel",
      "event": [
       {
        "listen": "test",
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"status 200\", function () {",
-         "  pm.response.to.have.status(200);",
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
          "});",
-         "const body = pm.response.json();",
-         "const other = body.filter(s => s.status === \"SCHEDULED\" && String(s.id) !== String(pm.collectionVariables.get(\"showtimeId\")));",
-         "pm.collectionVariables.set(\"cancelShowtimeId\", other.length ? other[other.length - 1].id : \"\");"
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"cancelShowtimeId\", String(body.id));",
+         "}"
         ]
        }
       }
      ],
      "request": {
-      "method": "GET",
+      "method": "POST",
       "header": [
        {
         "key": "X-Api-Key",
         "value": "{{partnerApiKey}}",
         "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
        }
       ],
       "url": {
-       "raw": "{{partnerSimulatorUrl}}/showtimes",
+       "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
        "host": [
         "{{partnerSimulatorUrl}}"
        ],
        "path": [
+        "demo",
         "showtimes"
        ]
       },
-      "description": "Partner system (simulator, outside the platform, X-Api-Key header). The script picks another SCHEDULED showtime for the canceled showtime scenario. With no showtime available (already canceled in previous runs), recreate the data with docker compose ... down -v."
+      "description": "Partner system (simulator, outside the platform, X-Api-Key header): demo control of spec 022 that creates the showtime the partner will cancel in this folder. Before spec 022 an existing showtime was canceled, and repeating the collection needed docker compose ... down -v.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"movieTitle\": \"Showtime To Cancel\",\n  \"room\": \"Sala 3\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
      },
      "response": []
     },
@@ -6246,7 +6318,8 @@
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"appShowtimeId\", body[0].id);",
+         "  const own = body.filter(s => s.id === pm.collectionVariables.get(\"showtimeId\"));",
+         "  pm.collectionVariables.set(\"appShowtimeId\", own.length ? own[0].id : body[0].id);",
          "}"
         ]
        }
@@ -6276,7 +6349,7 @@
         "showtimes"
        ]
       },
-      "description": "Anonymous catalog: showtimes of partner 1 (route allowed to APP-WEB with '*'). Uses the first one (folder 14 cancels another).",
+      "description": "Anonymous catalog: showtimes of partner 1 (route allowed to APP-WEB with '*'). Uses the showtime created by folder 07 (spec 022: fresh seats in every run), or the first one when the folder runs alone.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -7639,7 +7712,8 @@
          "});",
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
-         "  pm.collectionVariables.set(\"buyerShowtimeId\", body[0].id);",
+         "  const own = body.filter(s => s.id === pm.collectionVariables.get(\"showtimeId\"));",
+         "  pm.collectionVariables.set(\"buyerShowtimeId\", own.length ? own[0].id : body[0].id);",
          "}"
         ]
        }
@@ -7669,7 +7743,7 @@
         "showtimes"
        ]
       },
-      "description": "Partner showtimes (showcase).",
+      "description": "Partner showtimes (showcase). Uses the showtime created by folder 07, or the first one when the folder runs alone.",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -8690,6 +8764,6953 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "18 Journeys",
+   "item": [
+    {
+     "name": "App Anonymous Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"appAnonToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "The app opens without login (anonymous token of the app client).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partners (anonymous)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerId\", body.filter(p => p.code === \"CINE-DEMO\")[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "The visitor sees the cinemas.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Faults",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "Simulator demo controls (spec 022): removes every injected fault, the partner works normally."
+     },
+     "response": []
+    },
+    {
+     "name": "Create Scenario Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = SCHEDULED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"SCHEDULED\");",
+         "});",
+         "pm.test(\"40 free seats\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.status === \"AVAILABLE\").length).to.eql(40);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyShowtimeId\", String(body.id));",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "showtimes"
+       ]
+      },
+      "description": "A fresh showtime in the simulator (5 rows x 8 seats) only for this folder: the scenarios do not depend on seats left by previous runs, so the collection runs again without recreating the data.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"movieTitle\": \"Journeys Scenario\",\n  \"room\": \"Scenario Room\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Showtimes (anonymous)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"scenario showtime listed\", function () {",
+         "  pm.expect(pm.response.json().filter(s => s.id === bru.getVar(\"journeyShowtimeId\")).length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners",
+        "{{partnerId}}",
+        "showtimes"
+       ]
+      },
+      "description": "UC1 starts: the visitor (no account) browses the showtimes.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Seat Map (anonymous)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{journeyShowtimeId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners",
+        "{{partnerId}}",
+        "showtimes",
+        "{{journeyShowtimeId}}"
+       ]
+      },
+      "description": "And the seat map with the ticket types.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Buy Without Account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});",
+         "pm.test(\"code = 50013\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50013);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "Buying needs a logged customer: the ROUTER refuses the anonymous token (401 50013).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Terms Of Use",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"termsVersion\", body.version);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/terms",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "terms"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Sign Up (UC1)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"journeyEmail\", \"journeyemail.\" + Date.now() + \"@example.com\");",
+         "pm.collectionVariables.set(\"journeyPassword\", \"secret123\");",
+         "const d = [];",
+         "for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));",
+         "for (const n of [9, 10]) {",
+         "  let s = 0;",
+         "  for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);",
+         "  const r = (s * 10) % 11;",
+         "  d.push(r === 10 ? 0 : r);",
+         "}",
+         "pm.collectionVariables.set(\"journeyDocument\", d.join(\"\"));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = PENDING_VERIFICATION\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PENDING_VERIFICATION\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Carla Jornada\",\n  \"email\": \"{{journeyEmail}}\",\n  \"password\": \"{{journeyPassword}}\",\n  \"document\": \"{{journeyDocument}}\",\n  \"phone\": \"12999995555\",\n  \"birthDate\": \"1993-09-01\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"50\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Verification Email (UC1)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyMessageId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{journeyEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "The verification e-mail in Mailpit (2 s pre-request)."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Verification Token (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Token: (\\S+)/);",
+         "pm.collectionVariables.set(\"journeyVerificationToken\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{journeyMessageId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{journeyMessageId}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = ACTIVE\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "verification"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{journeyVerificationToken}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"journeyRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{journeyEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{journeyPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve Seat (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyOrder1\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder1}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"A1\", \"ticketType\": \"MEIA_ESTUDANTE\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder1}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (UC1)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"tickets issued\", function () {",
+         "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder1}}",
+        "pay"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Tickets Email (UC1)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 1000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"verification + tickets\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(2);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{journeyEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "UC1 ends: the tickets arrive by e-mail (1 s pre-request)."
+     },
+     "response": []
+    },
+    {
+     "name": "Renew Session (UC2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "UC2: the customer comes back already logged in (refresh token).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "refresh_token",
+         "type": "text"
+        },
+        {
+         "key": "refresh_token",
+         "value": "{{journeyRefreshToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve Seat (UC2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyOrder2\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (UC2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder2}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder2}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"A2\", \"ticketType\": \"MEIA_ESTUDANTE\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (UC2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder2}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder2}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (UC2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});",
+         "pm.test(\"tickets issued\", function () {",
+         "  pm.expect(pm.response.json().tickets.length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder2}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder2}}",
+        "pay"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve Seat (UC2b gives up)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyOrder3\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "UC2b: reserves and gives up.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Order (UC2b)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = CUSTOMER\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"CUSTOMER\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder3}}/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder3}}",
+        "cancel"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Seat A3 Free Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"A3 AVAILABLE\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.code === \"A3\")[0].status).to.eql(\"AVAILABLE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{journeyShowtimeId}}",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{journeyShowtimeId}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Short Hold Time (UC2c)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "UC2c: reservations held for 3 s, to see the abandonment.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": 3\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve Seat (UC2c abandons)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyOrder4\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Expires Abandoned Reservation",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/expirations",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "expirations"
+       ]
+      },
+      "description": "The customer left; the partner expires the reservation (4 s pre-request) and notifies the platform."
+     },
+     "response": []
+    },
+    {
+     "name": "Get Abandoned Order (UC2c)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = EXPIRED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder4}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{journeyOrder4}}"
+       ]
+      },
+      "description": "The order ends as CANCELED (EXPIRED) without any action of the customer (8 s pre-request).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Hold Time (end)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 600\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(600);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "Back to the default hold time of the reservations (partner.hold-minutes = 10).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": null\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "My Orders",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"4 orders\", function () {",
+         "  pm.expect(pm.response.json().length).to.eql(4);",
+         "});",
+         "pm.test(\"2 paid\", function () {",
+         "  pm.expect(pm.response.json().filter(o => o.status === \"PAID\").length).to.eql(2);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "The history of the customer: two purchases, one canceled, one abandoned.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Sign Up (UC1b gives up)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"quitterEmail\", \"quitteremail.\" + Date.now() + \"@example.com\");",
+         "pm.collectionVariables.set(\"journeyPassword\", \"secret123\");",
+         "const d = [];",
+         "for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));",
+         "for (const n of [9, 10]) {",
+         "  let s = 0;",
+         "  for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);",
+         "  const r = (s * 10) % 11;",
+         "  d.push(r === 10 ? 0 : r);",
+         "}",
+         "pm.collectionVariables.set(\"quitterDocument\", d.join(\"\"));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = PENDING_VERIFICATION\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PENDING_VERIFICATION\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Davi Desistente\",\n  \"email\": \"{{quitterEmail}}\",\n  \"password\": \"{{journeyPassword}}\",\n  \"document\": \"{{quitterDocument}}\",\n  \"phone\": \"12999995555\",\n  \"birthDate\": \"1993-09-01\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"50\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Verification Email (UC1b)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyMessageId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{quitterEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "The verification e-mail in Mailpit (2 s pre-request)."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Verification Token (UC1b)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Token: (\\S+)/);",
+         "pm.collectionVariables.set(\"journeyVerificationToken\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{journeyMessageId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{journeyMessageId}}"
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email (UC1b)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = ACTIVE\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "verification"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{journeyVerificationToken}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login (UC1b)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"journeyToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"journeyRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{quitterEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{journeyPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "My Orders (UC1b)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"no orders\", function () {",
+         "  pm.expect(pm.response.json().length).to.eql(0);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "UC1b: the account exists and is active, without any order.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{journeyToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "19 Partner Faults",
+   "item": [
+    {
+     "name": "Operator Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"accessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Operator token (same as 01 OAuth2): makes the folder runnable on its own.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{operatorUsername}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{operatorPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerId\", body.filter(p => p.code === \"CINE-DEMO\")[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "The demo partner (CINE-DEMO), connected to the simulator.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Faults",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "Simulator demo controls (spec 022): removes every injected fault, the partner works normally."
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Hold Time",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 600\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(600);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "Back to the default hold time of the reservations (partner.hold-minutes = 10).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": null\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Scenario Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = SCHEDULED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"SCHEDULED\");",
+         "});",
+         "pm.test(\"40 free seats\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.status === \"AVAILABLE\").length).to.eql(40);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"faultShowtimeId\", String(body.id));",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "showtimes"
+       ]
+      },
+      "description": "A fresh showtime in the simulator (5 rows x 8 seats) only for this folder: the scenarios do not depend on seats left by previous runs, so the collection runs again without recreating the data.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"movieTitle\": \"Partner Faults Scenario\",\n  \"room\": \"Scenario Room\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create User (Paulo Falhas)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"faultUserIdEmail\", \"faultuserid.\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"faultUserId\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "users"
+       ]
+      },
+      "description": "Buyer created by the operator for the scenarios of this folder.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Paulo Falhas\",\n  \"email\": \"{{faultUserIdEmail}}\",\n  \"phone\": \"12999997777\",\n  \"birthDate\": \"1991-07-15\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Down On Showtimes",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"SHOWTIMES\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The next showtime list of the partner answers 503 (only once).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"SHOWTIMES\",\n  \"mode\": \"ERROR\",\n  \"status\": 503,\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Showtimes (partner down)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 502\", function () {",
+         "  pm.response.to.have.status(502);",
+         "});",
+         "pm.test(\"errorCode = 8007\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(8007);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners",
+        "{{partnerId}}",
+        "showtimes"
+       ]
+      },
+      "description": "PARTNER-INTEGRATION translates any partner failure to 502 8007; nothing is cached.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "List Showtimes (partner back)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners",
+        "{{partnerId}}",
+        "showtimes"
+       ]
+      },
+      "description": "The fault was used once: the partner works again.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Slow Partner On Reserve",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"RESERVE\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The next reservation waits 2 s (below the platform read timeout of 10 s).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"RESERVE\",\n  \"mode\": \"DELAY\",\n  \"delayMs\": 2000,\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (slow partner)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"slowOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"slowOrderIdReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "A slow partner only makes the purchase slower.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Refuses Reservation",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"RESERVE\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The partner refuses the next reservation (seat unavailable, 9003).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"RESERVE\",\n  \"mode\": \"REJECT\",\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (reservation refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5006\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5006);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "ORDER answers 409 5006 (seat unavailable); no order is created.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Timeout On Reserve",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"RESERVE\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The next reservation takes 12 s: above the read timeout of PARTNER-INTEGRATION (10 s). The partner still reserves the seat after the platform gave up.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"RESERVE\",\n  \"mode\": \"DELAY\",\n  \"delayMs\": 12000,\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (partner timeout)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"timeoutKey\", \"bru-timeout-\" + Date.now());"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 502\", function () {",
+         "  pm.response.to.have.status(502);",
+         "});",
+         "pm.test(\"errorCode = 5009\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5009);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{timeoutKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "Timeout: 502 5009 and no order. The seat was reserved in the partner with the Idempotency-Key.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order Again (same key)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "pm.test(\"seat A3\", function () {",
+         "  pm.expect(pm.response.json().seats).to.eql([\"A3\"]);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"timeoutOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"timeoutOrderIdReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Idempotency-Key",
+        "value": "{{timeoutKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "The client retries with the same Idempotency-Key: the partner returns the reservation made during the timeout, so the seat is not left held without an order (4 s pre-request).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Down On Release",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"RELEASE\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The next release answers 500 (only once).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"RELEASE\",\n  \"mode\": \"ERROR\",\n  \"status\": 500,\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Order (partner down)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 502\", function () {",
+         "  pm.response.to.have.status(502);",
+         "});",
+         "pm.test(\"errorCode = 5009\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5009);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{slowOrderId}}/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{slowOrderId}}",
+        "cancel"
+       ]
+      },
+      "description": "The cancellation needs the partner: 502 5009 and the order stays as it was.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Order (still reserved)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{slowOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{slowOrderId}}"
+       ]
+      },
+      "description": "Nothing changed: the customer can cancel again (or the reservation expires).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Cancel Order (partner back)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{slowOrderId}}/cancel",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{slowOrderId}}",
+        "cancel"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Seat Released In The Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"A1 AVAILABLE\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.code === \"A1\")[0].status).to.eql(\"AVAILABLE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{faultShowtimeId}}",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{faultShowtimeId}}"
+       ]
+      },
+      "description": "The seat is free again in the partner system."
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (lost seats)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{timeoutOrderId}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"A3\", \"ticketType\": \"INTEIRA\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (lost seats)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{timeoutOrderId}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Refuses Confirmation",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"CONFIRM\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The partner refuses the next confirmation (reservation expired, 9007).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"CONFIRM\",\n  \"mode\": \"REJECT\",\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (confirmation refused)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5018\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5018);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{timeoutOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "Card approved but the partner did not confirm the seats: 409 5018, the order is compensated.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Lost Order",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = RESERVATION_LOST\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"RESERVATION_LOST\");",
+         "});",
+         "pm.test(\"refunded\", function () {",
+         "  pm.expect(pm.response.json().refundedAt === null).to.eql(false);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{timeoutOrderId}}"
+       ]
+      },
+      "description": "CANCELED (RESERVATION_LOST) and the payment refunded.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (confirm timeout)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"confirmTimeoutOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"confirmTimeoutOrderIdReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (confirm timeout)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{confirmTimeoutOrderId}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"A4\", \"ticketType\": \"INTEIRA\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (confirm timeout)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{confirmTimeoutOrderId}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Timeout On Confirm",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"fault active\", function () {",
+         "  pm.expect(pm.response.json().filter(f => f.operation === \"CONFIRM\").length).to.eql(1);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "The next confirmation takes 12 s: the platform gives up after 10 s.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"operation\": \"CONFIRM\",\n  \"mode\": \"DELAY\",\n  \"delayMs\": 12000,\n  \"times\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (confirm timeout)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5018\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5018);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{confirmTimeoutOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{confirmTimeoutOrderId}}",
+        "pay"
+       ]
+      },
+      "description": "The card checkout cannot wait: the order is compensated (RESERVATION_LOST) and refunded.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Seat Not Sold Without An Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"A4 AVAILABLE\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.code === \"A4\")[0].status).to.eql(\"AVAILABLE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{faultShowtimeId}}",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{faultShowtimeId}}"
+       ]
+      },
+      "description": "After the late confirmation reaches the partner (4 s pre-request) the seat must not stay SOLD for a refunded order: the platform released the reservation, so the late confirmation fails."
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (partner event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"eventOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"eventOrderIdReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A5\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Releases Reservation (event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"platformStatus = 200\", function () {",
+         "  pm.expect(pm.response.json().platformStatus).to.eql(200);",
+         "});",
+         "pm.test(\"delivered = True\", function () {",
+         "  pm.expect(pm.response.json().delivered).to.eql(true);",
+         "});",
+         "pm.test(\"ACCEPTED\", function () {",
+         "  pm.expect(JSON.parse(pm.response.json().platformBody).status).to.eql(\"ACCEPTED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"releasedEventId\", body.event.eventId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/events",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "events"
+       ]
+      },
+      "description": "Signed event sent once by the simulator: the platform accepts it.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"type\": \"RESERVATION_RELEASED\",\n  \"showtimeId\": {{faultShowtimeId}},\n  \"reservationCode\": \"{{eventOrderIdReservation}}\",\n  \"seats\": [\"A5\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Replay Event (duplicate)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"platformStatus = 200\", function () {",
+         "  pm.expect(pm.response.json().platformStatus).to.eql(200);",
+         "});",
+         "pm.test(\"DUPLICATE\", function () {",
+         "  pm.expect(JSON.parse(pm.response.json().platformBody).status).to.eql(\"DUPLICATE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/events/{{releasedEventId}}/replay",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "events",
+        "{{releasedEventId}}",
+        "replay"
+       ]
+      },
+      "description": "Same eventId again: acknowledged without processing (partnerId + eventId)."
+     },
+     "response": []
+    },
+    {
+     "name": "Get Released Order",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = PARTNER_RELEASED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"PARTNER_RELEASED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{eventOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{eventOrderId}}"
+       ]
+      },
+      "description": "Processed once: CANCELED (PARTNER_RELEASED) (8 s pre-request, forwarding in the background).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Event With Wrong Signature",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"delivered = False\", function () {",
+         "  pm.expect(pm.response.json().delivered).to.eql(false);",
+         "});",
+         "pm.test(\"platformStatus = 401\", function () {",
+         "  pm.expect(pm.response.json().platformStatus).to.eql(401);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/events",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "events"
+       ]
+      },
+      "description": "Signed with a wrong secret: the platform refuses it (401; errorCode 8010 in the platform log and in 14 Partner Events/Webhook Without Signature; the JDK HTTP client of the simulator drops the body of a 401).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"type\": \"SEATS_CHANGED\",\n  \"showtimeId\": {{faultShowtimeId}},\n  \"seats\": [\"A6\"],\n  \"validSignature\": false\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Event With Old Timestamp",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"delivered = False\", function () {",
+         "  pm.expect(pm.response.json().delivered).to.eql(false);",
+         "});",
+         "pm.test(\"platformStatus = 401\", function () {",
+         "  pm.expect(pm.response.json().platformStatus).to.eql(401);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/events",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "events"
+       ]
+      },
+      "description": "X-Timestamp 15 min old (window of 300 s): refused as a possible replay (401; errorCode 8011 in the platform log).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"type\": \"SEATS_CHANGED\",\n  \"showtimeId\": {{faultShowtimeId}},\n  \"seats\": [\"A6\"],\n  \"timestampSkewSeconds\": -900\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Order (paid before late event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"paidOrderId\", body.id);",
+         "  pm.collectionVariables.set(\"paidOrderIdReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A6\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (paid before late event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{paidOrderId}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"A6\", \"ticketType\": \"INTEIRA\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (paid before late event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{paidOrderId}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay Order (paid before late event)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{paidOrderId}}",
+        "pay"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Late Release Event (out of order)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"platformStatus = 200\", function () {",
+         "  pm.expect(pm.response.json().platformStatus).to.eql(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/events",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "events"
+       ]
+      },
+      "description": "An old release event arrives after the order was paid (out of order): accepted by the integration.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"type\": \"RESERVATION_RELEASED\",\n  \"showtimeId\": {{faultShowtimeId}},\n  \"reservationCode\": \"{{paidOrderIdReservation}}\",\n  \"seats\": [\"A6\"],\n  \"occurredAt\": \"2026-01-01T00:00:00Z\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Paid Order (event ignored)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = PAID\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{paidOrderId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{paidOrderId}}"
+       ]
+      },
+      "description": "A PAID order is not canceled by a reservation event (8 s pre-request).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Faults (end)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "Simulator demo controls (spec 022): removes every injected fault, the partner works normally."
+     },
+     "response": []
+    }
+   ]
+  },
+  {
+   "name": "20 Concurrency and Time",
+   "item": [
+    {
+     "name": "Operator Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"accessToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Operator token (same as 01 OAuth2): makes the folder runnable on its own.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{clientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{clientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{operatorUsername}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{operatorPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerId\", body.filter(p => p.code === \"CINE-DEMO\")[0].id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "The demo partner (CINE-DEMO), connected to the simulator.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Faults",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "Simulator demo controls (spec 022): removes every injected fault, the partner works normally."
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Hold Time",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 600\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(600);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "Back to the default hold time of the reservations (partner.hold-minutes = 10).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": null\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Scenario Showtime",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = SCHEDULED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"SCHEDULED\");",
+         "});",
+         "pm.test(\"40 free seats\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.status === \"AVAILABLE\").length).to.eql(40);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"raceShowtimeId\", String(body.id));",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "showtimes"
+       ]
+      },
+      "description": "A fresh showtime in the simulator (5 rows x 8 seats) only for this folder: the scenarios do not depend on seats left by previous runs, so the collection runs again without recreating the data.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"movieTitle\": \"Concurrency Scenario\",\n  \"room\": \"Scenario Room\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create User (Ana Disputa)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"raceUserAEmail\", \"raceusera.\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"raceUserA\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "users"
+       ]
+      },
+      "description": "Buyer created by the operator for the scenarios of this folder.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Ana Disputa\",\n  \"email\": \"{{raceUserAEmail}}\",\n  \"phone\": \"12999997777\",\n  \"birthDate\": \"1991-07-15\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create User (Bruno Disputa)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"raceUserBEmail\", \"raceuserb.\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"raceUserB\", body.id);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "users"
+       ]
+      },
+      "description": "Buyer created by the operator for the scenarios of this folder.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Bruno Disputa\",\n  \"email\": \"{{raceUserBEmail}}\",\n  \"phone\": \"12999997777\",\n  \"birthDate\": \"1991-07-15\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer A Reserves C1",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"raceOrderA\", body.id);",
+         "  pm.collectionVariables.set(\"raceOrderAReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer B Wants C1",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5006\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5006);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "The same seat for a second customer: 409 5006, never a double sale.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer B Reserves C2",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"raceOrderB\", body.id);",
+         "  pm.collectionVariables.set(\"raceOrderBReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C2\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Box Office Sells Reserved Seat",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 9003\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(9003);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}/box-office-sales",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{raceShowtimeId}}",
+        "box-office-sales"
+       ]
+      },
+      "description": "The partner box office cannot sell a seat reserved by the platform (9003).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"seats\": [\n    \"C2\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Box Office Sells Free Seat",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}/box-office-sales",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{raceShowtimeId}}",
+        "box-office-sales"
+       ]
+      },
+      "description": "Sale outside the platform (SEATS_CHANGED is sent to the platform).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"seats\": [\n    \"C3\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer A Wants Box Office Seat",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"errorCode = 5006\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(5006);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "Sold at the box office: unavailable for the platform.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C3\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Short Hold Time",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 3\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(3);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "New reservations are held for 3 s only (instead of 10 min).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": 3\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve D1 (expires while choosing)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"expireChooseOrder\", body.id);",
+         "  pm.collectionVariables.set(\"expireChooseOrderReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D1\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type After Expiration",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"5013 or 5019\", function () {",
+         "  pm.expect([5013, 5019].includes(pm.response.json().errorCode)).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expireChooseOrder}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expireChooseOrder}}",
+        "tickets"
+       ]
+      },
+      "description": "The reservation ended while the customer chose (4 s pre-request): 409 5013 (the order expires now) or 5019 (the partner expiration job already notified the platform and the order was canceled).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"D1\", \"ticketType\": \"INTEIRA\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Expired Order (choosing)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = EXPIRED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expireChooseOrder}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expireChooseOrder}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Seat D1 Free Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"D1 AVAILABLE\", function () {",
+         "  pm.expect(pm.response.json().seats.filter(s => s.code === \"D1\")[0].status).to.eql(\"AVAILABLE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "showtimes",
+        "{{raceShowtimeId}}"
+       ]
+      },
+      "description": "The platform released the reservation when it expired the order."
+     },
+     "response": []
+    },
+    {
+     "name": "Hold Time For Payment",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 5\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(5);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "5 s: enough to choose and confirm.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": 5\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve D2 (expires before payment)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"expirePayOrder\", body.id);",
+         "  pm.collectionVariables.set(\"expirePayOrderReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D2\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Choose Ticket Type (D2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expirePayOrder}}/tickets",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expirePayOrder}}",
+        "tickets"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"quantity\": 1,\n  \"items\": [{\"seat\": \"D2\", \"ticketType\": \"INTEIRA\"}]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Order (D2)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CONFIRMED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expirePayOrder}}/confirm",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expirePayOrder}}",
+        "confirm"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Pay After Expiration",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 6000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 409\", function () {",
+         "  pm.response.to.have.status(409);",
+         "});",
+         "pm.test(\"5013 or 5010\", function () {",
+         "  pm.expect([5013, 5010].includes(pm.response.json().errorCode)).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expirePayOrder}}/pay",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expirePayOrder}}",
+        "pay"
+       ]
+      },
+      "description": "Payment after the reservation ended (6 s pre-request): 409 5013 (expired now) or 5010 (already canceled by the partner event or the reconciliation); nothing is charged either way.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"method\": \"CREDIT_CARD\",\n  \"cardToken\": \"tok_visa\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Get Expired Order (payment)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = EXPIRED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+         "});",
+         "pm.test(\"no payment\", function () {",
+         "  pm.expect(pm.response.json().paymentId).to.eql(null);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expirePayOrder}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{expirePayOrder}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Short Hold Time Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": 3\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reserve D3 (partner expires it)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"partnerExpiredOrder\", body.id);",
+         "  pm.collectionVariables.set(\"partnerExpiredOrderReservation\", body.reservationCode);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D3\"]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Partner Expires Due Reservations",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 4000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/expirations",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "expirations"
+       ]
+      },
+      "description": "Runs the partner expiration job now (4 s pre-request): RESERVATION_EXPIRED is sent to the platform (the regular job may have done it already)."
+     },
+     "response": []
+    },
+    {
+     "name": "Get Order Expired By The Partner",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 8000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = CANCELED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"CANCELED\");",
+         "});",
+         "pm.test(\"cancelReason = EXPIRED\", function () {",
+         "  pm.expect(pm.response.json().cancelReason).to.eql(\"EXPIRED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{partnerExpiredOrder}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{partnerExpiredOrder}}"
+       ]
+      },
+      "description": "The partner event canceled the order (8 s pre-request).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Customer A Order Still Reserved",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"status = RESERVED\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{raceOrderA}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders",
+        "{{raceOrderA}}"
+       ]
+      },
+      "description": "Orders made before the short hold time keep their 10 min.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Faults (end)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/faults",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "faults"
+       ]
+      },
+      "description": "Simulator demo controls (spec 022): removes every injected fault, the partner works normally."
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Hold Time (end)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"effectiveHoldSeconds = 600\", function () {",
+         "  pm.expect(pm.response.json().effectiveHoldSeconds).to.eql(600);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "X-Api-Key",
+        "value": "{{partnerApiKey}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{partnerSimulatorUrl}}/demo/settings",
+       "host": [
+        "{{partnerSimulatorUrl}}"
+       ],
+       "path": [
+        "demo",
+        "settings"
+       ]
+      },
+      "description": "Back to the default hold time of the reservations (partner.hold-minutes = 10).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"holdSeconds\": null\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [
@@ -8874,6 +15895,10 @@
    "value": ""
   },
   {
+   "key": "cancelShowtimeId",
+   "value": ""
+  },
+  {
    "key": "releaseOrderId",
    "value": ""
   },
@@ -8883,10 +15908,6 @@
   },
   {
    "key": "cancelSeat",
-   "value": ""
-  },
-  {
-   "key": "cancelShowtimeId",
    "value": ""
   },
   {
@@ -8995,6 +16016,178 @@
   },
   {
    "key": "buyerId",
+   "value": ""
+  },
+  {
+   "key": "journeyShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "journeyVerificationToken",
+   "value": ""
+  },
+  {
+   "key": "journeyMessageId",
+   "value": ""
+  },
+  {
+   "key": "journeyOrder1",
+   "value": ""
+  },
+  {
+   "key": "journeyOrder2",
+   "value": ""
+  },
+  {
+   "key": "journeyToken",
+   "value": ""
+  },
+  {
+   "key": "journeyOrder4",
+   "value": ""
+  },
+  {
+   "key": "journeyEmail",
+   "value": ""
+  },
+  {
+   "key": "journeyPassword",
+   "value": ""
+  },
+  {
+   "key": "journeyDocument",
+   "value": ""
+  },
+  {
+   "key": "journeyRefreshToken",
+   "value": ""
+  },
+  {
+   "key": "journeyOrder3",
+   "value": ""
+  },
+  {
+   "key": "quitterEmail",
+   "value": ""
+  },
+  {
+   "key": "quitterDocument",
+   "value": ""
+  },
+  {
+   "key": "faultShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "timeoutKey",
+   "value": ""
+  },
+  {
+   "key": "eventOrderId",
+   "value": ""
+  },
+  {
+   "key": "eventOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "releasedEventId",
+   "value": ""
+  },
+  {
+   "key": "timeoutOrderId",
+   "value": ""
+  },
+  {
+   "key": "timeoutOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "confirmTimeoutOrderId",
+   "value": ""
+  },
+  {
+   "key": "confirmTimeoutOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "slowOrderId",
+   "value": ""
+  },
+  {
+   "key": "slowOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "faultUserIdEmail",
+   "value": ""
+  },
+  {
+   "key": "faultUserId",
+   "value": ""
+  },
+  {
+   "key": "paidOrderIdReservation",
+   "value": ""
+  },
+  {
+   "key": "raceShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "raceUserAEmail",
+   "value": ""
+  },
+  {
+   "key": "raceUserA",
+   "value": ""
+  },
+  {
+   "key": "raceOrderB",
+   "value": ""
+  },
+  {
+   "key": "raceOrderBReservation",
+   "value": ""
+  },
+  {
+   "key": "raceUserBEmail",
+   "value": ""
+  },
+  {
+   "key": "raceUserB",
+   "value": ""
+  },
+  {
+   "key": "raceOrderA",
+   "value": ""
+  },
+  {
+   "key": "raceOrderAReservation",
+   "value": ""
+  },
+  {
+   "key": "partnerExpiredOrder",
+   "value": ""
+  },
+  {
+   "key": "partnerExpiredOrderReservation",
+   "value": ""
+  },
+  {
+   "key": "expirePayOrder",
+   "value": ""
+  },
+  {
+   "key": "expirePayOrderReservation",
+   "value": ""
+  },
+  {
+   "key": "expireChooseOrder",
+   "value": ""
+  },
+  {
+   "key": "expireChooseOrderReservation",
    "value": ""
   }
  ]

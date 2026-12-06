@@ -1,0 +1,41 @@
+meta {
+  name: Customer A Wants Box Office Seat
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{raceUserA}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{raceShowtimeId}}",
+    "seats": ["C3"]
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode = 5006", function () {
+    expect(res.body.errorCode).to.equal(5006);
+  });
+}
+
+docs {
+  Sold at the box office: unavailable for the platform.
+}

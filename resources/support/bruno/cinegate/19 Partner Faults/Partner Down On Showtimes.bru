@@ -1,0 +1,37 @@
+meta {
+  name: Partner Down On Showtimes
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/faults
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "operation": "SHOWTIMES",
+    "mode": "ERROR",
+    "status": 503,
+    "times": 1
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("fault active", function () {
+    expect(res.body.filter(f => f.operation === "SHOWTIMES").length).to.equal(1);
+  });
+}
+
+docs {
+  The next showtime list of the partner answers 503 (only once).
+}

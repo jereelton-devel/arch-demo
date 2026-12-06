@@ -1,0 +1,40 @@
+meta {
+  name: Buy Without Account
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{journeyShowtimeId}}",
+    "seats": ["A1"]
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("code = 50013", function () {
+    expect(res.body.code).to.equal(50013);
+  });
+}
+
+docs {
+  Buying needs a logged customer: the ROUTER refuses the anonymous token (401 50013).
+}

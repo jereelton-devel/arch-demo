@@ -1,0 +1,85 @@
+# Matriz de casos de uso
+
+Documento vivo (spec 022). Liga cada caso de uso da plataforma aos testes que o cobrem. **Toda spec que cria ou muda
+um caso de uso atualiza esta matriz** (regra do `AGENTS.md`).
+
+Camadas de teste:
+- **Fluxo:** testes JUnit dentro do serviço (`*FlowTest`, MockMvc com a borda mockada). Rodam no CI com
+  `./mvnw clean package`.
+- **Bruno:** collection `resources/support/bruno/cinegate`, pastas `NN`, com a plataforma no ar. A verificação ponta a
+  ponta é manual, ou feita pelo agente quando pedido (a execução automatizada espera o portão; ver BACKLOG).
+
+Atores: **visitante** (app sem login), **cliente** (logado no app, `APP-WEB`), **operador** (client
+`cinegate_client_1`), **parceiro** (sistema do cinema, `PTN-*`), **plataforma** (jobs e callbacks internos,
+`SYS-INTERNAL`).
+
+Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — não se aplica.
+
+## Cliente final (casos de uso do `resources/business/cinegate.md`)
+
+| ID | Caso de uso | Serviços | Fluxo | Bruno | Lacuna |
+|---|---|---|---|---|---|
+| UC1 | Visitante navega (parceiros, sessões, mapa de assentos), cria a conta, valida o e-mail, entra, compra e recebe os ingressos | ROUTER, AUTHORIZATOR, USERS, MAILER, ORDER, PARTNER-INTEGRATION, PAYMENT, INVOICE | ✅ `AccountFlowTest`, `TermsFlowTest`, `OrderFlowTest` (cliente), `AccessControlRouterFilterFlowTest` | ✅ 18 (UC1), 16 | — |
+| UC1b | Visitante cria a conta e desiste antes de comprar | USERS, AUTHORIZATOR | ✅ `AccountFlowTest` | ✅ 18 (UC1b) | — |
+| UC2 | Cliente logado (sessão renovada) compra | AUTHORIZATOR, ORDER e seguintes | ✅ `OrderFlowTest` | ✅ 18 (UC2), 16 | — |
+| UC2b | Cliente reserva e desiste (cancela); o assento volta a ficar livre | ORDER, PARTNER-INTEGRATION | ✅ `OrderFlowTest` | ✅ 18 (UC2b), 08 | — |
+| UC2c | Cliente reserva e abandona; a reserva expira e o pedido é cancelado sem ação dele | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 18 (UC2c), 20 | — |
+| UC3 | Visitante tenta comprar sem login | ROUTER | ✅ `AccessControlRouterFilterChecksFlowTest` (`50013`) | ✅ 18, 16 | — |
+| UC4 | Cliente vê e atualiza a conta, aceita o termo vigente e exclui a conta | USERS, AUTHORIZATOR | ✅ `AccountFlowTest`, `TermsAcceptanceFlowTest`, `InternalCustomerFlowTest` | ✅ 16, 17 | troca de senha, recuperação e exportação → spec 017 |
+| UC5 | Cliente pede CPF na nota (LGPD) | ORDER, USERS, INVOICE, PARTNER-INTEGRATION | ✅ `OrderFlowTest`, `InvoiceIdentityFlowTest`, `InvoiceFlowTest`, `PartnerInvoiceFlowTest` | ✅ 17 | — |
+| UC6 | Cliente só vê os próprios pedidos (pedido alheio → 404) | ROUTER, ORDER | ✅ `OrderFlowTest`, `AccessControlRouterFilterFlowTest` (`50012`) | ✅ 16 | — |
+
+## Compra (operador ou cliente)
+
+| ID | Caso de uso | Serviços | Fluxo | Bruno | Lacuna |
+|---|---|---|---|---|---|
+| CP1 | Reserva com `Idempotency-Key` (repetir devolve o mesmo pedido) | ORDER, PARTNER-INTEGRATION, simulador | ✅ `OrderFlowTest`, `SimulatorFlowTest` | ✅ 08, 19 (timeout + nova tentativa) | — |
+| CP2 | Tipos de ingresso, confirmação e total travado | ORDER | ✅ `OrderFlowTest` | ✅ 09 | — |
+| CP3 | Pagamento com cartão aprovado: assentos confirmados, nota, ingressos por e-mail | ORDER, PAYMENT, PARTNER-INTEGRATION, INVOICE, MAILER | ✅ `OrderFlowTest`, `PaymentFlowTest`, `InvoiceFlowTest`, `MessageFlowTest` | ✅ 09 | — |
+| CP4 | Cartão recusado: pedido cancelado e assentos liberados | ORDER, PAYMENT | ✅ `OrderFlowTest`, `PaymentFlowTest` | ✅ 10 | — |
+| CP5 | PIX: pendente, pago pelo callback, recusado, cancelado | ORDER, PAYMENT | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `PaymentFlowTest` | ✅ 13 | — |
+| CP6 | Reserva expira durante a escolha ou antes do pagamento (nada é cobrado) | ORDER | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`) | ✅ 20 | — |
+| CP7 | Disputa de assento entre dois clientes (nunca venda dupla) | simulador, ORDER | ✅ `SimulatorFlowTest` (lock otimista → 9003) | ✅ 20 | requisições simultâneas de verdade → BACKLOG (carga) |
+
+## Parceiro e integração
+
+| ID | Caso de uso | Serviços | Fluxo | Bruno | Lacuna |
+|---|---|---|---|---|---|
+| PA1 | Parceiro consulta os próprios dados e sessões; não alcança outro parceiro nem rotas fora do escopo | ROUTER, PARTNER-INTEGRATION | ✅ `AccessControlRouterFilterFlowTest` (`50009`, `50010`) | ✅ 11 | — |
+| PA2 | Parceiro envia eventos assinados (liberação, expiração, sessão cancelada, venda na bilheteria) | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 14 | — |
+| PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno e e-mail | ORDER, PAYMENT, MAILER | ✅ `InternalOrderFlowTest` | ✅ 14 | — |
+| PA4 | Parceiro consulta as notas das próprias vendas, com o comprador mascarado | PARTNER-INTEGRATION, INVOICE | ✅ `PartnerInvoiceFlowTest` | ✅ 17 | — |
+| PA5 | Venda na bilheteria de assento reservado pela plataforma é recusada | simulador | ✅ `SimulatorFlowTest` | ✅ 20 | — |
+
+## Falhas do parceiro (spec 022)
+
+| ID | Situação | Comportamento esperado | Fluxo | Bruno |
+|---|---|---|---|---|
+| FP1 | Parceiro fora do ar na consulta de sessões | 502 `8007`, nada em cache | ✅ `SimulatorConnectorTest` (PARTNER-INTEGRATION) | ✅ 19 |
+| FP2 | Parceiro lento abaixo do timeout | compra normal, só mais lenta | — | ✅ 19 |
+| FP3 | Parceiro recusa a reserva | 409 `5006`, nenhum pedido | ✅ `OrderFlowTest` (`checkoutErrors`) | ✅ 19 |
+| FP4 | Timeout na reserva (o parceiro reserva depois) | 502 `5009`; a nova tentativa com a mesma `Idempotency-Key` recupera a reserva | ✅ `SimulatorFlowTest` (idempotência) | ✅ 19 |
+| FP5 | Parceiro fora do ar no cancelamento | 502 `5009`, o pedido fica como estava; a nova tentativa cancela | ✅ `OrderServiceTest` | ✅ 19 |
+| FP6 | Parceiro recusa a confirmação após o cartão | 409 `5018`, CANCELED(RESERVATION_LOST), estorno | ✅ `OrderServiceTest`, `InternalOrderFlowTest` | ✅ 19 |
+| FP7 | Timeout na confirmação após o cartão (o parceiro confirmaria depois) | 409 `5018`, estorno **e liberação da reserva**: o assento não fica vendido sem pedido | ✅ `OrderFlowTest` (`partnerTimeoutOnConfirmReleasesTheReservationAndRefunds`) | ✅ 19 |
+| FP8 | Evento repetido (mesmo `eventId`) | `DUPLICATE`, processado uma vez | ✅ `PartnerEventFlowTest` | ✅ 19 |
+| FP9 | Evento com assinatura inválida / timestamp fora da janela | 401 `8010` / `8011` | ✅ `PartnerEventFlowTest` | ✅ 14, 19 |
+| FP10 | Evento de liberação atrasado (fora de ordem) para pedido já pago | aceito e ignorado: o pedido continua PAID | ✅ `InternalOrderFlowTest` | ✅ 19 |
+| FP11 | Evento perdido (parceiro não entrega) | a reconciliação do ORDER consulta o parceiro | ✅ `OrderReconciliationJobTest` | ⚠️ não simulado na Bruno (exige esperar o job) |
+
+## Núcleo e cadastros (legado e apoio)
+
+| ID | Caso de uso | Fluxo | Bruno |
+|---|---|---|---|
+| NU1 | Token OAuth2 (password, client_credentials, refresh, check_token) | ⚠️ fora dos testes de fluxo (OAuth2 legado → spec 006) | ✅ 01, 16 |
+| NU2 | ROUTER: path inválido, Access-Code, status do serviço, rotas internas | ✅ `AccessControlRouterFilter*FlowTest` | ✅ 11, 14, 16 |
+| NU3 | Consulta de CEP síncrona e assíncrona (webhook) | ✅ `AddressFlowTest`, `AddressValidationFlowTest` | ✅ 02 |
+| NU4 | Regras (`/check-rules`) | ✅ `RulesFlowTest` | ✅ 03 |
+| NU5 | Cadastro de usuários e endereços pelo operador | ✅ `UserFlowTest`, `UserAddressFlowTest` | ✅ 04, 05, 15 |
+| NU6 | Envio e histórico de e-mails | ✅ `MessageFlowTest` | ✅ 06 |
+
+## Próximas specs
+
+- **Cobrança do ingresso pelo parceiro** (análise 0002): substitui CP3–CP5 e acrescenta as falhas da cobrança (FP de
+  cobrança) a esta matriz.
+- **017:** UC4 completo (senha, e-mail, exportação e exclusão com dados órfãos).

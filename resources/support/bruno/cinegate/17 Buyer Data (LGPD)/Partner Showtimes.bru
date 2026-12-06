@@ -20,7 +20,8 @@ auth:bearer {
 
 script:post-response {
   if (res.status >= 200 && res.status < 300) {
-    bru.setVar("buyerShowtimeId", res.body[0].id);
+    const own = res.body.filter(s => s.id === bru.getVar("showtimeId"));
+    bru.setVar("buyerShowtimeId", own.length ? own[0].id : res.body[0].id);
   }
 }
 
@@ -31,5 +32,5 @@ tests {
 }
 
 docs {
-  Partner showtimes (showcase).
+  Partner showtimes (showcase). Uses the showtime created by folder 07, or the first one when the folder runs alone.
 }

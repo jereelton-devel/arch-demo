@@ -29,7 +29,12 @@ public class PartnerEvent {
 
     private PartnerEvent(PartnerEventType type, Instant occurredAt, Long showtimeId, String reservationCode,
                          List<String> seats) {
-        this.eventId = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString(), type, occurredAt, showtimeId, reservationCode, seats);
+    }
+
+    private PartnerEvent(String eventId, PartnerEventType type, Instant occurredAt, Long showtimeId,
+                         String reservationCode, List<String> seats) {
+        this.eventId = eventId;
         this.type = type;
         this.occurredAt = occurredAt.truncatedTo(ChronoUnit.SECONDS).toString();
         this.showtimeId = String.valueOf(showtimeId);
@@ -40,6 +45,13 @@ public class PartnerEvent {
     public static PartnerEvent reservation(PartnerEventType type, Instant occurredAt, Long showtimeId,
                                            String reservationCode, List<String> seats) {
         return new PartnerEvent(type, occurredAt, showtimeId, reservationCode, seats);
+    }
+
+    /** Demo controls (spec 022): any event, with a chosen eventId (null = new) and occurredAt. */
+    public static PartnerEvent custom(String eventId, PartnerEventType type, Instant occurredAt, Long showtimeId,
+                                      String reservationCode, List<String> seats) {
+        return new PartnerEvent(eventId == null ? UUID.randomUUID().toString() : eventId, type, occurredAt, showtimeId,
+                reservationCode, seats);
     }
 
     public static PartnerEvent seatsChanged(Instant occurredAt, Long showtimeId, List<String> seats) {

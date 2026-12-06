@@ -1,0 +1,28 @@
+meta {
+  name: Seat Released In The Partner
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{faultShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("A1 AVAILABLE", function () {
+    expect(res.body.seats.filter(s => s.code === "A1")[0].status).to.equal("AVAILABLE");
+  });
+}
+
+docs {
+  The seat is free again in the partner system.
+}

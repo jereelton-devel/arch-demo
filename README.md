@@ -359,15 +359,16 @@ Erros:
 - **Bruno**: abra a pasta `resources/support/bruno/cinegate` no Bruno e selecione o ambiente `local`.
 - **Postman**: importe `resources/support/postman/cinegate.postman_collection.json` (variáveis ficam na própria collection).
 
-Execute a collection inteira, em ordem (`01 OAuth2` → `17 Buyer Data (LGPD)`; no Postman, "Run collection"). O `Get Token`
+Execute a collection inteira, em ordem (`01 OAuth2` → `20 Concurrency and Time`; no Postman, "Run collection"). O `Get Token`
 salva o `accessToken`, e as requisições de criação e listagem salvam os ids usados pelas próximas. As pastas `13` e
-`14` esperam eventos assíncronos (pre-request de 3 a 9 s) e a `14` fala direto com o simulador do parceiro
-(`partnerSimulatorUrl`, `partnerApiKey`).
+`14` e as de cenário (`18`–`20`) esperam eventos assíncronos (pre-request de 1 a 9 s) e falam direto com o simulador
+do parceiro (`partnerSimulatorUrl`, `partnerApiKey`). Cada execução cria as próprias sessões no simulador (controles de
+demonstração, spec 022), então a collection pode ser repetida **sem** recriar os bancos.
 
 | Pasta | Fluxo |
 |---|---|
 | `01`–`06` | OAuth2, CEP, regras, usuário, endereço e e-mail |
-| `07 Partner Integration` | parceiros, sessões e mapa de assentos |
+| `07 Partner Integration` | parceiros, sessões, criação de uma sessão nova para a execução (simulador) e mapa de assentos |
 | `08 Orders` | pedido `RESERVED` com `Idempotency-Key` (a repetição devolve o mesmo pedido), consulta, cancelamento (libera os assentos) e pagamento de pedido cancelado (409) |
 | `09 Purchase` | compra completa: escolhe assentos livres, cria o pedido, erros `5014`/`5016`/`5010`, tipos de ingresso (INTEIRA + MEIA_ESTUDANTE), confirmação, pagamento com cartão (`tok_visa`), pedido `PAID`, pagamento, nota e ingressos (o e-mail chega no Mailpit) |
 | `10 Refused Payment` | cartão sem token (400) e cartão recusado (`tok_declined`): pedido `CANCELED` e assentos liberados |
@@ -377,9 +378,13 @@ salva o `accessToken`, e as requisições de criação e listagem salvam os ids 
 | `15 Cleanup` | remove o endereço e o usuário |
 | `16 Customer Account` | app do cliente (`APP-WEB`): token anônimo, termo, `50013`/`50012`/`50014`, cadastro, e-mail repetido (`2002`), login antes da validação, token lido do Mailpit (`mailpitUrl`), validação, login e refresh, `/accounts/me`, compra no nome do cliente (`5021` para outro usuário), lista só com o pedido dele, pedido alheio (404) e remoção pelo operador (o login deixa de funcionar). Usa o token de operador da pasta `01` |
 | `17 Buyer Data (LGPD)` | spec 016: termo 1.1 (aceite de versão antiga `2003`), compra com "CPF na nota" (`documentOnInvoice`; trocar após o pagamento → `5019`), nota do operador com CPF mascarado, notas do parceiro (lista mascarada, detalhe com CPF completo, nota inexistente `8012`), parceiro barrado nas rotas internas do INVOICE e do USERS (`50011`), titular mascarado no e-mail de ingressos e remoção do cliente. Usa o token de operador da pasta `01` |
+| `18 Journeys` | casos de uso do cliente no app (spec 022): sem conta → cadastro → validação → compra → ingressos (UC1); cadastra e desiste (UC1b); logado compra de novo (UC2); reserva e cancela (UC2b); reserva e abandona, com expiração em segundos (UC2c) |
+| `19 Partner Faults` | parceiro fora do ar (`8007`), lento, recusando a reserva (`5006`), em timeout na reserva (`5009` + nova tentativa com a mesma `Idempotency-Key`), fora do ar no cancelamento, recusando ou demorando na confirmação após o cartão (`5018`, estorno e assento liberado); eventos repetido (`DUPLICATE`), com assinatura errada, com timestamp antigo e fora de ordem |
+| `20 Concurrency and Time` | dois clientes no mesmo assento (`5006`), bilheteria × reserva (`9003`), reserva que expira na escolha, antes do pagamento ou pelo job do parceiro |
 
 Além do status HTTP, os testes conferem campos do corpo (ex.: `status = PAID`, `errorCode = 5010`). Os assentos
-vendidos ficam `SOLD` no simulador, por isso a compra escolhe os últimos assentos livres da sessão. A collection
+vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. A
+cobertura de cada caso de uso (fluxo + pasta) está em `resources/specs/MATRIZ-CASOS-DE-USO.md`. A collection
 **Bruno é a fonte da verdade**: edite/crie os `.bru` e rode `python3 resources/support/scripts/generate-collections.py`
 para regenerar a Postman (o script falha se encontrar um script Bruno que não sabe traduzir).
 

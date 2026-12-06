@@ -1,0 +1,35 @@
+meta {
+  name: Login (UC1b)
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{appClientId}}
+  password: {{appClientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{quitterEmail}}
+  password: {{journeyPassword}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("journeyToken", res.body.access_token);
+    bru.setVar("journeyRefreshToken", res.body.refresh_token);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

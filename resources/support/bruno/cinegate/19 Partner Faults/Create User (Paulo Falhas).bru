@@ -1,0 +1,48 @@
+meta {
+  name: Create User (Paulo Falhas)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/users
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Paulo Falhas",
+    "email": "{{faultUserIdEmail}}",
+    "phone": "12999997777",
+    "birthDate": "1991-07-15"
+  }
+}
+
+script:pre-request {
+  bru.setVar("faultUserIdEmail", "faultuserid." + Date.now() + "@example.com");
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("faultUserId", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Buyer created by the operator for the scenarios of this folder.
+}

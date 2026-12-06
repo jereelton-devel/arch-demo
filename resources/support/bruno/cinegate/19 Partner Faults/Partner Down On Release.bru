@@ -1,0 +1,37 @@
+meta {
+  name: Partner Down On Release
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/faults
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "operation": "RELEASE",
+    "mode": "ERROR",
+    "status": 500,
+    "times": 1
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("fault active", function () {
+    expect(res.body.filter(f => f.operation === "RELEASE").length).to.equal(1);
+  });
+}
+
+docs {
+  The next release answers 500 (only once).
+}

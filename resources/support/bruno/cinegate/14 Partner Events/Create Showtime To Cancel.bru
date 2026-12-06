@@ -1,0 +1,38 @@
+meta {
+  name: Create Showtime To Cancel
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Showtime To Cancel",
+    "room": "Sala 3"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("cancelShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Partner system (simulator, outside the platform, X-Api-Key header): demo control of spec 022 that creates the showtime the partner will cancel in this folder. Before spec 022 an existing showtime was canceled, and repeating the collection needed docker compose ... down -v.
+}

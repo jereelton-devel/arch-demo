@@ -1,0 +1,44 @@
+meta {
+  name: Create Scenario Showtime
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Partner Faults Scenario",
+    "room": "Scenario Room"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("faultShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = SCHEDULED", function () {
+    expect(res.body.status).to.equal("SCHEDULED");
+  });
+  test("40 free seats", function () {
+    expect(res.body.seats.filter(s => s.status === "AVAILABLE").length).to.equal(40);
+  });
+}
+
+docs {
+  A fresh showtime in the simulator (5 rows x 8 seats) only for this folder: the scenarios do not depend on seats left by previous runs, so the collection runs again without recreating the data.
+}

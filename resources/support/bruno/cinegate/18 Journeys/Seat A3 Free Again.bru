@@ -1,0 +1,24 @@
+meta {
+  name: Seat A3 Free Again
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{journeyShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("A3 AVAILABLE", function () {
+    expect(res.body.seats.filter(s => s.code === "A3")[0].status).to.equal("AVAILABLE");
+  });
+}

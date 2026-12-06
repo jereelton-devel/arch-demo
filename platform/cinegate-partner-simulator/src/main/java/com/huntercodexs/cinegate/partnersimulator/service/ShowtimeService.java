@@ -6,7 +6,9 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEnti
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
+import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationStatus;
+import com.huntercodexs.cinegate.partnersimulator.domain.RoomLayout;
 import com.huntercodexs.cinegate.partnersimulator.domain.SeatSelection;
 import com.huntercodexs.cinegate.partnersimulator.domain.ShowtimeStatus;
 import com.huntercodexs.cinegate.partnersimulator.dto.ShowtimeDetailDto;
@@ -50,6 +52,14 @@ public class ShowtimeService {
     }
 
     /** Sale made at the partner box office (outside the platform): the platform is notified (SEATS_CHANGED). */
+    /** Demo controls (spec 022): a new showtime with a rectangular room and the default ticket types. */
+    @Transactional
+    public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, Money price,
+                                    RoomLayout layout) {
+        ShowtimeEntity showtime = repository.save(ShowtimeEntity.create(movieTitle, room, startsAt, price, layout));
+        return SimulatorMapper.toShowtimeDetail(showtime);
+    }
+
     @Transactional
     public ShowtimeDetailDto sellAtBoxOffice(Long id, List<String> seatCodes) {
         SeatSelection seats = SeatSelection.of(seatCodes);

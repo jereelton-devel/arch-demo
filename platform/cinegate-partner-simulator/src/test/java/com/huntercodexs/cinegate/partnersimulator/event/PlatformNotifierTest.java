@@ -131,4 +131,55 @@ public class PlatformNotifierTest {
         notifier(true).publish(event());
         verify(executor).execute(any(Runnable.class));
     }
+
+    @Test
+    public void sendOnceWithAWrongSignatureAndShiftedTimestampDoesNotRetry() {
+        server.expect(times(1), requestTo(URL))
+                .andExpect(header("X-Timestamp", String.valueOf(NOW.getEpochSecond() - 900)))
+                .andExpect(capture())
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED).body("{\"errorCode\":8010}"));
+
+        PlatformNotifier.Delivery delivery = notifier(true).sendOnce(event(), false, -900);
+        server.verify();
+
+        assertFalse(delivery.isDelivered());
+        assertEquals(401, delivery.getPlatformStatus());
+        assertEquals("{\"errorCode\":8010}", delivery.getPlatformBody());
+        MockClientHttpRequest request = requests.get(0);
+        assertNotEquals(WebhookSigner.sign(SECRET, request.getHeaders().getFirst("X-Timestamp"),
+                request.getBodyAsBytes()), request.getHeaders().getFirst("X-Signature"));
+        verify(tokens, never()).invalidate();
+    }
+
+    @Test
+    public void sendOnceWithAValidSignature() {
+        server.expect(requestTo(URL)).andExpect(capture()).andRespond(withSuccess("{\"status\":\"DUPLICATE\"}",
+                org.springframework.http.MediaType.APPLICATION_JSON));
+
+        PlatformNotifier.Delivery delivery = notifier(true).sendOnce(event(), true, 0);
+
+        assertTrue(delivery.isDelivered());
+        assertEquals(200, delivery.getPlatformStatus());
+        MockClientHttpRequest request = requests.get(0);
+        assertEquals(WebhookSigner.sign(SECRET, request.getHeaders().getFirst("X-Timestamp"), request.getBodyAsBytes()),
+                request.getHeaders().getFirst("X-Signature"));
+    }
+
+    @Test
+    public void recentEventsNewestFirstEvenWhenDisabled() {
+        PlatformNotifier notifier = notifier(false);
+        PartnerEvent first = event();
+        PartnerEvent second = event();
+        notifier.publish(first);
+        notifier.publish(second);
+
+        assertEquals(second, notifier.recent().get(0));
+        assertEquals(first, notifier.recent().get(1));
+        assertEquals(first, notifier.recent(first.getEventId()).get());
+        assertFalse(notifier.recent("missing").isPresent());
+        for (int i = 0; i < 120; i++) {
+            notifier.publish(event());
+        }
+        assertEquals(100, notifier.recent().size());
+    }
 }

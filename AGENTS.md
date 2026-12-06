@@ -133,7 +133,13 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
   testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
 - A collection Bruno (`resources/support/bruno/cinegate`) é a ferramenta de verificação **manual** ponta a ponta com
-  a plataforma no ar.
+  a plataforma no ar. Pastas 01–17 por serviço/recurso; **cenários** (spec 022): `18 Journeys` (casos de uso do
+  cliente), `19 Partner Faults` (parceiro lento, fora do ar, recusas, eventos perturbados) e `20 Concurrency and
+  Time` (disputa de assento, expiração em segundos). Os cenários usam os **controles de demonstração do simulador**
+  (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
+  evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`.
+- **Matriz de casos de uso** (`resources/specs/MATRIZ-CASOS-DE-USO.md`): toda spec que cria ou muda um caso de uso
+  atualiza a matriz (fluxo + pasta Bruno que cobrem o caso, ou a lacuna).
 
 ## Convenções de código
 
@@ -214,7 +220,7 @@ inteiro no diff indica que o CRLF foi perdido.
    no `ROADMAP.md` quando existir), aprovada antes de implementar. Indique os RF/IMPL de origem do planning.
 2. Implemente em passos pequenos, com testes unitários e de fluxo no próprio serviço. Rode `./mvnw clean package`.
    Se tocar comportamento HTTP, valide também manualmente pela collection Bruno com a plataforma no ar.
-3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, README e a collection
+3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, a matriz de casos de uso, README e a collection
    (Bruno → `generate-collections.py`). Se a mudança afetar o desenho da arquitetura (serviço, ator, seta, rota
    interna, passo do ROUTER), anote-a em `resources/diagrams/ATUALIZACOES-PENDENTES.md`; não edite os diagramas.
    Se mudar o consumo de recursos (serviço/processo novo, `JAVA_OPTS`, versão de Java/Spring, infraestrutura nova no

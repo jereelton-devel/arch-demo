@@ -1,0 +1,29 @@
+meta {
+  name: Partner Expires Due Reservations
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/expirations
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Runs the partner expiration job now (4 s pre-request): RESERVATION_EXPIRED is sent to the platform (the regular job may have done it already).
+}

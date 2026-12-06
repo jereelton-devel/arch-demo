@@ -1,0 +1,32 @@
+meta {
+  name: Cancel Order (partner down)
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{slowOrderId}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 502", function () {
+    expect(res.status).to.equal(502);
+  });
+  test("errorCode = 5009", function () {
+    expect(res.body.errorCode).to.equal(5009);
+  });
+}
+
+docs {
+  The cancellation needs the partner: 502 5009 and the order stays as it was.
+}
