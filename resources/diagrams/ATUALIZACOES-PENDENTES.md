@@ -161,7 +161,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **N4 — Identificadores:** prefixo `/huntercodexs/arch-demo/...` → `/huntercodexs/api/v1/cinegate/...` (prefixo único da spec 020); status
   `arch-demo-status` → `cinegate-status`; bancos `arch_demo_*` → `cinegate_*`; clients `arch_demo_*` → `cinegate_*`
   (inclusive o `arch_demo_internal` citado no L1); containers `cinegate-mysql`/`cinegate-mailpit`.
-- [ ] **N5 — Imagens em `resources/midias`** com o nome antigo no conteúdo (não editadas): `cinegate-databases.png`
+- [ ] **N5 — Imagens em `resources/diagrams/old/midias`** (antes `resources/midias`, movidas em 2026-12-06) com o nome antigo no conteúdo (não editadas): `cinegate-databases.png`
   (arquivo renomeado de `arch-demo-databases.png`; a imagem ainda mostra os bancos `arch_demo_*`) e as imagens da
   documentação original do README.
 - Regra ao redesenhar: nenhum componente se chama "gate"; o CINEGATE-ROUTER continua "ROUTER" (API Gateway).

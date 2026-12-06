@@ -139,13 +139,12 @@ Zipkin **não** fazem parte do ambiente local.
 ```
 cinegate/
 ├── platform/                 # um projeto Maven por serviço (independentes)
-│   └── service-*/            #   src/main/resources/database.sql = DDL + dados de exemplo do serviço
+│   └── cinegate-*/           #   src/main/resources/database.sql = DDL + dados de exemplo do serviço
 ├── pom.xml, mvnw             # POM agregador (só lista os módulos) + Maven Wrapper
 ├── resources/
 │   ├── planning/             # planejamento do produto (planning-0001.md: RF001–RF020, IMPL001–IMPL043)
 │   ├── specs/                # specs, baseline, roadmap, estado atual (ESTADO-ATUAL.md) e backlog
-│   ├── diagrams/             # diagramas atuais (draw.io); old/ = histórico
-│   ├── midias/               # imagens da documentação original (fora do README desde 2026-12-04)
+│   ├── diagrams/             # diagramas atuais (draw.io); old/ = histórico (old/midias/ = imagens da documentação original)
 │   └── support/
 │       ├── docker/           # docker-compose: MySQL 8.0 (:3708) + Mailpit (SMTP :1025, UI :8025)
 │       ├── scripts/          # env, build, start, stop, status, gerador da collection Postman

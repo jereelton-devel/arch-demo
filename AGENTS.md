@@ -226,8 +226,7 @@ inteiro no diff indica que o CRLF foi perdido.
 platform/                 # um projeto Maven por serviço
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
-resources/diagrams/       # diagramas atuais (old/ = histórico)
-resources/midias/         # imagens da documentação original (fora do README desde 2026-12-04)
+resources/diagrams/       # diagramas atuais (old/ = histórico; old/midias/ = imagens da documentação original)
 resources/support/        # docker, scripts, bruno, postman, .run (runtime, ignorado)
 .claude/skills/           # skills do projeto (spec, run-local, new-service)
 ```

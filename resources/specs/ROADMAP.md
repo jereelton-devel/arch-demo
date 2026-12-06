@@ -136,3 +136,12 @@ domínio e na 012.
    no BACKLOG), D2 (cifrar o CPF do USERS agora ou na 013), D3 (exigir o aceite do termo 1.1), D4 (usuário MySQL por serviço agora ou na 013).
 5. **Dados do comprador para o parceiro além da nota** (ex.: nome no ingresso nominal, fidelidade do próprio
    cinema): fora da 016; cada caso novo exige base legal e decisão do usuário.
+6. ~~Quem cobra o ingresso e como a plataforma cobra o parceiro?~~ **Decidido (2026-12-06, usuário):** a plataforma
+   **não cobra o ingresso** (nem em nome do parceiro): ela **pede a cobrança ao parceiro** por uma integração e fica
+   sabendo do status da venda (pago, recusado, expirado, estornado); dinheiro, meio de pagamento e adquirente são do
+   parceiro. A plataforma cobra o parceiro **depois**, com prazo maior, em etapas separadas: **vendas** → **faturamento**
+   (medição e fatura) → **cobrança**. Fatura = **mensalidade fixa do plano + taxa por ingresso vendido + recursos
+   premium**. Muda o CINEGATE-PAYMENT e parte da 018. **Futuro (decisão do usuário, 2026-12-06):** opção completa
+   de cobrança e pagamento **pela plataforma**, escolhida pelo parceiro que não tem sistema de pagamento ou não quer
+   usá-lo (o CINEGATE-PAYMENT atual é a base; BACKLOG). Análise e pontos em aberto:
+   [`../business/analise-0001.md`](../business/analise-0001.md) (L6/L7). Specs novas ainda não reservadas.

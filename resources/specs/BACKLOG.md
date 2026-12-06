@@ -17,6 +17,7 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Geolocalização (cinemas próximos) | RF020 / IMPL024 / IMPL043 | exige endereço/coordenadas dos cinemas (003/009) |
 | Sistemas de fidelidade e marketing | RF005 / IMPL009 | via conectores, como `PartnerConnector` |
 | Outras formas de pagamento (Pix, boleto, carteiras) | RF001 | evolução do `PaymentGateway` |
+| Opção completa de cobrança e pagamento pela plataforma (parceiro sem sistema de pagamento próprio ou que não quer usá-lo) | RF001 / RF005 | decisão do usuário de 2026-12-06: opção escolhida pelo parceiro; o padrão é o parceiro cobrar e informar o status (ROADMAP, questão 6). Base: CINEGATE-PAYMENT atual (`PaymentGateway`, cartão, PIX, estorno). Exige repasse ao parceiro e conciliação, adquirente/subadquirente real, PCI DSS, chargeback/antifraude, nota e LGPD do pagador. Spec própria depois da cobrança pelo parceiro; ver `resources/business/analise-0001.md` (L6) |
 | Testes de carga e Selenium | IMPL025 | depois do frontend (014) e da containerização (012) |
 | Verificação do titular na entrada sem revelar dados (parceiro envia código do ingresso + CPF apresentado e recebe só `{"match": bool}`; limite de tentativas; registro de acesso sem o CPF tentado) | RF011 / IMPL015/033 | tirada da spec 016 (D1 do usuário, 2026-12-04); retomar com meia-entrada ou ingresso nominal. Desenho no histórico da 016 (antigo R8: `POST /partners/me/tickets/{code}/holder-check`, `document-check` interno no USERS, titular do ingresso no ORDER) |
 
