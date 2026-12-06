@@ -19,6 +19,11 @@ import static org.mockito.Mockito.*;
 
 public class InvoiceServiceTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     private InvoiceService service;
     private InvoiceRepository repository;
 
@@ -33,8 +38,8 @@ public class InvoiceServiceTest {
 
     private static InvoiceRequestDto request() {
         InvoiceRequestDto request = new InvoiceRequestDto();
-        request.setOrderId(3L);
-        request.setPartnerId(1L);
+        request.setOrderId(uuid(3));
+        request.setPartnerId(uuid(1));
         request.setAmount(new BigDecimal("64"));
         return request;
     }
@@ -42,15 +47,15 @@ public class InvoiceServiceTest {
     @Test
     public void invoiceIsIssuedOnBehalfOfThePartner() {
         InvoiceResponseDto response = service.issue(request());
-        assertEquals(Long.valueOf(1), response.getPartnerId());
+        assertEquals(uuid(1), response.getPartnerId());
         assertEquals(new BigDecimal("64.00"), response.getAmount());
         assertTrue(response.getNumber().startsWith("SIM-"));
-        assertEquals("Ingressos de cinema - pedido 3", response.getDescription());
+        assertEquals("Ingressos de cinema - pedido " + uuid(3), response.getDescription());
     }
 
     @Test
     public void secondInvoiceOfTheSameOrderIsRejected() {
-        when(repository.existsByOrderId(OrderId.of(3L))).thenReturn(true);
+        when(repository.existsByOrderId(OrderId.of(uuid(3)))).thenReturn(true);
         try {
             service.issue(request());
             fail();

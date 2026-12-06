@@ -52,6 +52,9 @@ Esta análise substitui a proposta de ordem da análise 0001 (§3).
 ## 3. Ordem proposta
 
 Números novos a partir de **023** (a 022 ficou com a spec de testes de cenário, decidida depois desta análise), só como proposta.
+**Nota de 2026-12-06:** os números propostos abaixo ficaram desatualizados: a 023 foi usada pelo CEP somente síncrono e a
+024 foi reservada para o serviço de auditoria (CINEGATE-AUDIT). As specs novas desta tabela recebem números ao serem
+reservadas no ROADMAP.
 
 ### Bloco 1 — Negócio e funcionamento
 

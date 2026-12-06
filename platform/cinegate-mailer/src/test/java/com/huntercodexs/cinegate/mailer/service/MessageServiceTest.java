@@ -31,9 +31,9 @@ public class MessageServiceTest {
         mailSender = mock(JavaMailSender.class);
         UsersClient usersClient = mock(UsersClient.class);
         UserDto user = new UserDto();
-        user.setId(1L);
+        user.setId("00000000-0000-4000-8000-000000000042");
         user.setEmail("maria@example.com");
-        when(usersClient.getUser(1L)).thenReturn(user);
+        when(usersClient.getUser("00000000-0000-4000-8000-000000000042")).thenReturn(user);
         when(repository.save(any(MessageEntity.class))).thenAnswer(invocation -> {
             MessageEntity entity = invocation.getArgument(0);
             entity.setId(7L);
@@ -48,7 +48,7 @@ public class MessageServiceTest {
 
     private static MessageRequestDto request() {
         MessageRequestDto request = new MessageRequestDto();
-        request.setUserId(1L);
+        request.setUserId("00000000-0000-4000-8000-000000000042");
         request.setSubject("Bem-vindo(a)!");
         request.setBody("Seu cadastro foi realizado com sucesso.");
         return request;

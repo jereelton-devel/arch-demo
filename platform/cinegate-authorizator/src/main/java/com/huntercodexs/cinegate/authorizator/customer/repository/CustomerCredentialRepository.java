@@ -9,9 +9,9 @@ import java.util.Optional;
 @Repository
 public interface CustomerCredentialRepository extends JpaRepository<CustomerCredentialEntity, Long> {
 
-    Optional<CustomerCredentialEntity> findByUserId(Long userId);
+    Optional<CustomerCredentialEntity> findByUserId(String userId);
 
     Optional<CustomerCredentialEntity> findByEmail(String email);
 
-    boolean existsByUserIdOrEmail(Long userId, String email);
+    boolean existsByUserIdOrEmail(String userId, String email);
 }

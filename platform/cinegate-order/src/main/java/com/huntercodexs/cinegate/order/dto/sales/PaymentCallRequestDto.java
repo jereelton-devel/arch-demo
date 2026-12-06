@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PaymentCallRequestDto {
-    private Long orderId;
+    private String orderId;
     private BigDecimal amount;
     private String method;
     private String cardToken;

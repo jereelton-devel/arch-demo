@@ -53,20 +53,20 @@ public class PartnerService {
                 .orElseThrow(() -> new ApiException(ApiError.PARTNER_FORBIDDEN));
     }
 
-    public List<ShowtimeDto> showtimes(PartnerScope scope, Long partnerId) {
+    public List<ShowtimeDto> showtimes(PartnerScope scope, String partnerId) {
         PartnerEntity partner = find(scope, partnerId);
         return connector(partner).showtimes(partner).stream()
                 .map(IntegrationMapper::toShowtime)
                 .collect(Collectors.toList());
     }
 
-    public ShowtimeDetailDto showtime(PartnerScope scope, Long partnerId, String showtimeId) {
+    public ShowtimeDetailDto showtime(PartnerScope scope, String partnerId, String showtimeId) {
         PartnerEntity partner = find(scope, partnerId);
         return IntegrationMapper.toShowtimeDetail(connector(partner).showtime(partner, ShowtimeId.of(showtimeId)));
     }
 
     /** key: Idempotency-Key of the caller (may be null), passed on to the partner system. */
-    public ReservationDto reserve(PartnerScope scope, Long partnerId, ReservationRequestDto request,
+    public ReservationDto reserve(PartnerScope scope, String partnerId, ReservationRequestDto request,
                                   IdempotencyKey key) {
         ensureCanReserve(scope);
         SeatSelection seats = SeatSelection.of(request.getSeats());
@@ -75,21 +75,21 @@ public class PartnerService {
         return IntegrationMapper.toReservation(connector(partner).reserve(partner, showtimeId, seats, key));
     }
 
-    public ReservationDto confirm(PartnerScope scope, Long partnerId, String code) {
+    public ReservationDto confirm(PartnerScope scope, String partnerId, String code) {
         ensureCanReserve(scope);
         PartnerEntity partner = find(scope, partnerId);
         return IntegrationMapper.toReservation(connector(partner).confirm(partner, ReservationCode.of(code)));
     }
 
-    public ReservationDto release(PartnerScope scope, Long partnerId, String code) {
+    public ReservationDto release(PartnerScope scope, String partnerId, String code) {
         ensureCanReserve(scope);
         PartnerEntity partner = find(scope, partnerId);
         return IntegrationMapper.toReservation(connector(partner).release(partner, ReservationCode.of(code)));
     }
 
     /*a partner gets 403 for any other partner id, existing or not (no enumeration)*/
-    private PartnerEntity find(PartnerScope scope, Long partnerId) {
-        PartnerEntity partner = repository.findById(partnerId).orElse(null);
+    private PartnerEntity find(PartnerScope scope, String partnerId) {
+        PartnerEntity partner = repository.findByPublicId(partnerId).orElse(null);
         if (partner == null || !scope.allows(partner.getCode())) {
             throw new ApiException(scope.isPartner() ? ApiError.PARTNER_FORBIDDEN : ApiError.PARTNER_NOT_FOUND);
         }

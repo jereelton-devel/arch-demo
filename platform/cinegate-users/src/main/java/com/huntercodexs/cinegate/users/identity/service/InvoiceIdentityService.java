@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.users.database.model.PersonalDataAccessLogEntit
 import com.huntercodexs.cinegate.users.database.model.UserEntity;
 import com.huntercodexs.cinegate.users.database.repository.PersonalDataAccessLogRepository;
 import com.huntercodexs.cinegate.users.database.repository.UserRepository;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.huntercodexs.cinegate.users.identity.dto.InvoiceIdentityDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,17 +34,17 @@ public class InvoiceIdentityService {
     }
 
     @Transactional
-    public InvoiceIdentityDto identity(Long userId, Long orderId, String accessCode) {
-        if (orderId == null || orderId < 1) {
+    public InvoiceIdentityDto identity(String userId, String orderId, String accessCode) {
+        if (!PublicId.isValid(orderId)) {
             throw new IllegalArgumentException("invalid orderId: " + orderId);
         }
-        UserEntity user = users.findById(userId).orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
+        UserEntity user = users.findByPublicId(userId).orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
         if (user.getDocument() == null) {
             throw new ApiException(ApiError.CUSTOMER_DOCUMENT_MISSING);
         }
         accessLog.save(PersonalDataAccessLogEntity.invoiceBuyer(user.getId(), orderId, accessCode,
                 LocalDateTime.now(clock).withNano(0)));
-        log.info("Invoice identity of user " + user.getId() + " revealed for order " + orderId);
+        log.info("Invoice identity of user " + user.getPublicId() + " revealed for order " + orderId);
         return new InvoiceIdentityDto(user.getName(), user.getDocument().value());
     }
 }

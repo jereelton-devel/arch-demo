@@ -15,9 +15,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "Invoice Response")
 public class InvoiceResponseDto {
-    private Long id;
-    private Long orderId;
-    private Long partnerId;
+    @Schema(description = "Public id (UUID, spec 025)")
+    private String id;
+    private String orderId;
+    private String partnerId;
     @Schema(example = "64.00")
     private BigDecimal amount;
     private String description;

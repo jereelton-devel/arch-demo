@@ -18,7 +18,7 @@ public final class UserMapper {
 
     public static UserResponseDto toResponse(UserEntity entity) {
         UserResponseDto response = new UserResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setName(entity.getName());
         response.setEmail(entity.getEmail());
         response.setPhone(entity.getPhone());

@@ -14,7 +14,8 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
    - Pacote `com.huntercodexs.cinegate.<nome>`: `config/cinegate` (status `/**/cinegate-status`), `config/error`
      (`ApiError` com a próxima faixa livre, ver AGENTS.md), `controller`, `service`, `dto`, `mapper`, `database/*`
      e, se chamar outros serviços, `config/router/RouterClient` + `client/*`.
-   - Ids nos paths restritos a dígitos: `/{id:[0-9]+}`.
+   - Ids públicos (spec 025): entidade exposta com `publicId` UUID (`domain/PublicId` copiado do `cinegate-users`),
+     paths `/{id:" + PublicId.PATTERN + "}`, `findByPublicId`; o id `AUTO_INCREMENT` nunca sai do banco.
 2. `application.properties`: `server.port=0`, `spring.application.name=CINEGATE-<NOME>`,
    `api.prefix=/huntercodexs/api/v1/cinegate` (prefixo único, spec 020; os controllers mapeiam o recurso, ex.: `${api.prefix}/tickets`), banco `cinegate_<nome>` com o usuário próprio
    (`${DB_USERNAME:cinegate_<nome>}` / `${DB_PASSWORD:cinegate_<nome>_pwd}`, spec 016), bloco Eureka/actuator igual

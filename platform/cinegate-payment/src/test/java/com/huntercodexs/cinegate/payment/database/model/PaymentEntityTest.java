@@ -10,16 +10,21 @@ import static org.junit.Assert.*;
 
 public class PaymentEntityTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 12, 0);
     private static final LocalDateTime EXPIRES = NOW.plusMinutes(10);
 
     private static PaymentEntity pix() {
-        return PaymentEntity.of(new Charge(OrderId.of(1L), Money.of("20"), PaymentMethod.PIX, null),
+        return PaymentEntity.of(new Charge(OrderId.of(uuid(1)), Money.of("20"), PaymentMethod.PIX, null),
                 GatewayResult.pending("SIM-PIX-1", "qr", EXPIRES), NOW);
     }
 
     private static PaymentEntity card() {
-        return PaymentEntity.of(new Charge(OrderId.of(1L), Money.of("20"), PaymentMethod.CREDIT_CARD,
+        return PaymentEntity.of(new Charge(OrderId.of(uuid(1)), Money.of("20"), PaymentMethod.CREDIT_CARD,
                 CardToken.of("tok_visa")), GatewayResult.approved("SIM-1"), NOW);
     }
 

@@ -90,7 +90,7 @@ UNLOCK TABLES;
 
 CREATE TABLE IF NOT EXISTS `customer_credentials` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `userId` bigint NOT NULL,
+  `userId` char(36) NOT NULL,
   `email` varchar(160) NOT NULL,
   `password` varchar(60) NOT NULL,
   `status` varchar(30) NOT NULL,

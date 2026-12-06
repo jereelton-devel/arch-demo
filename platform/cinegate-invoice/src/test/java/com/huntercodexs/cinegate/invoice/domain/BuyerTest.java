@@ -6,6 +6,11 @@ import static org.junit.Assert.*;
 
 public class BuyerTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     @Test
     public void buyerWithValidCpf() {
         Buyer buyer = Buyer.of("  Maria Souza ", Cpf.of("529.982.247-25"));
@@ -49,10 +54,10 @@ public class BuyerTest {
 
     @Test
     public void draftWithoutBuyerIsTheCurrentInvoice() {
-        InvoiceDraft draft = new InvoiceDraft(OrderId.of(1L), PartnerId.of(1L), Money.of("10"), null);
+        InvoiceDraft draft = new InvoiceDraft(OrderId.of(uuid(1)), PartnerId.of(uuid(1)), Money.of("10"), null);
         assertFalse(draft.hasBuyer());
         assertNull(draft.getBuyer());
-        InvoiceDraft withBuyer = new InvoiceDraft(OrderId.of(1L), PartnerId.of(1L), Money.of("10"), null,
+        InvoiceDraft withBuyer = new InvoiceDraft(OrderId.of(uuid(1)), PartnerId.of(uuid(1)), Money.of("10"), null,
                 Buyer.of("Maria", Cpf.of("52998224725")));
         assertTrue(withBuyer.hasBuyer());
     }

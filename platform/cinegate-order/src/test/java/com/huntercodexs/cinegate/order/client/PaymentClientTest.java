@@ -21,6 +21,7 @@ import org.springframework.web.client.ResourceAccessException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -59,8 +60,8 @@ public class PaymentClientTest {
 
     @Test
     public void approvedAndRefusedAnswers() {
-        answers(new PaymentCallResponseDto(5L, "APPROVED", null, null, null));
-        assertEquals(PaymentResult.approved(PaymentId.of(5L)), client.pay(1L, Money.of("10"), card(), null));
+        answers(new PaymentCallResponseDto(uuid(5), "APPROVED", null, null, null));
+        assertEquals(PaymentResult.approved(PaymentId.of(uuid(5))), client.pay(uuid(1), Money.of("10"), card(), null));
     }
 
     private static OrderPaymentRequestDto card() {
@@ -76,11 +77,11 @@ public class PaymentClientTest {
         ArgumentCaptor<Object> request = ArgumentCaptor.forClass(Object.class);
         when(routerClient.exchange(eq(HttpMethod.POST), eq(PaymentClient.PAYMENTS_PATH), request.capture(),
                 eq(PaymentCallResponseDto.class))).thenReturn(ResponseEntity.ok(
-                new PaymentCallResponseDto(8L, "PENDING", null, "qr", end)));
+                new PaymentCallResponseDto(uuid(8), "PENDING", null, "qr", end)));
 
-        PaymentResult result = client.pay(1L, Money.of("10"), pix, end);
+        PaymentResult result = client.pay(uuid(1), Money.of("10"), pix, end);
 
-        assertEquals(PaymentResult.pending(PaymentId.of(8L), "qr", end), result);
+        assertEquals(PaymentResult.pending(PaymentId.of(uuid(8)), "qr", end), result);
         assertEquals(end, ((PaymentCallRequestDto) request.getValue()).getExpiresAt());
     }
 
@@ -89,20 +90,20 @@ public class PaymentClientTest {
         ArgumentCaptor<Object> request = ArgumentCaptor.forClass(Object.class);
         when(routerClient.exchange(eq(HttpMethod.POST), eq(PaymentClient.PAYMENTS_PATH), request.capture(),
                 eq(PaymentCallResponseDto.class))).thenReturn(ResponseEntity.ok(
-                new PaymentCallResponseDto(9L, "APPROVED", null, null, null)));
-        client.pay(1L, Money.of("10"), card(), LocalDateTime.of(2026, 12, 3, 12, 10));
+                new PaymentCallResponseDto(uuid(9), "APPROVED", null, null, null)));
+        client.pay(uuid(1), Money.of("10"), card(), LocalDateTime.of(2026, 12, 3, 12, 10));
         assertNull(((PaymentCallRequestDto) request.getValue()).getExpiresAt());
     }
 
     @Test
     public void pendingWithoutQrCodeIsAPaymentFailure() {
-        expect(null, 5011, new PaymentCallResponseDto(10L, "PENDING", null, null, null));
+        expect(null, 5011, new PaymentCallResponseDto(uuid(10), "PENDING", null, null, null));
     }
 
     @Test
     public void refusedAnswer() {
-        answers(new PaymentCallResponseDto(6L, "REFUSED", "card declined", null, null));
-        PaymentResult result = client.pay(1L, Money.of("10"), card(), null);
+        answers(new PaymentCallResponseDto(uuid(6), "REFUSED", "card declined", null, null));
+        PaymentResult result = client.pay(uuid(1), Money.of("10"), card(), null);
         assertFalse(result.isApproved());
         assertEquals("card declined", result.getRefusalReason());
     }
@@ -110,19 +111,19 @@ public class PaymentClientTest {
     @Test
     public void findAndRefund() {
         when(routerClient.exchange(eq(HttpMethod.GET), eq(PaymentClient.PAYMENT_PATH), any(),
-                eq(PaymentCallResponseDto.class), eq(8L))).thenReturn(ResponseEntity.ok(
-                new PaymentCallResponseDto(8L, "EXPIRED", null, null, null)));
-        assertEquals(PaymentResult.Status.EXPIRED, client.find(PaymentId.of(8L)).getStatus());
+                eq(PaymentCallResponseDto.class), eq(uuid(8)))).thenReturn(ResponseEntity.ok(
+                new PaymentCallResponseDto(uuid(8), "EXPIRED", null, null, null)));
+        assertEquals(PaymentResult.Status.EXPIRED, client.find(PaymentId.of(uuid(8))).getStatus());
 
         when(routerClient.exchangeInternal(eq(HttpMethod.POST), eq(PaymentClient.REFUND_PATH), any(),
-                eq(PaymentCallResponseDto.class), eq(8L))).thenReturn(ResponseEntity.ok(
-                new PaymentCallResponseDto(8L, "REFUNDED", null, null, null)));
-        client.refund(PaymentId.of(8L));
+                eq(PaymentCallResponseDto.class), eq(uuid(8)))).thenReturn(ResponseEntity.ok(
+                new PaymentCallResponseDto(uuid(8), "REFUNDED", null, null, null)));
+        client.refund(PaymentId.of(uuid(8)));
 
         when(routerClient.exchangeInternal(eq(HttpMethod.POST), eq(PaymentClient.REFUND_PATH), any(),
-                eq(PaymentCallResponseDto.class), eq(9L))).thenThrow(error(HttpStatus.CONFLICT, 6004));
+                eq(PaymentCallResponseDto.class), eq(uuid(9)))).thenThrow(error(HttpStatus.CONFLICT, 6004));
         try {
-            client.refund(PaymentId.of(9L));
+            client.refund(PaymentId.of(uuid(9)));
             fail();
         } catch (ApiException e) {
             assertEquals(5011, e.getErrorCode());
@@ -145,7 +146,7 @@ public class PaymentClientTest {
         setUp();
         answers(error != null ? error : response);
         try {
-            client.pay(1L, Money.of("10"), pix, null);
+            client.pay(uuid(1), Money.of("10"), pix, null);
             fail();
         } catch (ApiException e) {
             assertEquals(errorCode, e.getErrorCode());

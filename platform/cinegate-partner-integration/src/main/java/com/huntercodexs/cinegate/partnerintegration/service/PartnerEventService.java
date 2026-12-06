@@ -138,7 +138,7 @@ public class PartnerEventService {
     }
 
     private PartnerEventEntity validate(PartnerEntity partner, PartnerEventDto event) {
-        if (event.getPartnerId() != null && !event.getPartnerId().equals(partner.getId())) {
+        if (event.getPartnerId() != null && !event.getPartnerId().equals(partner.getPublicId())) {
             log.warn("Partner " + partner.getCode() + " sent an event of partner " + event.getPartnerId());
             throw new ApiException(ApiError.PARTNER_FORBIDDEN);
         }

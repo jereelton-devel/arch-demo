@@ -25,6 +25,7 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
   (`partner.api-keys[CODIGO]`, `partner.webhook-secrets[CODIGO]`).
 - Chama: sistemas dos parceiros (externo), ORDER (`/internal/partner-events`) e INVOICE (`/internal/invoices`), via
   ROUTER. Chamado por: ORDER, app/operador e parceiros.
+- Ids públicos (spec 025): `{id}` e `id` do parceiro são o `publicId` (UUID); o evento repassado ao ORDER leva o id público do parceiro.
 
 ## Jobs
 `PartnerEventForwardJob`: reenvia ao ORDER os eventos ainda não entregues.

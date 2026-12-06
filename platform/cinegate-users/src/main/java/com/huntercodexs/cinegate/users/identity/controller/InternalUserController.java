@@ -1,6 +1,7 @@
 package com.huntercodexs.cinegate.users.identity.controller;
 
 import com.huntercodexs.cinegate.users.config.error.ApiErrorDto;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.huntercodexs.cinegate.users.identity.dto.InvoiceIdentityDto;
 import com.huntercodexs.cinegate.users.identity.service.InvoiceIdentityService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,8 +36,8 @@ public class InternalUserController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "422", description = "The account has no CPF (2011)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}/invoice-identity")
-    public InvoiceIdentityDto invoiceIdentity(@PathVariable Long id, @RequestParam Long orderId,
+    @GetMapping("/{id:" + PublicId.PATTERN + "}/invoice-identity")
+    public InvoiceIdentityDto invoiceIdentity(@PathVariable String id, @RequestParam String orderId,
                                               @RequestHeader(name = "Access-Code", required = false) String accessCode) {
         return service.identity(id, orderId, accessCode);
     }

@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.users.database.model;
 import com.huntercodexs.cinegate.users.database.converter.CpfConverter;
 import com.huntercodexs.cinegate.users.domain.AccountStatus;
 import com.huntercodexs.cinegate.users.domain.Cpf;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,6 +18,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Entity(name = "users")
 @Table(name = "users", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_users_public_id", columnNames = "publicId"),
         @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
         @UniqueConstraint(name = "uk_users_document", columnNames = "document")})
 public class UserEntity {
@@ -24,6 +26,11 @@ public class UserEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /*Spec 025: the only id that leaves this database (routes, responses, other services, customer token)*/
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false, length = 36, updatable = false)
+    private String publicId = PublicId.newId();
 
     @Column(nullable = false, length = 120)
     private String name;

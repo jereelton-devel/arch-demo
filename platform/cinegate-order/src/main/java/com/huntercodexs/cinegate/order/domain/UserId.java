@@ -3,30 +3,30 @@ package com.huntercodexs.cinegate.order.domain;
 import lombok.EqualsAndHashCode;
 
 /**
- * User id in CINEGATE-USERS.
+ * User id in CINEGATE-USERS: its public id (UUID, spec 025), never the AUTO_INCREMENT id of the other service.
  */
 @EqualsAndHashCode
 public final class UserId {
 
-    private final long value;
+    private final String value;
 
-    private UserId(Long value) {
-        if (value == null || value < 1) {
+    private UserId(String value) {
+        if (!PublicId.isValid(value)) {
             throw new IllegalArgumentException("invalid userId: " + value);
         }
         this.value = value;
     }
 
-    public static UserId of(Long value) {
+    public static UserId of(String value) {
         return new UserId(value);
     }
 
-    public long value() {
+    public String value() {
         return value;
     }
 
     @Override
     public String toString() {
-        return String.valueOf(value);
+        return value;
     }
 }

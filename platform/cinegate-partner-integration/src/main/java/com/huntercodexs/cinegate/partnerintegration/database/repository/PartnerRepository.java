@@ -13,4 +13,6 @@ public interface PartnerRepository extends JpaRepository<PartnerEntity, Long> {
     List<PartnerEntity> findAllByOrderByIdAsc();
 
     Optional<PartnerEntity> findByCode(String code);
+
+    Optional<PartnerEntity> findByPublicId(String publicId);
 }

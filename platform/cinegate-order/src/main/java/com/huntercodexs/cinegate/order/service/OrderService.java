@@ -89,11 +89,11 @@ public class OrderService {
         }
     }
 
-    public OrderResponseDto chooseTickets(Long id, OrderTicketsRequestDto request) {
+    public OrderResponseDto chooseTickets(String id, OrderTicketsRequestDto request) {
         return chooseTickets(id, request, null);
     }
 
-    public OrderResponseDto chooseTickets(Long id, OrderTicketsRequestDto request, UserId customer) {
+    public OrderResponseDto chooseTickets(String id, OrderTicketsRequestDto request, UserId customer) {
         OrderEntity order = find(id, customer);
         ensureAlive(order);
         List<ItemChoice> choices = request.getItems().stream()
@@ -104,11 +104,11 @@ public class OrderService {
     }
 
     /** Locks the ticket types and the total. Repeating it on a CONFIRMED order changes nothing. */
-    public OrderResponseDto confirm(Long id) {
+    public OrderResponseDto confirm(String id) {
         return confirm(id, null);
     }
 
-    public OrderResponseDto confirm(Long id, UserId customer) {
+    public OrderResponseDto confirm(String id, UserId customer) {
         return confirm(id, customer, null);
     }
 
@@ -116,7 +116,7 @@ public class OrderService {
      * documentOnInvoice (spec 016): null keeps the choice; true needs a CPF in the account (5022). Repeating the
      * confirmation only changes the choice (until the payment).
      */
-    public OrderResponseDto confirm(Long id, UserId customer, Boolean documentOnInvoice) {
+    public OrderResponseDto confirm(String id, UserId customer, Boolean documentOnInvoice) {
         OrderEntity order = find(id, customer);
         if (order.getStatus() == OrderStatus.CONFIRMED) {
             ensureDocumentIfChosen(order, documentOnInvoice);
@@ -152,12 +152,12 @@ public class OrderService {
         }
     }
 
-    public List<OrderResponseDto> list(Long userId) {
+    public List<OrderResponseDto> list(String userId) {
         return list(userId, null);
     }
 
     /*A customer only lists its own orders (the userId filter is ignored)*/
-    public List<OrderResponseDto> list(Long userId, UserId customer) {
+    public List<OrderResponseDto> list(String userId, UserId customer) {
         if (customer != null) {
             return repository.findByUserIdOrderByIdAsc(customer).stream().map(OrderMapper::toResponse)
                     .collect(Collectors.toList());
@@ -168,43 +168,43 @@ public class OrderService {
         return orders.stream().map(OrderMapper::toResponse).collect(Collectors.toList());
     }
 
-    public OrderResponseDto get(Long id) {
+    public OrderResponseDto get(String id) {
         return get(id, null);
     }
 
-    public OrderResponseDto get(Long id, UserId customer) {
+    public OrderResponseDto get(String id, UserId customer) {
         return OrderMapper.toResponse(find(id, customer));
     }
 
-    public OrderResponseDto cancel(Long id) {
+    public OrderResponseDto cancel(String id) {
         return cancel(id, null);
     }
 
-    public OrderResponseDto cancel(Long id, UserId customer) {
+    public OrderResponseDto cancel(String id, UserId customer) {
         OrderEntity order = find(id, customer);
         order.cancel(now());
         partnerClient.release(order.getPartnerId(), order.getReservationCode());
         return OrderMapper.toResponse(repository.save(order));
     }
 
-    public OrderResponseDto pay(Long id, OrderPaymentRequestDto payment) {
+    public OrderResponseDto pay(String id, OrderPaymentRequestDto payment) {
         return pay(id, payment, null);
     }
 
-    public OrderResponseDto pay(Long id, OrderPaymentRequestDto payment, UserId customer) {
+    public OrderResponseDto pay(String id, OrderPaymentRequestDto payment, UserId customer) {
         OrderEntity order = find(id, customer);
         order.ensurePayable();
         ensureAlive(order);
-        PaymentResult result = paymentClient.pay(order.getId(), order.getTotal(), payment, order.getExpiresAt());
+        PaymentResult result = paymentClient.pay(order.getPublicId(), order.getTotal(), payment, order.getExpiresAt());
         if (result.isPending()) {
             order.awaitPixPayment(result.getPaymentId(), result.getPixQrCode(), result.getPixExpiresAt(), now());
-            log.info("Order " + order.getId() + " waiting for the PIX payment " + result.getPaymentId());
+            log.info("Order " + order.getPublicId() + " waiting for the PIX payment " + result.getPaymentId());
             return OrderMapper.toResponse(repository.save(order));
         }
         if (!result.isApproved()) {
             partnerClient.release(order.getPartnerId(), order.getReservationCode());
             order.refusePayment(result.getPaymentId(), now());
-            log.info("Order " + order.getId() + " canceled: payment refused (" + result.getRefusalReason() + ")");
+            log.info("Order " + order.getPublicId() + " canceled: payment refused (" + result.getRefusalReason() + ")");
             return OrderMapper.toResponse(repository.save(order));
         }
         order = settlement.approve(order, result.getPaymentId(), false);
@@ -238,25 +238,25 @@ public class OrderService {
         return order;
     }
 
-    private static UserId buyer(Long requestUserId, UserId customer) {
+    private static UserId buyer(String requestUserId, UserId customer) {
         if (customer == null) {
             if (requestUserId == null) {
                 throw new ApiException(ApiError.INVALID_DATA, ApiError.INVALID_DATA.getMessage() + " [userId]");
             }
             return UserId.of(requestUserId);
         }
-        if (requestUserId != null && requestUserId != customer.value()) {
+        if (requestUserId != null && !requestUserId.equals(customer.value())) {
             throw new ApiException(ApiError.CUSTOMER_MISMATCH);
         }
         return customer;
     }
 
-    private OrderEntity find(Long id) {
-        return repository.findById(id).orElseThrow(() -> new ApiException(ApiError.ORDER_NOT_FOUND));
+    private OrderEntity find(String id) {
+        return repository.findByPublicId(id).orElseThrow(() -> new ApiException(ApiError.ORDER_NOT_FOUND));
     }
 
     /*An order of another customer is "not found" (does not reveal that it exists)*/
-    private OrderEntity find(Long id, UserId customer) {
+    private OrderEntity find(String id, UserId customer) {
         OrderEntity order = find(id);
         if (customer != null && !order.getUserId().equals(customer)) {
             throw new ApiException(ApiError.ORDER_NOT_FOUND);

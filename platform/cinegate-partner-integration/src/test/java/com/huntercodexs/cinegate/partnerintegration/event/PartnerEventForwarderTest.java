@@ -1,5 +1,10 @@
 package com.huntercodexs.cinegate.partnerintegration.event;
 
+import org.springframework.test.util.ReflectionTestUtils;
+import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
+import com.huntercodexs.cinegate.partnerintegration.domain.BaseUrl;
+import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerRepository;
+import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.config.router.RouterClient;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEventEntity;
 import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerEventRepository;
@@ -32,6 +37,7 @@ public class PartnerEventForwarderTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 12, 0);
 
     private PartnerEventForwarder forwarder;
+    private static final String PARTNER_ID = "00000000-0000-4000-8000-000000000001";
     private PartnerEventEntity event;
 
     @Before
@@ -39,6 +45,11 @@ public class PartnerEventForwarderTest {
         forwarder = new PartnerEventForwarder();
         forwarder.routerClient = mock(RouterClient.class);
         forwarder.repository = mock(PartnerEventRepository.class);
+        forwarder.partners = mock(PartnerRepository.class);
+        PartnerEntity partner = PartnerEntity.register("CINE-DEMO", "Cine Demo", BaseUrl.of("http://localhost:33010"),
+                ConnectorType.SIMULATOR);
+        ReflectionTestUtils.setField(partner, "publicId", PARTNER_ID);
+        when(forwarder.partners.findById(1L)).thenReturn(Optional.of(partner));
         forwarder.clock = Clock.fixed(Instant.parse("2026-12-03T12:00:00Z"), ZoneOffset.UTC);
         forwarder.orderPath = PATH;
         forwarder.maxAttempts = 2;
@@ -58,7 +69,8 @@ public class PartnerEventForwarderTest {
         verify(forwarder.routerClient).exchangeInternal(eq(HttpMethod.POST), eq(PATH), body.capture(), eq(String.class));
         ForwardedPartnerEventDto dto = (ForwardedPartnerEventDto) body.getValue();
         assertEquals("ev-1", dto.getEventId());
-        assertEquals(Long.valueOf(1), dto.getPartnerId());
+        /*spec 025: the partner goes to CINEGATE-ORDER by its public id*/
+        assertEquals(PARTNER_ID, dto.getPartnerId());
         assertEquals("RESERVATION_EXPIRED", dto.getType());
         assertEquals("r-1", dto.getReservationCode());
         assertEquals(Arrays.asList("A1", "A2"), dto.getSeats());

@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.controller;
 
+import com.huntercodexs.cinegate.payment.domain.PublicId;
 import com.huntercodexs.cinegate.payment.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.payment.dto.PaymentResponseDto;
 import com.huntercodexs.cinegate.payment.service.PaymentService;
@@ -28,8 +29,8 @@ public class InternalPaymentController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "Payment not approved (6004)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping("/{id:[0-9]+}/refund")
-    public PaymentResponseDto refund(@PathVariable Long id) {
+    @PostMapping("/{id:" + PublicId.PATTERN + "}/refund")
+    public PaymentResponseDto refund(@PathVariable String id) {
         return service.refund(id);
     }
 }

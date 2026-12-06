@@ -15,8 +15,9 @@ import java.time.LocalDateTime;
 @ToString
 @NoArgsConstructor
 public class PaymentEventDto {
-    private Long paymentId;
-    private Long orderId;
+    /*public ids (spec 025)*/
+    private String paymentId;
+    private String orderId;
     /*APPROVED, REFUSED or EXPIRED*/
     private String status;
     private String transactionId;

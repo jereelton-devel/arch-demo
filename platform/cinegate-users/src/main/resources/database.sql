@@ -3,6 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `publicId` char(36) NOT NULL,
   `name` varchar(120) NOT NULL,
   `email` varchar(160) NOT NULL,
   `phone` varchar(20) DEFAULT NULL,
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `termsAcceptedAt` datetime DEFAULT NULL,
   `emailVerifiedAt` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_users_public_id` (`publicId`),
   UNIQUE KEY `uk_users_email` (`email`),
   UNIQUE KEY `uk_users_document` (`document`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

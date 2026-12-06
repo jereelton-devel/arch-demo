@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 
 public class OrderEntityTest {
@@ -29,7 +30,7 @@ public class OrderEntityTest {
     }
 
     static OrderEntity reserved() {
-        return OrderEntity.reserve(UserId.of(7L), PartnerId.of(1L), showtime(),
+        return OrderEntity.reserve(UserId.of(uuid(7)), PartnerId.of(uuid(1)), showtime(),
                 new Reservation(ReservationCode.of("abc"), SEATS, EXPIRES), OrderKey.of("key-1"), NOW);
     }
 
@@ -99,7 +100,7 @@ public class OrderEntityTest {
         assertError(5010, order::ensurePayable);
         OrderEntity confirmed = confirmed();
         confirmed.ensurePayable();
-        confirmed.markPaid(PaymentId.of(3L), NOW);
+        confirmed.markPaid(PaymentId.of(uuid(3)), NOW);
         assertEquals(OrderStatus.PAID, confirmed.getStatus());
         assertEquals(2, confirmed.getTickets().size());
         assertError(5010, confirmed::ensurePayable);
@@ -109,19 +110,19 @@ public class OrderEntityTest {
     @Test
     public void pixWaitsInPaymentPending() {
         OrderEntity pending = confirmed();
-        pending.awaitPixPayment(PaymentId.of(4L), "qr", EXPIRES, NOW);
+        pending.awaitPixPayment(PaymentId.of(uuid(4)), "qr", EXPIRES, NOW);
         assertEquals(OrderStatus.PAYMENT_PENDING, pending.getStatus());
         assertEquals("qr", pending.getPixQrCode());
         assertError(5007, () -> pending.cancel(NOW));
         assertError(5010, pending::ensurePayable);
-        pending.markPaid(PaymentId.of(4L), NOW);
+        pending.markPaid(PaymentId.of(uuid(4)), NOW);
         assertEquals(OrderStatus.PAID, pending.getStatus());
     }
 
     @Test
     public void refusedPaymentCancelsTheOrder() {
         OrderEntity refused = confirmed();
-        refused.refusePayment(PaymentId.of(5L), NOW);
+        refused.refusePayment(PaymentId.of(uuid(5)), NOW);
         assertEquals(OrderStatus.CANCELED, refused.getStatus());
         assertEquals(CancelReason.PAYMENT_REFUSED, refused.getCancelReason());
     }
@@ -149,9 +150,9 @@ public class OrderEntityTest {
     @Test
     public void lostReservationAndCanceledShowtimeRequestARefund() {
         OrderEntity lost = confirmed();
-        lost.loseReservation(PaymentId.of(5L), NOW);
+        lost.loseReservation(PaymentId.of(uuid(5)), NOW);
         assertEquals(CancelReason.RESERVATION_LOST, lost.getCancelReason());
-        assertEquals(PaymentId.of(5L), lost.getPaymentId());
+        assertEquals(PaymentId.of(uuid(5)), lost.getPaymentId());
         assertTrue(lost.isRefundPending());
         lost.refunded(NOW.plusMinutes(1));
         lost.refunded(NOW.plusMinutes(2));
@@ -159,11 +160,11 @@ public class OrderEntityTest {
         assertFalse(lost.isRefundPending());
 
         OrderEntity paid = confirmed();
-        paid.markPaid(PaymentId.of(6L), NOW);
+        paid.markPaid(PaymentId.of(uuid(6)), NOW);
         paid.refundForCanceledShowtime(NOW);
         assertEquals(OrderStatus.REFUNDED, paid.getStatus());
         assertTrue(paid.isRefundPending());
-        paid.requestRefund(PaymentId.of(6L), NOW.plusMinutes(5));
+        paid.requestRefund(PaymentId.of(uuid(6)), NOW.plusMinutes(5));
         assertEquals(NOW, paid.getRefundRequestedAt());
 
         assertError(5010, () -> order.refundForCanceledShowtime(NOW));

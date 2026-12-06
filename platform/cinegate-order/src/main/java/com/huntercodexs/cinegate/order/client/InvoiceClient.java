@@ -31,12 +31,12 @@ public class InvoiceClient {
     @Autowired
     RouterClient routerClient;
 
-    public InvoiceNumber issue(long orderId, PartnerId partnerId, Money amount, String description) {
+    public InvoiceNumber issue(String orderId, PartnerId partnerId, Money amount, String description) {
         return issue(orderId, partnerId, amount, description, null);
     }
 
     /** buyer: spec 016, only when the customer asked for the CPF on the invoice (null = invoice without buyer). */
-    public InvoiceNumber issue(long orderId, PartnerId partnerId, Money amount, String description,
+    public InvoiceNumber issue(String orderId, PartnerId partnerId, Money amount, String description,
                                InvoiceBuyerCallDto buyer) {
         InvoiceCallRequestDto request = new InvoiceCallRequestDto(orderId, partnerId.value(), amount.amount(),
                 description, buyer);
@@ -66,7 +66,7 @@ public class InvoiceClient {
                 && e.getResponseBodyAsString().replace(" ", "").contains("\"errorCode\":" + ALREADY_ISSUED);
     }
 
-    private InvoiceNumber existingInvoice(long orderId) {
+    private InvoiceNumber existingInvoice(String orderId) {
         try {
             InvoiceCallResponseDto[] invoices = routerClient.exchange(HttpMethod.GET, INVOICES_PATH + "?orderId={orderId}",
                     null, InvoiceCallResponseDto[].class, orderId).getBody();

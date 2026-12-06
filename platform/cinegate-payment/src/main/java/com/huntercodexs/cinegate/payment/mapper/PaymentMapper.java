@@ -22,7 +22,7 @@ public final class PaymentMapper {
 
     public static PaymentEventDto toEvent(PaymentEntity entity) {
         PaymentEventDto event = new PaymentEventDto();
-        event.setPaymentId(entity.getId());
+        event.setPaymentId(entity.getPublicId());
         event.setOrderId(entity.getOrderId().value());
         event.setStatus(entity.getStatus().name());
         event.setTransactionId(entity.getTransactionId());
@@ -33,7 +33,7 @@ public final class PaymentMapper {
 
     public static PaymentResponseDto toResponse(PaymentEntity entity) {
         PaymentResponseDto response = new PaymentResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setOrderId(entity.getOrderId().value());
         response.setAmount(entity.getAmount().amount());
         response.setMethod(entity.getMethod().name());

@@ -13,7 +13,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class UserCallResponseDto {
-    private Long id;
+    private String id;
     private String name;
     private String document;
 

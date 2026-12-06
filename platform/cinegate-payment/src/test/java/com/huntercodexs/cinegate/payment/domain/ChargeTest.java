@@ -7,16 +7,21 @@ import static org.junit.Assert.*;
 
 public class ChargeTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     @Test
     public void pixDoesNotNeedNorKeepACardToken() {
-        Charge charge = new Charge(OrderId.of(1L), Money.of("64.00"), PaymentMethod.PIX, CardToken.of("tok_visa"));
+        Charge charge = new Charge(OrderId.of(uuid(1)), Money.of("64.00"), PaymentMethod.PIX, CardToken.of("tok_visa"));
         assertNull(charge.getCardToken());
     }
 
     @Test
     public void creditCardNeedsACardToken() {
         try {
-            new Charge(OrderId.of(1L), Money.of("64.00"), PaymentMethod.CREDIT_CARD, null);
+            new Charge(OrderId.of(uuid(1)), Money.of("64.00"), PaymentMethod.CREDIT_CARD, null);
             fail();
         } catch (ApiException e) {
             assertEquals(6003, e.getErrorCode());
@@ -25,7 +30,7 @@ public class ChargeTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void zeroAmountIsRejected() {
-        new Charge(OrderId.of(1L), Money.of("0"), PaymentMethod.PIX, null);
+        new Charge(OrderId.of(uuid(1)), Money.of("0"), PaymentMethod.PIX, null);
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -40,6 +45,6 @@ public class ChargeTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void invalidOrderIdIsRejected() {
-        OrderId.of(0L);
+        OrderId.of("0");
     }
 }

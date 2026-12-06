@@ -26,6 +26,7 @@ interna, único em `/internal/`), `APP-WEB` (app do cliente final).
 ## Dados e dependências
 - Banco `cinegate_router` (`access_control_router`).
 - Chama: DISCOVERY (registro), AUTHORIZATOR (`check_token`), o serviço de destino (status + repasse).
+- Ids públicos (spec 025): o `X-Customer-Id` injetado é o id público (UUID) extraído de `customer:{publicId}`; principal fora desse formato não vira cliente.
 
 ## Erros
 Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do serviço, token, Access-Code) e

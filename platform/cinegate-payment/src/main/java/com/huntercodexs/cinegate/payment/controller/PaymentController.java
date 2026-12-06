@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.controller;
 
+import com.huntercodexs.cinegate.payment.domain.PublicId;
 import com.huntercodexs.cinegate.payment.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.payment.dto.PaymentRequestDto;
 import com.huntercodexs.cinegate.payment.dto.PaymentResponseDto;
@@ -44,22 +45,22 @@ public class PaymentController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "Not a pending PIX (6005)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping(path = "/{id:[0-9]+}/simulate-pix", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public PaymentResponseDto simulatePix(@PathVariable Long id, @Valid @RequestBody SimulatePixRequestDto request) {
-        return service.settlePix(id, request.getApprove());
+    @PostMapping(path = "/{id:" + PublicId.PATTERN + "}/simulate-pix", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public PaymentResponseDto simulatePix(@PathVariable String id, @Valid @RequestBody SimulatePixRequestDto request) {
+        return service.simulatePix(id, request.getApprove());
     }
 
     @Operation(summary = "List payments (optionally of one order)")
     @GetMapping
-    public List<PaymentResponseDto> list(@RequestParam(required = false) Long orderId) {
+    public List<PaymentResponseDto> list(@RequestParam(required = false) String orderId) {
         return service.list(orderId);
     }
 
     @Operation(summary = "Get a payment")
     @ApiResponse(responseCode = "404", description = "Payment not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
-    public PaymentResponseDto get(@PathVariable Long id) {
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
+    public PaymentResponseDto get(@PathVariable String id) {
         return service.get(id);
     }
 }

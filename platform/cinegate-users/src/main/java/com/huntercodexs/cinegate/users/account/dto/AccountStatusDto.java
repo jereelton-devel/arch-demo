@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Schema(name = "Account Status")
 public class AccountStatusDto {
-    private Long userId;
+    private String userId;
     private String email;
     private AccountStatus status;
 }

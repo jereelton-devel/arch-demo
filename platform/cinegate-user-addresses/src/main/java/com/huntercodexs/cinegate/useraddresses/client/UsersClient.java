@@ -20,7 +20,7 @@ public class UsersClient {
     @Autowired
     RouterClient routerClient;
 
-    public void ensureUserExists(Long userId) {
+    public void ensureUserExists(String userId) {
         try {
             routerClient.exchange(HttpMethod.GET, USER_PATH, null, String.class, userId);
         } catch (HttpStatusCodeException e) {

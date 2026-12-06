@@ -22,10 +22,11 @@ import java.time.LocalDateTime;
 @Schema(name = "Payment Event", description = "Payment settled in CINEGATE-PAYMENT")
 public class PaymentEventDto {
 
+    /*public ids (spec 025)*/
     @NotNull
-    private Long paymentId;
+    private String paymentId;
 
-    private Long orderId;
+    private String orderId;
 
     @Schema(allowableValues = {"APPROVED", "REFUSED", "EXPIRED"}, required = true)
     @NotBlank

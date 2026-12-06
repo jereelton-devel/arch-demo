@@ -171,6 +171,12 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **C1 — CINEGATE-POSTAL-CODE:** a caixa diz "sync / async (webhook)"; o modo assíncrono foi removido. Sugestão:
   "ViaCEP + cache local · síncrono → RULES\*". Os webhooks (eventos) do parceiro continuam e não mudam.
 
+### Ids públicos (spec 025)
+
+- [ ] Onde o diagrama mostrar ids de registro (`customer:{id}`, `X-Customer-Id`, `/orders/{id}`, referências entre
+  serviços), eles são o **id público UUID** (`publicId`); o id `AUTO_INCREMENT` não sai do banco de cada serviço.
+  Texto sugerido na legenda: "ids expostos = UUID público (spec 025)".
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |

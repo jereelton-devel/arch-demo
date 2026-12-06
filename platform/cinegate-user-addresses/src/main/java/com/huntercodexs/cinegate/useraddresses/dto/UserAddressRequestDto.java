@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.useraddresses.dto;
 
+import com.huntercodexs.cinegate.useraddresses.domain.PublicId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,9 +20,11 @@ import javax.validation.constraints.Size;
         description = "Street, neighborhood, city and state are filled from the postal code (CINEGATE-POSTAL-CODE)")
 public class UserAddressRequestDto {
 
-    @Schema(description = "User id (CINEGATE-USERS)", example = "1", required = true)
+    @Schema(description = "Public id of the user (CINEGATE-USERS, UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34",
+            required = true)
     @NotNull
-    private Long userId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String userId;
 
     @Schema(description = "Postal code (CEP), with or without hyphen", example = "12090-002", required = true)
     @NotBlank

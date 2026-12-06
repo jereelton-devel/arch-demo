@@ -67,7 +67,7 @@ public class TermsAcceptanceFlowTest {
 
     @Test
     public void oldAccountGetsANoticeAndAcceptsTheNewVersion() throws Exception {
-        String id = String.valueOf(customer.getId());
+        String id = customer.getPublicId();
         mvc.perform(get(ME).header("X-Customer-Id", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.termsVersion").value("1.0"))
@@ -90,7 +90,7 @@ public class TermsAcceptanceFlowTest {
 
     @Test
     public void onlyTheVersionInForce() throws Exception {
-        String id = String.valueOf(customer.getId());
+        String id = customer.getPublicId();
         error(accept(id, "{\"acceptedTermsVersion\":\"1.0\"}"), 422, 2003);
         error(accept(id, "{\"acceptedTermsVersion\":\"2.0\"}"), 422, 2003);
         error(accept(id, "{}"), 400, 2000).andExpect(jsonPath("$.message", containsString("[acceptedTermsVersion]")));
@@ -102,13 +102,13 @@ public class TermsAcceptanceFlowTest {
     @Test
     public void loggedCustomerIsRequired() throws Exception {
         error(accept(null, "{\"acceptedTermsVersion\":\"1.1\"}"), 401, 2009);
-        error(accept("999", "{\"acceptedTermsVersion\":\"1.1\"}"), 404, 2001);
+        error(accept("00000000-0000-4000-8000-000000000999", "{\"acceptedTermsVersion\":\"1.1\"}"), 404, 2001);
     }
 
     @Test
     public void accountOfTheVersionInForceHasNoNotice() throws Exception {
         f.userTable.get(customer.getId()).acceptTerms("1.1", AccountFixtures.NOW);
-        mvc.perform(get(ME).header("X-Customer-Id", String.valueOf(customer.getId())))
+        mvc.perform(get(ME).header("X-Customer-Id", customer.getPublicId()))
                 .andExpect(jsonPath("$.termsUpdateAvailable").value(false));
     }
 }

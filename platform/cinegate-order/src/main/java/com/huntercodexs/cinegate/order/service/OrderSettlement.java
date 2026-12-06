@@ -77,7 +77,7 @@ public class OrderSettlement {
     public OrderEntity expire(OrderEntity order) {
         releaseQuietly(order);
         order.cancelFor(CancelReason.EXPIRED, now());
-        log.info("Order " + order.getId() + " canceled: reservation expired");
+        log.info("Order " + order.getPublicId() + " canceled: reservation expired");
         return repository.save(order);
     }
 
@@ -86,7 +86,7 @@ public class OrderSettlement {
         try {
             partnerClient.release(order.getPartnerId(), order.getReservationCode());
         } catch (ApiException e) {
-            log.warn("Order " + order.getId() + ": release failed (" + e.getMessage() + "); the partner expires it");
+            log.warn("Order " + order.getPublicId() + ": release failed (" + e.getMessage() + "); the partner expires it");
         }
     }
 
@@ -115,15 +115,15 @@ public class OrderSettlement {
         if (order.getInvoiceNumber() == null) {
             /*spec 016: buyer only with "CPF na nota"; otherwise no personal data goes to CINEGATE-INVOICE*/
             InvoiceBuyerCallDto buyer = order.isDocumentOnInvoice()
-                    ? usersClient.invoiceIdentity(order.getUserId(), order.getId()).orElse(null)
+                    ? usersClient.invoiceIdentity(order.getUserId(), order.getPublicId()).orElse(null)
                     : null;
-            InvoiceNumber invoice = invoiceClient.issue(order.getId(), order.getPartnerId(), order.getTotal(),
-                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getId(), buyer);
+            InvoiceNumber invoice = invoiceClient.issue(order.getPublicId(), order.getPartnerId(), order.getTotal(),
+                    "Ingressos " + order.getMovieTitle() + " - pedido " + order.getPublicId(), buyer);
             order.attachInvoice(invoice, now());
             order = repository.save(order);
         }
         if (!order.isTicketsSent()
-                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getId(),
+                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getPublicId(),
                 ticketsMessage(order, holder(order)))) {
             order.markTicketsSent(now());
             order = repository.save(order);
@@ -137,12 +137,12 @@ public class OrderSettlement {
      * partner had already refused (expired/released), the release changes nothing.
      */
     private OrderEntity loseReservation(OrderEntity order, PaymentId paymentId, ApiException cause) {
-        log.warn("Order " + order.getId() + ": seats not confirmed after the payment (" + cause.getMessage()
+        log.warn("Order " + order.getPublicId() + ": seats not confirmed after the payment (" + cause.getMessage()
                 + "); releasing and refunding");
         releaseQuietly(order);
         order.loseReservation(paymentId, now());
         order = repository.save(order);
-        mailerClient.send(order.getUserId(), "Pedido " + order.getId() + " cancelado",
+        mailerClient.send(order.getUserId(), "Pedido " + order.getPublicId() + " cancelado",
                 "Não foi possível garantir os assentos " + order.getSeats() + " de " + order.getMovieTitle()
                         + " depois do pagamento.\nO valor pago será estornado.\n");
         return refund(order);
@@ -152,7 +152,7 @@ public class OrderSettlement {
     public OrderEntity refundForCanceledShowtime(OrderEntity order) {
         order.refundForCanceledShowtime(now());
         order = repository.save(order);
-        mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getId(),
+        mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getPublicId(),
                 "A sessão de " + order.getMovieTitle() + " em " + order.getStartsAt() + " (UTC) foi cancelada pelo cinema.\n"
                         + "O valor pago será estornado.\n");
         return refund(order);
@@ -166,12 +166,12 @@ public class OrderSettlement {
         try {
             paymentClient.refund(order.getPaymentId());
         } catch (ApiException e) {
-            log.warn("Order " + order.getId() + ": refund of payment " + order.getPaymentId() + " failed ("
+            log.warn("Order " + order.getPublicId() + ": refund of payment " + order.getPaymentId() + " failed ("
                     + e.getMessage() + "); the reconciliation retries");
             return order;
         }
         order.refunded(now());
-        log.info("Order " + order.getId() + ": payment " + order.getPaymentId() + " refunded");
+        log.info("Order " + order.getPublicId() + ": payment " + order.getPaymentId() + " refunded");
         return repository.save(order);
     }
 
@@ -181,7 +181,7 @@ public class OrderSettlement {
             UserCallResponseDto user = usersClient.summary(order.getUserId());
             return user == null ? null : TicketHolder.of(user.getName(), user.getDocument());
         } catch (ApiException e) {
-            log.warn("Order " + order.getId() + ": holder of the tickets not read (" + e.getMessage() + ")");
+            log.warn("Order " + order.getPublicId() + ": holder of the tickets not read (" + e.getMessage() + ")");
             return null;
         }
     }
@@ -192,7 +192,7 @@ public class OrderSettlement {
 
     static String ticketsMessage(OrderEntity order, TicketHolder holder) {
         StringBuilder body = new StringBuilder()
-                .append("Pagamento aprovado! Pedido ").append(order.getId()).append("\n\n")
+                .append("Pagamento aprovado! Pedido ").append(order.getPublicId()).append("\n\n")
                 .append("Filme: ").append(order.getMovieTitle()).append("\n")
                 .append("Sessão: ").append(order.getStartsAt()).append(" (UTC)\n")
                 .append("Total: R$ ").append(order.getTotal().amount().toPlainString()).append("\n")

@@ -32,7 +32,7 @@ public class CredentialClient {
     }
 
     /** Creates the credential (pending verification). 2002 when the email already has one, 2008 on failures. */
-    public void create(Long userId, String email, String password) {
+    public void create(String userId, String email, String password) {
         Map<String, Object> body = new HashMap<>();
         body.put("userId", userId);
         body.put("email", email);
@@ -53,7 +53,7 @@ public class CredentialClient {
     }
 
     /** Allows the login (idempotent in the AUTHORIZATOR). 2008 on failures: the verification can be retried. */
-    public void activate(Long userId) {
+    public void activate(String userId) {
         try {
             routerClient.exchangeInternal(HttpMethod.POST, CUSTOMERS_PATH + "/{userId}/activate", null, String.class,
                     userId);
@@ -64,7 +64,7 @@ public class CredentialClient {
     }
 
     /** Compensation and user removal (best effort): a failure is only logged. */
-    public void delete(Long userId) {
+    public void delete(String userId) {
         try {
             routerClient.exchangeInternal(HttpMethod.DELETE, CUSTOMERS_PATH + "/{userId}", null, Void.class, userId);
         } catch (RestClientException e) {

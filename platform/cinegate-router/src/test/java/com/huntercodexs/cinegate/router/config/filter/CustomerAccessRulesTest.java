@@ -38,11 +38,13 @@ public class CustomerAccessRulesTest {
 
     @Test
     public void customerTokenParsing() {
-        assertEquals("42", CheckTokenResult.valid(APP_CLIENT, "customer:42").customerId());
-        assertTrue(CheckTokenResult.valid(APP_CLIENT, "customer:42").isCustomerToken());
+        assertEquals("00000000-0000-4000-8000-000000000042", CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042").customerId());
+        assertTrue(CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042").isCustomerToken());
         assertNull(CheckTokenResult.valid(APP_CLIENT, null).customerId());
         assertNull(CheckTokenResult.valid(OPERATOR_CLIENT, "OAUTH2DEMO_USER").customerId());
         assertNull(CheckTokenResult.valid(APP_CLIENT, "customer:0").customerId());
+        /*spec 025: the numeric (AUTO_INCREMENT) id is no longer a customer id*/
+        assertNull(CheckTokenResult.valid(APP_CLIENT, "customer:42").customerId());
         assertNull(CheckTokenResult.valid(APP_CLIENT, "customer:1 or 1=1").customerId());
         assertNull(CheckTokenResult.valid(APP_CLIENT, "customer:").customerId());
         assertFalse(CheckTokenResult.error(50002).isValid());
@@ -53,7 +55,7 @@ public class CustomerAccessRulesTest {
         assertEquals(SERVICE_TOKEN_CLIENT_MISMATCH_ERROR, AccessControlRouterFilter.accessError(
                 appWeb(), CheckTokenResult.valid(OPERATOR_CLIENT, "OAUTH2DEMO_USER"), ORDERS));
         assertEquals(SERVICE_TOKEN_CLIENT_MISMATCH_ERROR, AccessControlRouterFilter.accessError(
-                operatorCode(), CheckTokenResult.valid(APP_CLIENT, "customer:42"), ORDERS));
+                operatorCode(), CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042"), ORDERS));
         assertEquals(SERVICE_TOKEN_CLIENT_MISMATCH_ERROR, AccessControlRouterFilter.accessError(
                 operatorCode(), CheckTokenResult.valid(null, null), ORDERS));
         assertEquals(50014, SERVICE_TOKEN_CLIENT_MISMATCH_ERROR.getCode());
@@ -65,7 +67,7 @@ public class CustomerAccessRulesTest {
         AccessControlRouterEntity notCustomer = appWeb();
         notCustomer.setCustomerAccess(false);
         assertEquals(SERVICE_TOKEN_CLIENT_MISMATCH_ERROR, AccessControlRouterFilter.accessError(
-                notCustomer, CheckTokenResult.valid(APP_CLIENT, "customer:42"), ORDERS));
+                notCustomer, CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042"), ORDERS));
     }
 
     @Test
@@ -77,10 +79,10 @@ public class CustomerAccessRulesTest {
 
     @Test
     public void loggedCustomerReachesTheAllowedRoutes() {
-        CheckTokenResult customer = CheckTokenResult.valid(APP_CLIENT, "customer:42");
+        CheckTokenResult customer = CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         assertNull(AccessControlRouterFilter.accessError(appWeb(), customer, ORDERS));
         assertNull(AccessControlRouterFilter.accessError(appWeb(), customer, USERS + "/accounts/me"));
-        assertEquals("42", AccessControlRouterFilter.customerIdFor(appWeb(), customer));
+        assertEquals("00000000-0000-4000-8000-000000000042", AccessControlRouterFilter.customerIdFor(appWeb(), customer));
     }
 
     @Test
@@ -102,7 +104,7 @@ public class CustomerAccessRulesTest {
         assertEquals(SERVICE_ROUTE_FORBIDDEN_ERROR,
                 AccessControlRouterFilter.accessError(appWeb(), anonymous, USERS + "/users/1"));
         assertEquals(SERVICE_INTERNAL_ROUTE_ERROR,
-                AccessControlRouterFilter.accessError(appWeb(), CheckTokenResult.valid(APP_CLIENT, "customer:42"),
+                AccessControlRouterFilter.accessError(appWeb(), CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042"),
                         ORDERS + "/internal/x"));
     }
 
@@ -111,6 +113,6 @@ public class CustomerAccessRulesTest {
         AccessControlRouterEntity internalCustomer = appWeb();
         internalCustomer.setInternalAccess(true);
         assertNull(AccessControlRouterFilter.customerIdFor(internalCustomer,
-                CheckTokenResult.valid(APP_CLIENT, "customer:42")));
+                CheckTokenResult.valid(APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042")));
     }
 }

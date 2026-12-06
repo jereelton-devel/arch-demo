@@ -29,7 +29,7 @@ public final class UserAddressMapper {
 
     public static UserAddressResponseDto toResponse(UserAddressEntity entity) {
         UserAddressResponseDto response = new UserAddressResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setUserId(entity.getUserId());
         response.setPostalCode(entity.getPostalCode());
         response.setStreet(entity.getStreet());

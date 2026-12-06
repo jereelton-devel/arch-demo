@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnerintegration.invoice;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiError;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiException;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
@@ -26,15 +27,15 @@ public class PartnerInvoiceService {
         this.invoices = invoices;
     }
 
-    public List<PartnerInvoiceDto> list(PartnerScope scope, Long orderId) {
-        if (orderId != null && orderId < 1) {
+    public List<PartnerInvoiceDto> list(PartnerScope scope, String orderId) {
+        if (orderId != null && !PublicId.isValid(orderId)) {
             throw new IllegalArgumentException("invalid orderId: " + orderId);
         }
-        return invoices.list(caller(scope).getId(), orderId);
+        return invoices.list(caller(scope).getPublicId(), orderId);
     }
 
-    public PartnerInvoiceDto get(PartnerScope scope, Long id) {
-        return invoices.full(id, caller(scope).getId());
+    public PartnerInvoiceDto get(PartnerScope scope, String id) {
+        return invoices.full(id, caller(scope).getPublicId());
     }
 
     private PartnerEntity caller(PartnerScope scope) {

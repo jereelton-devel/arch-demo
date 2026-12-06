@@ -15,7 +15,8 @@ import java.util.List;
 @NoArgsConstructor
 public class ForwardedPartnerEventDto {
     private String eventId;
-    private Long partnerId;
+    /*public id of the partner (spec 025)*/
+    private String partnerId;
     private String type;
     private String showtimeId;
     private String reservationCode;

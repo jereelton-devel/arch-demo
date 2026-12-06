@@ -11,6 +11,7 @@ import com.huntercodexs.cinegate.users.database.model.UserEntity;
 import com.huntercodexs.cinegate.users.database.repository.EmailVerificationRepository;
 import com.huntercodexs.cinegate.users.database.repository.UserRepository;
 import com.huntercodexs.cinegate.users.domain.Cpf;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.huntercodexs.cinegate.users.domain.VerificationToken;
 import com.huntercodexs.cinegate.users.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -89,27 +90,27 @@ public class AccountService {
         user.setBirthDate(request.getBirthDate());
         user = saveNew(user, email);
 
-        Long addressId;
+        String addressId;
         try {
-            addressId = addresses.create(user.getId(), request.getPostalCode(), request.getNumber(),
+            addressId = addresses.create(user.getPublicId(), request.getPostalCode(), request.getNumber(),
                     request.getComplement());
         } catch (RuntimeException e) {
-            log.warn("Sign-up of user " + user.getId() + " undone: address failed");
+            log.warn("Sign-up of user " + user.getPublicId() + " undone: address failed");
             users.deleteById(user.getId());
             throw e;
         }
         try {
-            credentials.create(user.getId(), email, request.getPassword());
+            credentials.create(user.getPublicId(), email, request.getPassword());
         } catch (RuntimeException e) {
-            log.warn("Sign-up of user " + user.getId() + " undone: credential failed");
+            log.warn("Sign-up of user " + user.getPublicId() + " undone: credential failed");
             addresses.delete(addressId);
             users.deleteById(user.getId());
             throw e;
         }
 
         sendVerification(user);
-        log.info("Customer signed up: user " + user.getId() + " (pending verification)");
-        return new AccountStatusDto(user.getId(), user.getEmail(), user.getStatus());
+        log.info("Customer signed up: user " + user.getPublicId() + " (pending verification)");
+        return new AccountStatusDto(user.getPublicId(), user.getEmail(), user.getStatus());
     }
 
     /*Email and CPF were checked, but a concurrent sign-up may win the unique keys*/
@@ -134,7 +135,7 @@ public class AccountService {
         }
         VerificationToken token = VerificationToken.generate();
         verifications.save(EmailVerificationEntity.issue(user.getId(), token.hash(), now, verificationTtl));
-        return mailer.send(user.getId(), VERIFICATION_SUBJECT, verificationBody(user, token));
+        return mailer.send(user.getPublicId(), VERIFICATION_SUBJECT, verificationBody(user, token));
     }
 
     private String verificationBody(UserEntity user, VerificationToken token) {
@@ -169,13 +170,13 @@ public class AccountService {
         if (!verification.isUsable(now)) {
             throw new ApiException(ApiError.INVALID_VERIFICATION_TOKEN);
         }
-        credentials.activate(user.getId());
+        credentials.activate(user.getPublicId());
         verification.use(now);
         user.verifyEmail(now);
         verifications.save(verification);
         users.save(user);
-        log.info("Customer email verified: user " + user.getId());
-        return new AccountStatusDto(user.getId(), user.getEmail(), user.getStatus());
+        log.info("Customer email verified: user " + user.getPublicId());
+        return new AccountStatusDto(user.getPublicId(), user.getEmail(), user.getStatus());
     }
 
     /**
@@ -190,7 +191,7 @@ public class AccountService {
         UserEntity user = found.get();
         Optional<EmailVerificationEntity> latest = verifications.findFirstByUserIdOrderByCreatedAtDesc(user.getId());
         if (latest.isPresent() && now().isBefore(latest.get().getCreatedAt().plus(resendInterval))) {
-            log.info("Verification resend ignored (interval): user " + user.getId());
+            log.info("Verification resend ignored (interval): user " + user.getPublicId());
             return;
         }
         sendVerification(user);
@@ -224,7 +225,7 @@ public class AccountService {
         boolean changed = !terms.version().equals(user.getTermsVersion());
         user.acceptTerms(terms.version(), now());
         if (changed) {
-            log.info("Terms " + terms.version() + " accepted: user " + user.getId());
+            log.info("Terms " + terms.version() + " accepted: user " + user.getPublicId());
             user = users.save(user);
         }
         return toAccount(user);
@@ -232,16 +233,16 @@ public class AccountService {
 
     /*X-Customer-Id is set only by the router (customer token on the app Access-Code)*/
     private UserEntity customer(String customerHeader) {
-        if (customerHeader == null || !customerHeader.trim().matches("[1-9][0-9]{0,18}")) {
+        if (customerHeader == null || !PublicId.isValid(customerHeader.trim())) {
             throw new ApiException(ApiError.CUSTOMER_REQUIRED);
         }
-        return users.findById(Long.valueOf(customerHeader.trim()))
+        return users.findByPublicId(customerHeader.trim())
                 .orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
     }
 
     private AccountDto toAccount(UserEntity user) {
         AccountDto dto = new AccountDto();
-        dto.setUserId(user.getId());
+        dto.setUserId(user.getPublicId());
         dto.setName(user.getName());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());

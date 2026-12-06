@@ -41,7 +41,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | Testes unitários, de integração e de carga (JUnit, Mockito, Selenium) | 577 testes unitários e de fluxo (JUnit 4 + Mockito/MockMvc) | 002 (unit/fluxo), BACKLOG (carga, Selenium) |
 | Docker em dev; homologação; produção com **Kubernetes** | Docker só para MySQL/Mailpit; serviços rodam no host | 012 |
 | HTTPS, OWASP, cookies seguros, rotação de chaves, backup | HTTP local, segredos de demonstração por env var | 013 |
-| Frontend Angular ou Flutter | não existe | 014 |
+| Frontend Flutter (web e mobile; decisão do usuário, 2026-12-06) | não existe | 014 |
 | PostgreSQL ou MySQL (começar com MySQL) | MySQL 8 | mantido; migração só via spec |
 
 ## Ordem sugerida das próximas specs
@@ -67,6 +67,7 @@ Concluídas:
 | 015 | [Contas do cliente final](015-contas-do-cliente-final.md) (**concluída**) | Criar conta (dados básicos, CEP, dados pessoais, termo de uso, validação por e-mail), login do cliente final e compra usando o usuário do token; fluxos "sem conta → criar conta" e "não logado → login" do diagrama de compra | IMPL005/015 | 003 |
 | 021 | [Tradução geral para o inglês](021-traducao-geral-para-ingles.md) (**concluída**, 2026-12-06) | Comentários, configuração, SQL, scripts, testes e collection em inglês (regra "Idioma do projeto"), sem mudança de comportamento; conteúdo do cliente, dados de exemplo e identificadores de contrato ficam (D1–D4) | — (melhoria técnica / idioma, pedido do usuário) | — |
 | 023 | [CEP somente síncrono](023-cep-somente-sincrono.md) (**concluída**, 2026-12-06) | O POSTAL-CODE responde sempre na mesma requisição: removidos o modo assíncrono com `webhook` (202 + POST à URL) e a validação contra SSRF; campo `webhook` antigo ignorado; webhooks do parceiro sem mudança | — (melhoria técnica, pedido do usuário) | — |
+| 025 | [Ids públicos (UUID)](025-ids-publicos-uuid.md) (**concluída**, 2026-12-06) | O id `AUTO_INCREMENT` não sai do banco de cada serviço: coluna `publicId` UUID nas entidades expostas (USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE), rotas/respostas/referências entre serviços com o id público, token `customer:{publicId}` e `X-Customer-Id` UUID | RF011, IMPL015/033 (segurança; achado do usuário) | — |
 
 ### 1. Negócio e funcionamento da plataforma (próximas)
 
@@ -77,13 +78,13 @@ Concluídas:
 | 2 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) (**concluída**) | CPF na nota por escolha do cliente (cifrado em repouso, mascarado nas respostas), notas do parceiro com o comprador, registro de acesso, termo 1.1 (aviso, sem bloqueio) e usuário MySQL por serviço; verificação do titular na entrada → BACKLOG | IMPL015/033 | 015, 003 |
 | 3 | 022 | [Testes de cenário, falhas do parceiro, concorrência e tempo](022-testes-de-cenario-e-integracao.md) (**concluída**, 2026-12-06) | Matriz de casos de uso, controles de demonstração no simulador (sessões, falhas, tempo de reserva, eventos) e pastas Bruno 18–20 (jornadas, falhas do parceiro, concorrência e tempo); collection repetível sem `down -v` | IMPL025 | 003, 015, 016 |
 | 3 | 018 | Consistência do pós-venda | Estorno cancela a nota fiscal, a reconciliação reemite a nota de pedido `PAID` sem nota, idempotency key no estorno junto à adquirente, MAILER grava `FAILED` em toda falha de envio; **bloqueio distribuído dos jobs `@Scheduled`** (5 jobs; ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 003 (antes da 016 alterar o INVOICE, ou junto) |
-| 4 | a numerar | Serviço de auditoria (CINEGATE-AUDIT) | Novo serviço que guarda a auditoria da plataforma: exclusão dos dados do usuário (exigida pela 017), acessos a dado pessoal (migra os `personal_data_access_log` do USERS e do INVOICE) e, depois, outras ações sensíveis; append-only, sem dado pessoal, gravação por rotas `/internal/`; desenho e custos no `BACKLOG.md` (proposta de 2026-12-06). Pode virar a primeira fase da 017 | IMPL015/033 | 016 |
-| 4 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos e notas pelo cliente, exportação e exclusão da conta (art. 18 da LGPD; a nota fica retida pela obrigação fiscal), limpeza de dados órfãos (endereços, verificações) na exclusão; a exclusão afeta **todos os serviços** com dado do usuário, cada um conforme o seu dado (por API ou evento), e fica registrada numa **tabela de auditoria** no serviço de auditoria (CINEGATE-AUDIT, linha anterior; decisão do usuário, 2026-12-06; ver `AGENTS.md`) | IMPL005/015 | 015, 016, serviço de auditoria |
+| 4 | 024 | Serviço de auditoria (CINEGATE-AUDIT) (número reservado em 2026-12-06) | Novo serviço que guarda a auditoria da plataforma: exclusão dos dados do usuário (exigida pela 017), acessos a dado pessoal (migra os `personal_data_access_log` do USERS e do INVOICE) e, depois, outras ações sensíveis; append-only, sem dado pessoal, gravação por rotas `/internal/`; desenho e custos no `BACKLOG.md` (proposta de 2026-12-06). Pode virar a primeira fase da 017 | IMPL015/033 | 016 |
+| 4 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos e notas pelo cliente, exportação e exclusão da conta (art. 18 da LGPD; a nota fica retida pela obrigação fiscal), limpeza de dados órfãos (endereços, verificações) na exclusão; a exclusão afeta **todos os serviços** com dado do usuário, cada um conforme o seu dado (por API ou evento), e fica registrada numa **tabela de auditoria** no serviço de auditoria (CINEGATE-AUDIT, spec 024; decisão do usuário, 2026-12-06; ver `AGENTS.md`) | IMPL005/015 | 015, 016, 024 |
 | 5 | 008 | Catálogo de filmes | Novo serviço de catálogo (sinopse, elenco, duração, classificação, acessibilidade); questão aberta: fonte = plataforma ou parceiro | IMPL008/014 | 003 |
-| 6 | 009 | Salas, sessões e disponibilidade | Decidir o dono de salas/sessões (plataforma × parceiro) e expor consulta de horários/disponibilidade | IMPL007 | 003, 008 |
+| 6 | 009 | Salas, sessões e disponibilidade | Decidir o dono das sessões (plataforma × parceiro) e expor consulta de horários/disponibilidade. Novo serviço **CINEGATE-ROOM-EDITOR** (faixa 12000–12099): estúdio de salas, biblioteca de modelos (compartilhamento obrigatório e anônimo), importação de planta por imagem com IA e vínculo dos códigos com o sistema do parceiro (decisões do usuário de 2026-12-06, ver BACKLOG "Estúdio de salas"). **Entrada (proposta de 2026-12-06):** separar o **layout da sala** (geometria, estável, com `layoutVersion`, em cache na plataforma, mudança por evento `ROOM_LAYOUT_CHANGED`) da **disponibilidade por sessão** (o contrato atual + estado `BLOCKED`); formato padrão da plataforma, traduzido pelo `PartnerConnector` de cada tipo de sistema (ver BACKLOG "Layout da sala para o mapa de assentos") | IMPL007 | 003, 008 |
 | 7 | 010 | Promoções e cupons | Cupons/códigos promocionais aplicados no pedido | IMPL012 | 003 (pedido); 008 se houver cupom por filme |
 | 8 | 011 | Relatórios | Vendas, ocupação e desempenho de filmes por parceiro | IMPL010 | 008, 009 |
-| 9 | 014 | Frontend | Aplicação Angular ou Flutter (cliente final), com temas e acessibilidade, sobre os contratos atuais (OAuth2 `password` do app); a troca para JWT (006) é transparente para o app | IMPL006/011 | 008, 009 (016/017 para as telas de conta) |
+| 9 | 014 | Frontend | Aplicação **Flutter** (web e mobile, um só código; decisão do usuário, 2026-12-06) (cliente final), com temas e acessibilidade, sobre os contratos atuais (OAuth2 `password` do app); a troca para JWT (006) é transparente para o app | IMPL006/011 | 008, 009 (016/017 para as telas de conta) |
 
 Por que esta ordem:
 0. **019** (renomeação) vem antes de tudo: cada spec nova acrescenta código com o nome antigo. Não é upgrade nem
@@ -126,6 +127,9 @@ domínio e na 012.
 
 1. **Dono de salas/sessões/catálogo (RF003/RF004).** Hoje o sistema do parceiro é a fonte da verdade (o simulador
    guarda sessões e mapa de assentos). O planning sugere a gestão pela plataforma. Decidir nas specs 008/009.
+   **Parcialmente decidido (2026-12-06, usuário):** a **geometria da sala** (planta) é da plataforma, no serviço
+   CINEGATE-ROOM-EDITOR; os **códigos e o status dos assentos** continuam do sistema do parceiro (a bilheteria física
+   vende os mesmos lugares). Falta decidir o dono das sessões e do catálogo.
 2. ~~Parceiro → plataforma~~ **Decidido (2026-12-03, spec 003):** o PARTNER-INTEGRATION não é exposto; o parceiro
    entra sempre pelo ROUTER e os eventos são assinados com HMAC (`X-Timestamp` + `X-Signature`).
 3. ~~Java 8 × 11 (spec 004)~~ **Decidido (2026-12-04, usuário): caminho A.** Java 11 + Spring Boot 2.3.x + Spring

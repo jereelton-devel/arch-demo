@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.database.model;
 
+import com.huntercodexs.cinegate.payment.domain.PublicId;
 import com.huntercodexs.cinegate.payment.config.error.ApiError;
 import com.huntercodexs.cinegate.payment.config.error.ApiException;
 import com.huntercodexs.cinegate.payment.database.converter.MoneyConverter;
@@ -23,7 +24,8 @@ import java.time.LocalDateTime;
 @Entity(name = "payments")
 @Table(name = "payments", indexes = {
         @Index(name = "idx_payments_order", columnList = "orderId"),
-        @Index(name = "idx_payments_status", columnList = "status")})
+        @Index(name = "idx_payments_status", columnList = "status")},
+        uniqueConstraints = @UniqueConstraint(name = "uk_payments_public_id", columnNames = "publicId"))
 public class PaymentEntity {
 
     static final String PIX_NOT_PAID = "PIX not paid (simulated acquirer)";
@@ -32,8 +34,12 @@ public class PaymentEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /*Spec 025: the only id that leaves this database*/
+    @Column(nullable = false, length = 36, updatable = false)
+    private String publicId = PublicId.newId();
+
     @Convert(converter = OrderIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private OrderId orderId;
 
     @Convert(converter = MoneyConverter.class)

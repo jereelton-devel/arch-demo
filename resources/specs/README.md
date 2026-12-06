@@ -30,6 +30,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 021 | [Tradução geral para o inglês do português restante](021-traducao-geral-para-ingles.md) | concluída | melhoria técnica / idioma |
 | 022 | [Testes de cenário, falhas do parceiro, concorrência e tempo](022-testes-de-cenario-e-integracao.md) | concluída | IMPL025, RF005 |
 | 023 | [CEP somente síncrono (remoção do webhook do POSTAL-CODE)](023-cep-somente-sincrono.md) | concluída | melhoria técnica |
+| 025 | [Ids públicos (UUID) fora do banco de cada serviço](025-ids-publicos-uuid.md) | concluída | RF011, IMPL015/033 (segurança) |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

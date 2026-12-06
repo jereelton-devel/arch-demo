@@ -61,6 +61,7 @@ public class PartnerEventServiceTest {
         partner = PartnerEntity.register("CINE-DEMO", "Cine Demo", BaseUrl.of("http://localhost:33010"),
                 ConnectorType.SIMULATOR);
         ReflectionTestUtils.setField(partner, "id", 1L);
+        ReflectionTestUtils.setField(partner, "publicId", "00000000-0000-4000-8000-000000000001");
         when(service.partnerRepository.findByCode("CINE-DEMO")).thenReturn(Optional.of(partner));
         when(service.eventRepository.findByPartnerIdAndEventId(anyLong(), any())).thenReturn(Optional.empty());
         when(service.eventRepository.save(any())).thenAnswer(call -> {
@@ -157,8 +158,8 @@ public class PartnerEventServiceTest {
 
     @Test
     public void eventOfAnotherPartnerIsForbidden() {
-        assertError(8008, () -> receive("CINE-DEMO", TS, event("SHOWTIME_CANCELED", ",\"partnerId\":2")));
-        assertEquals("ACCEPTED", receive("CINE-DEMO", TS, event("SHOWTIME_CANCELED", ",\"partnerId\":1")).getStatus());
+        assertError(8008, () -> receive("CINE-DEMO", TS, event("SHOWTIME_CANCELED", ",\"partnerId\":\"00000000-0000-4000-8000-000000000002\"")));
+        assertEquals("ACCEPTED", receive("CINE-DEMO", TS, event("SHOWTIME_CANCELED", ",\"partnerId\":\"00000000-0000-4000-8000-000000000001\"")).getStatus());
     }
 
     static void assertError(int errorCode, Runnable action) {

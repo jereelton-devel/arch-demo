@@ -15,8 +15,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "Payment Response")
 public class PaymentResponseDto {
-    private Long id;
-    private Long orderId;
+    @Schema(description = "Public id (UUID, spec 025)")
+    private String id;
+    private String orderId;
     @Schema(example = "64.00")
     private BigDecimal amount;
     @Schema(example = "CREDIT_CARD")

@@ -854,7 +854,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"postalCode\": \"12090-002\",\n  \"number\": \"100\",\n  \"complement\": \"Apto 12\"\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"postalCode\": \"12090-002\",\n  \"number\": \"100\",\n  \"complement\": \"Apto 12\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1037,7 +1037,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"subject\": \"Bem-vindo(a)!\",\n  \"body\": \"Seu cadastro foi realizado com sucesso.\"\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"subject\": \"Bem-vindo(a)!\",\n  \"body\": \"Seu cadastro foi realizado com sucesso.\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1467,7 +1467,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1540,7 +1540,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"B1\",\n    \"B2\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1938,7 +1938,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": {{buySeats}}\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": {{buySeats}}\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2790,7 +2790,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{refusedSeat}}\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{refusedSeat}}\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3272,7 +3272,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/999999/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/00000000-0000-4000-8000-000000000000/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
@@ -3282,7 +3282,7 @@
         "v1",
         "cinegate",
         "partners",
-        "999999",
+        "00000000-0000-4000-8000-000000000000",
         "showtimes"
        ]
       },
@@ -3438,7 +3438,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixSeat}}\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixSeat}}\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3908,7 +3908,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixRefusedSeat}}\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{pixRefusedSeat}}\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4393,7 +4393,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{releaseSeat}}\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{showtimeId}}\",\n  \"seats\": [\n    \"{{releaseSeat}}\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4648,7 +4648,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": {{userId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{cancelShowtimeId}}\",\n  \"seats\": [\n    \"{{cancelSeat}}\"\n  ]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{cancelShowtimeId}}\",\n  \"seats\": [\n    \"{{cancelSeat}}\"\n  ]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -5146,7 +5146,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"eventId\": \"bru-forbidden\",\n  \"partnerId\": {{partnerId}},\n  \"type\": \"SEATS_CHANGED\"\n}",
+       "raw": "{\n  \"eventId\": \"bru-forbidden\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"type\": \"SEATS_CHANGED\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -5452,7 +5452,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"1\",\n  \"seats\": [\"A1\"]\n}",
+       "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"1\",\n  \"seats\": [\"A1\"]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -6337,7 +6337,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
@@ -6347,7 +6347,7 @@
         "v1",
         "cinegate",
         "partners",
-        "1",
+        "{{partnerId}}",
         "showtimes"
        ]
       },
@@ -6394,7 +6394,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes/{{appShowtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{appShowtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -6404,7 +6404,7 @@
         "v1",
         "cinegate",
         "partners",
-        "1",
+        "{{partnerId}}",
         "showtimes",
         "{{appShowtimeId}}"
        ]
@@ -6481,7 +6481,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"userId\": 1,\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
+       "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -6553,7 +6553,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
+       "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{appShowtimeId}}\",\n  \"seats\": [\"{{appSeat}}\"]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -7731,7 +7731,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes",
        "host": [
         "{{baseUrl}}"
        ],
@@ -7741,7 +7741,7 @@
         "v1",
         "cinegate",
         "partners",
-        "1",
+        "{{partnerId}}",
         "showtimes"
        ]
       },
@@ -7788,7 +7788,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/1/showtimes/{{buyerShowtimeId}}",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{buyerShowtimeId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -7798,7 +7798,7 @@
         "v1",
         "cinegate",
         "partners",
-        "1",
+        "{{partnerId}}",
         "showtimes",
         "{{buyerShowtimeId}}"
        ]
@@ -7879,7 +7879,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"partnerId\": 1,\n  \"showtimeId\": \"{{buyerShowtimeId}}\",\n  \"seats\": [\"{{buyerSeat}}\"]\n}",
+       "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{buyerShowtimeId}}\",\n  \"seats\": [\"{{buyerSeat}}\"]\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -8463,7 +8463,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices/999999999",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/me/invoices/00000000-0000-4000-8000-000000000000",
        "host": [
         "{{baseUrl}}"
        ],
@@ -8475,7 +8475,7 @@
         "partners",
         "me",
         "invoices",
-        "999999999"
+        "00000000-0000-4000-8000-000000000000"
        ]
       },
       "description": "Unknown invoice or one of another partner: 8012, without revealing whether it exists.",
@@ -8523,7 +8523,7 @@
        }
       ],
       "url": {
-       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1",
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId={{partnerId}}",
        "host": [
         "{{baseUrl}}"
        ],
@@ -8540,7 +8540,7 @@
        "query": [
         {
          "key": "partnerId",
-         "value": "1"
+         "value": "{{partnerId}}"
         }
        ]
       },
@@ -9166,7 +9166,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+         "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -9612,7 +9612,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+         "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -9996,7 +9996,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
+         "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -10266,7 +10266,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+         "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -10492,7 +10492,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
+         "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{journeyShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -11772,7 +11772,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -11900,7 +11900,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A2\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12042,7 +12042,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12132,7 +12132,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A3\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -12788,7 +12788,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A4\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -13161,7 +13161,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A5\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A5\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -13537,7 +13537,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{faultUserId}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A6\"]\n}",
+         "raw": "{\n  \"userId\": \"{{faultUserId}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{faultShowtimeId}}\",\n  \"seats\": [\"A6\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -14417,7 +14417,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserA}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -14485,7 +14485,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserB}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -14557,7 +14557,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C2\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserB}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C2\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -14739,7 +14739,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C3\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserA}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"C3\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -14871,7 +14871,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D1\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserA}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D1\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -15180,7 +15180,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserA}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D2\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserA}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D2\"]\n}",
          "options": {
           "raw": {
            "language": "json"
@@ -15568,7 +15568,7 @@
         },
         "body": {
          "mode": "raw",
-         "raw": "{\n  \"userId\": {{raceUserB}},\n  \"partnerId\": {{partnerId}},\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D3\"]\n}",
+         "raw": "{\n  \"userId\": \"{{raceUserB}}\",\n  \"partnerId\": \"{{partnerId}}\",\n  \"showtimeId\": \"{{raceShowtimeId}}\",\n  \"seats\": [\"D3\"]\n}",
          "options": {
           "raw": {
            "language": "json"

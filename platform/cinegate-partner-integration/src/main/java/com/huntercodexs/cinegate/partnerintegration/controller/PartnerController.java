@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnerintegration.controller;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnerintegration.domain.IdempotencyKey;
 import com.huntercodexs.cinegate.partnerintegration.domain.PartnerScope;
@@ -35,7 +36,7 @@ import java.util.List;
         content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
 public class PartnerController {
 
-    private static final String PARTNER = "/{partnerId:[0-9]+}";
+    private static final String PARTNER = "/{partnerId:" + PublicId.PATTERN + "}";
     /*the lookahead keeps GET .../showtimes/cinegate-status (ROUTER status check) on the AliveController*/
     private static final String SHOWTIME = "/{showtimeId:(?!cinegate-status$)[A-Za-z0-9-]{1,40}}";
     private static final String RESERVATION = "/{code:[A-Za-z0-9-]{1,64}}";
@@ -63,7 +64,7 @@ public class PartnerController {
     @GetMapping(PARTNER + "/showtimes")
     public List<ShowtimeDto> showtimes(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @PathVariable Long partnerId) {
+            @PathVariable String partnerId) {
         return service.showtimes(PartnerScope.fromHeader(scope), partnerId);
     }
 
@@ -71,7 +72,7 @@ public class PartnerController {
     @GetMapping(PARTNER + "/showtimes" + SHOWTIME)
     public ShowtimeDetailDto showtime(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @PathVariable Long partnerId, @PathVariable String showtimeId) {
+            @PathVariable String partnerId, @PathVariable String showtimeId) {
         return service.showtime(PartnerScope.fromHeader(scope), partnerId, showtimeId);
     }
 
@@ -87,7 +88,7 @@ public class PartnerController {
             @Parameter(description = "Retry-safe key (letters, digits and '-', up to 64): a repeated call returns the "
                     + "same reservation")
             @RequestHeader(value = IdempotencyKey.HEADER, required = false) String idempotencyKey,
-            @PathVariable Long partnerId, @Valid @RequestBody ReservationRequestDto request) {
+            @PathVariable String partnerId, @Valid @RequestBody ReservationRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.reserve(PartnerScope.fromHeader(scope), partnerId,
                 request, IdempotencyKey.fromHeader(idempotencyKey)));
     }
@@ -98,7 +99,7 @@ public class PartnerController {
     @PostMapping(PARTNER + "/reservations" + RESERVATION + "/confirm")
     public ReservationDto confirm(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @PathVariable Long partnerId, @PathVariable String code) {
+            @PathVariable String partnerId, @PathVariable String code) {
         return service.confirm(PartnerScope.fromHeader(scope), partnerId, code);
     }
 
@@ -108,7 +109,7 @@ public class PartnerController {
     @PostMapping(PARTNER + "/reservations" + RESERVATION + "/release")
     public ReservationDto release(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @PathVariable Long partnerId, @PathVariable String code) {
+            @PathVariable String partnerId, @PathVariable String code) {
         return service.release(PartnerScope.fromHeader(scope), partnerId, code);
     }
 }

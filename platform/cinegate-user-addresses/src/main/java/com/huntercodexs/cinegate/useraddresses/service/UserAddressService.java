@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.useraddresses.service;
 
+import com.huntercodexs.cinegate.useraddresses.domain.PublicId;
 import com.huntercodexs.cinegate.useraddresses.client.CepClient;
 import com.huntercodexs.cinegate.useraddresses.client.UsersClient;
 import com.huntercodexs.cinegate.useraddresses.config.error.ApiError;
@@ -39,22 +40,25 @@ public class UserAddressService {
         return UserAddressMapper.toResponse(repository.save(entity));
     }
 
-    public List<UserAddressResponseDto> list(Long userId) {
+    public List<UserAddressResponseDto> list(String userId) {
+        if (userId != null && !PublicId.isValid(userId)) {
+            throw new ApiException(ApiError.INVALID_DATA);
+        }
         List<UserAddressEntity> entities = userId == null
                 ? repository.findAllByOrderByIdAsc()
                 : repository.findByUserIdOrderByIdAsc(userId);
         return entities.stream().map(UserAddressMapper::toResponse).collect(Collectors.toList());
     }
 
-    public UserAddressResponseDto get(Long id) {
+    public UserAddressResponseDto get(String id) {
         return UserAddressMapper.toResponse(find(id));
     }
 
-    public void delete(Long id) {
+    public void delete(String id) {
         repository.delete(find(id));
     }
 
-    private UserAddressEntity find(Long id) {
-        return repository.findById(id).orElseThrow(() -> new ApiException(ApiError.ADDRESS_NOT_FOUND));
+    private UserAddressEntity find(String id) {
+        return repository.findByPublicId(id).orElseThrow(() -> new ApiException(ApiError.ADDRESS_NOT_FOUND));
     }
 }

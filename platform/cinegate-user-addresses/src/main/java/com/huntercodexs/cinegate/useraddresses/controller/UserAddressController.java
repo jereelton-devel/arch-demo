@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.useraddresses.controller;
 
+import com.huntercodexs.cinegate.useraddresses.domain.PublicId;
 import com.huntercodexs.cinegate.useraddresses.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.useraddresses.dto.UserAddressRequestDto;
 import com.huntercodexs.cinegate.useraddresses.dto.UserAddressResponseDto;
@@ -41,22 +42,22 @@ public class UserAddressController {
 
     @Operation(summary = "List addresses (optionally of one user)")
     @GetMapping
-    public List<UserAddressResponseDto> list(@RequestParam(required = false) Long userId) {
+    public List<UserAddressResponseDto> list(@RequestParam(required = false) String userId) {
         return service.list(userId);
     }
 
     @Operation(summary = "Get an address")
     @ApiResponse(responseCode = "404", description = "Address not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
-    public UserAddressResponseDto get(@PathVariable Long id) {
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
+    public UserAddressResponseDto get(@PathVariable String id) {
         return service.get(id);
     }
 
     @Operation(summary = "Delete an address")
     @ApiResponse(responseCode = "204", description = "Address deleted")
-    @DeleteMapping("/{id:[0-9]+}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @DeleteMapping("/{id:" + PublicId.PATTERN + "}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

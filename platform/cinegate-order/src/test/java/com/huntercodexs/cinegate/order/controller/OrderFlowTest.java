@@ -25,6 +25,8 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -43,7 +45,7 @@ public class OrderFlowTest {
     private static final String API = "/huntercodexs/api/v1/cinegate";
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 12, 0);
     private static final LocalDateTime EXPIRES = NOW.plusMinutes(10);
-    private static final PartnerId PARTNER = PartnerId.of(1L);
+    private static final PartnerId PARTNER = PartnerId.of(uuid(1));
     private static final ShowtimeId SHOWTIME = ShowtimeId.of("1");
     private static final SeatSelection SEATS = SeatSelection.of(Arrays.asList("F7", "F8"));
     private static final String TICKETS = "{\"quantity\":2,\"items\":[{\"seat\":\"F7\",\"ticketType\":\"INTEIRA\"},"
@@ -71,11 +73,12 @@ public class OrderFlowTest {
             OrderEntity order = invocation.getArgument(0);
             if (order.getId() == null) {
                 ReflectionTestUtils.setField(order, "id", 3L);
+                ReflectionTestUtils.setField(order, "publicId", uuid(3));
             }
             stored.set(order);
             return order;
         });
-        when(repository.findById(3L)).thenAnswer(invocation -> Optional.ofNullable(stored.get()));
+        when(repository.findByPublicId(uuid(3))).thenAnswer(invocation -> Optional.ofNullable(stored.get()));
         when(repository.findByOrderKey(any())).thenAnswer(invocation -> Optional.ofNullable(stored.get())
                 .filter(order -> order.getOrderKey().equals(invocation.getArgument(0))));
         when(partnerClient.showtime(PARTNER, SHOWTIME)).thenReturn(new Showtime(SHOWTIME, "Filme",
@@ -118,7 +121,7 @@ public class OrderFlowTest {
 
     private void reserve() throws Exception {
         mvc.perform(post(API + "/orders").header("Idempotency-Key", "key-1").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":7,\"partnerId\":1,\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
+                .content("{\"userId\":\"00000000-0000-4000-8000-000000000007\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("RESERVED"))
                 .andExpect(jsonPath("$.expiresAt").value("2026-12-03T12:10:00"))
@@ -129,11 +132,11 @@ public class OrderFlowTest {
 
     private void chooseAndConfirm() throws Exception {
         reserve();
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(48))
                 .andExpect(jsonPath("$.items[1].ticketType").value("MEIA_ESTUDANTE"));
-        mvc.perform(post(API + "/orders/3/confirm"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
     }
@@ -141,13 +144,13 @@ public class OrderFlowTest {
     @Test
     public void cardCheckout() throws Exception {
         chooseAndConfirm();
-        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
+        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
 
-        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAID"))
@@ -161,19 +164,19 @@ public class OrderFlowTest {
     @Test
     public void partnerTimeoutOnConfirmReleasesTheReservationAndRefunds() throws Exception {
         chooseAndConfirm();
-        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL))
                 .when(partnerClient).confirm(PARTNER, ReservationCode.of("abc"));
 
-        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5018));
 
         verify(partnerClient).release(PARTNER, ReservationCode.of("abc"));
-        verify(paymentClient).refund(PaymentId.of(11L));
-        mvc.perform(get(API + "/orders/3"))
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
                 .andExpect(jsonPath("$.status").value("CANCELED"))
                 .andExpect(jsonPath("$.cancelReason").value("RESERVATION_LOST"))
                 .andExpect(jsonPath("$.refundedAt").exists());
@@ -182,15 +185,15 @@ public class OrderFlowTest {
     @Test
     public void pixCheckout() throws Exception {
         chooseAndConfirm();
-        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.pending(PaymentId.of(12L), "qr-code", EXPIRES));
+        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.pending(PaymentId.of(uuid(12)), "qr-code", EXPIRES));
 
-        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"PIX\"}"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"PIX\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAYMENT_PENDING"))
                 .andExpect(jsonPath("$.pix.qrCode").value("qr-code"))
                 .andExpect(jsonPath("$.pix.expiresAt").value("2026-12-03T12:10:00"));
-        mvc.perform(post(API + "/orders/3/cancel"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/cancel"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5007));
     }
@@ -205,22 +208,22 @@ public class OrderFlowTest {
     @Test
     public void checkoutErrors() throws Exception {
         reserve();
-        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"PIX\"}"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"PIX\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5010));
-        mvc.perform(post(API + "/orders/3/confirm"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode").value(5014));
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":3,\"items\":[{\"seat\":\"F7\",\"ticketType\":\"INTEIRA\"}]}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode").value(5016));
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":2,\"items\":[{\"seat\":\"F7\",\"ticketType\":\"INTEIRA\"},"
                         + "{\"seat\":\"F8\",\"ticketType\":\"MEIA_IDOSO\"}]}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode").value(5015));
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantity\":2,\"items\":[{\"seat\":\"F7\",\"ticketType\":\"meia idoso\"}]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
@@ -229,7 +232,7 @@ public class OrderFlowTest {
     @Test
     public void confirmedOrderIsNotEditable() throws Exception {
         chooseAndConfirm();
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5019));
     }
@@ -238,10 +241,10 @@ public class OrderFlowTest {
     public void expiredReservationCancelsTheOrder() throws Exception {
         reserve();
         at(EXPIRES);
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(5013));
-        mvc.perform(get(API + "/orders/3"))
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
                 .andExpect(jsonPath("$.status").value("CANCELED"))
                 .andExpect(jsonPath("$.cancelReason").value("EXPIRED"));
         verify(partnerClient).release(PARTNER, ReservationCode.of("abc"));
@@ -250,7 +253,7 @@ public class OrderFlowTest {
     @Test
     public void invalidIdempotencyKey() throws Exception {
         mvc.perform(post(API + "/orders").header("Idempotency-Key", "a b").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":7,\"partnerId\":1,\"showtimeId\":\"1\",\"seats\":[\"F7\"]}"))
+                .content("{\"userId\":\"00000000-0000-4000-8000-000000000007\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"showtimeId\":\"1\",\"seats\":[\"F7\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
     }
@@ -258,41 +261,41 @@ public class OrderFlowTest {
     /* ---------- spec 015: logged customer (X-Customer-Id, set by the router) ---------- */
 
     private static final String CUSTOMER = "X-Customer-Id";
-    private static final String ORDER_BODY_NO_USER = "{\"partnerId\":1,\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}";
+    private static final String ORDER_BODY_NO_USER = "{\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}";
 
     private void customerReserves(String customer) throws Exception {
         mvc.perform(post(API + "/orders").header(CUSTOMER, customer).contentType(MediaType.APPLICATION_JSON)
                 .content(ORDER_BODY_NO_USER))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(Integer.valueOf(customer)))
+                .andExpect(jsonPath("$.userId").value(customer))
                 .andExpect(jsonPath("$.status").value("RESERVED"));
     }
 
     @Test
     public void customerBuysForItself() throws Exception {
-        customerReserves("7");
-        mvc.perform(put(API + "/orders/3/tickets").header(CUSTOMER, "7").contentType(MediaType.APPLICATION_JSON)
+        customerReserves("00000000-0000-4000-8000-000000000007");
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").header(CUSTOMER, "00000000-0000-4000-8000-000000000007").contentType(MediaType.APPLICATION_JSON)
                 .content(TICKETS))
                 .andExpect(status().isOk());
-        mvc.perform(post(API + "/orders/3/confirm").header(CUSTOMER, "7"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm").header(CUSTOMER, "00000000-0000-4000-8000-000000000007"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
-        mvc.perform(get(API + "/orders/3").header(CUSTOMER, "7"))
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003").header(CUSTOMER, "00000000-0000-4000-8000-000000000007"))
                 .andExpect(status().isOk());
     }
 
     @Test
     public void customerMaySendItsOwnUserIdButNoOther() throws Exception {
-        mvc.perform(post(API + "/orders").header(CUSTOMER, "7").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":8,\"partnerId\":1,\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
+        mvc.perform(post(API + "/orders").header(CUSTOMER, "00000000-0000-4000-8000-000000000007").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"00000000-0000-4000-8000-000000000008\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value(5021));
         verify(partnerClient, never()).reserve(any(), any(), any(), any());
 
-        mvc.perform(post(API + "/orders").header(CUSTOMER, "7").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":7,\"partnerId\":1,\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
+        mvc.perform(post(API + "/orders").header(CUSTOMER, "00000000-0000-4000-8000-000000000007").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"00000000-0000-4000-8000-000000000007\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(7));
+                .andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000007"));
     }
 
     @Test
@@ -305,36 +308,36 @@ public class OrderFlowTest {
 
     @Test
     public void ordersOfAnotherCustomerAreNotFound() throws Exception {
-        customerReserves("7");
-        mvc.perform(get(API + "/orders/3").header(CUSTOMER, "8"))
+        customerReserves("00000000-0000-4000-8000-000000000007");
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003").header(CUSTOMER, "00000000-0000-4000-8000-000000000008"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
-        mvc.perform(put(API + "/orders/3/tickets").header(CUSTOMER, "8").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").header(CUSTOMER, "00000000-0000-4000-8000-000000000008").contentType(MediaType.APPLICATION_JSON)
                 .content(TICKETS))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
-        mvc.perform(post(API + "/orders/3/confirm").header(CUSTOMER, "8"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm").header(CUSTOMER, "00000000-0000-4000-8000-000000000008"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
-        mvc.perform(post(API + "/orders/3/pay").header(CUSTOMER, "8").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").header(CUSTOMER, "00000000-0000-4000-8000-000000000008").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"method\":\"PIX\"}"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
-        mvc.perform(post(API + "/orders/3/cancel").header(CUSTOMER, "8"))
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/cancel").header(CUSTOMER, "00000000-0000-4000-8000-000000000008"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.errorCode").value(5001));
         verify(partnerClient, never()).release(any(), any());
         verifyZeroInteractions(paymentClient);
 
         /*the operator (no header) still reaches every order*/
-        mvc.perform(get(API + "/orders/3")).andExpect(status().isOk());
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003")).andExpect(status().isOk());
     }
 
     @Test
     public void customerListsOnlyItsOrders() throws Exception {
-        customerReserves("7");
-        when(repository.findByUserIdOrderByIdAsc(UserId.of(7L))).thenReturn(Collections.singletonList(stored.get()));
-        mvc.perform(get(API + "/orders").param("userId", "9").header(CUSTOMER, "7"))
+        customerReserves("00000000-0000-4000-8000-000000000007");
+        when(repository.findByUserIdOrderByIdAsc(UserId.of(uuid(7)))).thenReturn(Collections.singletonList(stored.get()));
+        mvc.perform(get(API + "/orders").param("userId", "00000000-0000-4000-8000-000000000009").header(CUSTOMER, "00000000-0000-4000-8000-000000000007"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].userId").value(7));
-        verify(repository).findByUserIdOrderByIdAsc(UserId.of(7L));
-        verify(repository, never()).findByUserIdOrderByIdAsc(UserId.of(9L));
+                .andExpect(jsonPath("$[0].userId").value(uuid(7)));
+        verify(repository).findByUserIdOrderByIdAsc(UserId.of(uuid(7)));
+        verify(repository, never()).findByUserIdOrderByIdAsc(UserId.of(uuid(9)));
         verify(repository, never()).findAllByOrderByIdAsc();
     }
 
@@ -349,35 +352,35 @@ public class OrderFlowTest {
 
     private void chooseTickets() throws Exception {
         reserve();
-        mvc.perform(put(API + "/orders/3/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
+        mvc.perform(put(API + "/orders/00000000-0000-4000-8000-000000000003/tickets").contentType(MediaType.APPLICATION_JSON).content(TICKETS))
                 .andExpect(status().isOk());
     }
 
     private org.springframework.test.web.servlet.ResultActions confirm(String body) throws Exception {
-        return mvc.perform(body == null ? post(API + "/orders/3/confirm")
-                : post(API + "/orders/3/confirm").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(body == null ? post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm")
+                : post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private void user(String maskedDocument) {
         com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto user =
                 new com.huntercodexs.cinegate.order.dto.sales.UserCallResponseDto();
-        user.setId(7L);
+        user.setId(uuid(7));
         user.setName("Maria da Silva Souza");
         user.setDocument(maskedDocument);
-        when(usersClient.summary(UserId.of(7L))).thenReturn(user);
+        when(usersClient.summary(UserId.of(uuid(7)))).thenReturn(user);
     }
 
     private String payByCard() throws Exception {
-        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
-        mvc.perform(post(API + "/orders/3/pay").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"method\":\"CREDIT_CARD\",\"cardToken\":\"tok_visa\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.invoiceNumber").value("SIM-2026-ABCDEF12"));
         org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Seus ingressos - pedido 3"), body.capture());
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Seus ingressos - pedido " + uuid(3)), body.capture());
         return body.getValue();
     }
 
@@ -391,15 +394,15 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.documentOnInvoice").value(true));
         com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto buyer =
                 new com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto("Maria da Silva Souza", "52998224725");
-        when(usersClient.invoiceIdentity(UserId.of(7L), 3L)).thenReturn(Optional.of(buyer));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), eq(buyer)))
+        when(usersClient.invoiceIdentity(UserId.of(uuid(7)), uuid(3))).thenReturn(Optional.of(buyer));
+        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), eq(buyer)))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
 
         String email = payByCard();
         org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
         org.junit.Assert.assertFalse(email.contains("52998224725"));
         org.junit.Assert.assertFalse(email.contains("Maria da Silva Souza"));
-        verify(usersClient).invoiceIdentity(UserId.of(7L), 3L);
+        verify(usersClient).invoiceIdentity(UserId.of(uuid(7)), uuid(3));
 
         /*after the payment the choice cannot change*/
         confirm("{\"documentOnInvoice\":false}")
@@ -412,12 +415,12 @@ public class OrderFlowTest {
         user("***.982.247-**");
         chooseTickets();
         confirm(null).andExpect(status().isOk()).andExpect(jsonPath("$.documentOnInvoice").value(false));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
 
         String email = payByCard();
         org.junit.Assert.assertTrue(email, email.contains("Titular: Maria S. (CPF ***.982.247-**)\n"));
-        verify(usersClient, never()).invoiceIdentity(any(), anyLong());
+        verify(usersClient, never()).invoiceIdentity(any(), anyString());
     }
 
     @Test
@@ -428,7 +431,7 @@ public class OrderFlowTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode").value(5022))
                 .andExpect(jsonPath("$.message").value("The account has no CPF to put on the invoice"));
-        mvc.perform(get(API + "/orders/3"))
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
                 .andExpect(jsonPath("$.status").value("RESERVED"))
                 .andExpect(jsonPath("$.documentOnInvoice").value(false));
         /*false needs no CPF*/
@@ -448,30 +451,30 @@ public class OrderFlowTest {
         confirm(null).andExpect(jsonPath("$.documentOnInvoice").value(true));
         confirm("{\"documentOnInvoice\":true}").andExpect(jsonPath("$.documentOnInvoice").value(true));
         confirm("{\"documentOnInvoice\":false}").andExpect(jsonPath("$.documentOnInvoice").value(false));
-        verify(usersClient, times(1)).summary(UserId.of(7L));
+        verify(usersClient, times(1)).summary(UserId.of(uuid(7)));
         confirm("{\"documentOnInvoice\":\"yes\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
     }
 
     @Test
     public void usersFailureKeepsTheOrderAsItWas() throws Exception {
-        when(usersClient.summary(UserId.of(7L)))
+        when(usersClient.summary(UserId.of(uuid(7))))
                 .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
                         com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
         chooseTickets();
         confirm("{\"documentOnInvoice\":true}").andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.errorCode").value(5008));
-        mvc.perform(get(API + "/orders/3")).andExpect(jsonPath("$.status").value("RESERVED"));
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003")).andExpect(jsonPath("$.status").value("RESERVED"));
     }
 
     @Test
     public void holderUnavailableOnlyLeavesTheLineOut() throws Exception {
-        when(usersClient.summary(UserId.of(7L)))
+        when(usersClient.summary(UserId.of(uuid(7))))
                 .thenThrow(new com.huntercodexs.cinegate.order.config.error.ApiException(
                         com.huntercodexs.cinegate.order.config.error.ApiError.USERS_SERVICE_FAIL));
         chooseTickets();
         confirm(null).andExpect(status().isOk());
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         String email = payByCard();
         org.junit.Assert.assertFalse(email.contains("Titular"));

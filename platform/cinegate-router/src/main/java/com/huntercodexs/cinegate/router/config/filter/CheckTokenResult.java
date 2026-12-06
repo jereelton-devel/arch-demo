@@ -45,12 +45,15 @@ public final class CheckTokenResult {
         return userName != null && userName.startsWith(CUSTOMER_PRINCIPAL_PREFIX);
     }
 
+    /*Public id (UUID, spec 025) of the user in CINEGATE-USERS*/
+    static final String CUSTOMER_ID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
     /*The customer id of a "customer:{userId}" token; null for any other token (or a malformed id)*/
     public String customerId() {
         if (!isCustomerToken()) {
             return null;
         }
         String id = userName.substring(CUSTOMER_PRINCIPAL_PREFIX.length());
-        return id.matches("[1-9][0-9]{0,18}") ? id : null;
+        return id.matches(CUSTOMER_ID_PATTERN) ? id : null;
     }
 }

@@ -18,6 +18,7 @@ o comprador com proteção de dados (spec 016).
 ## Dados e dependências
 - Banco `cinegate_invoice`: `invoices`, `personal_data_access_log` (sem o CPF).
 - Não chama outros serviços. Chamado por: ORDER e PARTNER-INTEGRATION.
+- Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) da nota; `orderId`/`partnerId` (e `requesterPartnerId` do log de acesso) são ids públicos; a descrição padrão cita o id público do pedido.
 
 ## Erros
 Faixa `7000`–`7099` (ex.: `7001` nota de outro parceiro, `7002` nota repetida).

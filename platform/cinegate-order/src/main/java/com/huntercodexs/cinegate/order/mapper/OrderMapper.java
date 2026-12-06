@@ -13,7 +13,7 @@ public final class OrderMapper {
 
     public static OrderResponseDto toResponse(OrderEntity entity) {
         OrderResponseDto response = new OrderResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setUserId(entity.getUserId().value());
         response.setPartnerId(entity.getPartnerId().value());
         response.setShowtimeId(entity.getShowtimeId().value());

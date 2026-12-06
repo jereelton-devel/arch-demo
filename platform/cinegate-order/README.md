@@ -28,6 +28,7 @@ mesmo com falhas, repetições e eventos do parceiro.
   `@Version` nas entidades alteradas por callbacks/jobs.
 - Chama (via ROUTER; `RouterClient` repassa o token ou usa a conta interna): USERS, PARTNER-INTEGRATION, PAYMENT,
   INVOICE, MAILER.
+- Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) do pedido; `userId`, `partnerId` e `paymentId` guardam ids públicos (`char(36)`); e-mails e logs citam o id público.
 
 ## Jobs
 `OrderReconciliationJob` (60 s): expira pedidos vencidos, consulta PIX sem aviso e reenvia estornos pendentes.

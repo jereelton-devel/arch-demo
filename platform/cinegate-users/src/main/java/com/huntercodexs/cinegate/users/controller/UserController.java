@@ -1,6 +1,7 @@
 package com.huntercodexs.cinegate.users.controller;
 
 import com.huntercodexs.cinegate.users.config.error.ApiErrorDto;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.huntercodexs.cinegate.users.dto.UserRequestDto;
 import com.huntercodexs.cinegate.users.dto.UserResponseDto;
 import com.huntercodexs.cinegate.users.service.UserService;
@@ -46,21 +47,21 @@ public class UserController {
     @Operation(summary = "Get a user")
     @ApiResponse(responseCode = "404", description = "User not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
-    public UserResponseDto get(@PathVariable Long id) {
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
+    public UserResponseDto get(@PathVariable String id) {
         return userService.get(id);
     }
 
     @Operation(summary = "Update a user")
-    @PutMapping(path = "/{id:[0-9]+}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public UserResponseDto update(@PathVariable Long id, @Valid @RequestBody UserRequestDto request) {
+    @PutMapping(path = "/{id:" + PublicId.PATTERN + "}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public UserResponseDto update(@PathVariable String id, @Valid @RequestBody UserRequestDto request) {
         return userService.update(id, request);
     }
 
     @Operation(summary = "Delete a user")
     @ApiResponse(responseCode = "204", description = "User deleted")
-    @DeleteMapping("/{id:[0-9]+}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @DeleteMapping("/{id:" + PublicId.PATTERN + "}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();
     }

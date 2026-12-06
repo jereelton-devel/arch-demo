@@ -44,7 +44,7 @@ public class PersonalDataAccessLogEntity {
     private LocalDateTime accessedAt;
 
     /*CPF of the customer revealed to CINEGATE-ORDER for the invoice of an order ("CPF na nota")*/
-    public static PersonalDataAccessLogEntity invoiceBuyer(Long userId, Long orderId, String accessCode,
+    public static PersonalDataAccessLogEntity invoiceBuyer(Long userId, String orderId, String accessCode,
                                                            LocalDateTime now) {
         PersonalDataAccessLogEntity entry = new PersonalDataAccessLogEntity();
         entry.accessCode = accessCode == null || accessCode.trim().isEmpty() ? null

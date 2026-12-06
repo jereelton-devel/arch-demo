@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.Collections;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -61,7 +62,7 @@ public class InternalOrderFlowTest {
         mailerClient = mock(MailerClient.class);
         InvoiceClient invoiceClient = mock(InvoiceClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
         OrderEventService service = new OrderEventService();
@@ -80,20 +81,20 @@ public class InternalOrderFlowTest {
     }
 
     private OrderEntity stored(OrderEntity order) {
-        when(repository.findById(order.getId())).thenReturn(Optional.of(order));
+        when(repository.findByPublicId(order.getPublicId())).thenReturn(Optional.of(order));
         return order;
     }
 
     private ResultActions paymentEvent(long orderId, String status) throws Exception {
-        return mvc.perform(post(API + "/internal/orders/" + orderId + "/payment-events")
+        return mvc.perform(post(API + "/internal/orders/" + uuid(orderId) + "/payment-events")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"paymentId\":13,\"orderId\":" + orderId + ",\"status\":\"" + status + "\","
+                .content("{\"paymentId\":\"" + uuid(13) + "\",\"orderId\":\"" + uuid(orderId) + "\",\"status\":\"" + status + "\","
                         + "\"transactionId\":\"SIM-PIX-1\",\"settledAt\":\"2026-12-03T12:02:00\"}"));
     }
 
     private ResultActions partnerEvent(String eventId, String type) throws Exception {
         return mvc.perform(post(API + "/internal/partner-events").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"eventId\":\"" + eventId + "\",\"partnerId\":1,\"type\":\"" + type + "\","
+                .content("{\"eventId\":\"" + eventId + "\",\"partnerId\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"" + type + "\","
                         + "\"showtimeId\":\"1\",\"reservationCode\":\"abc\",\"occurredAt\":\"2026-12-03T12:01:00\"}"));
     }
 
@@ -180,8 +181,8 @@ public class InternalOrderFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orders").value(1));
         assertEquals(OrderStatus.REFUNDED, order.getStatus());
-        verify(paymentClient).refund(PaymentId.of(11L));
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Sessão cancelada - pedido 3"), any());
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Sessão cancelada - pedido " + uuid(3)), any());
     }
 
     @Test
@@ -205,7 +206,7 @@ public class InternalOrderFlowTest {
                 .content("{\"type\":\"SEATS_CHANGED\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(5000));
-        when(repository.findById(9L)).thenReturn(Optional.empty());
+        when(repository.findByPublicId(uuid(9))).thenReturn(Optional.empty());
         paymentEvent(9, "APPROVED")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value(5001));

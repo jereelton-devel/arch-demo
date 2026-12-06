@@ -1,6 +1,6 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-06 (spec 023: CEP somente síncrono)
+- **Atualizado em:** 2026-12-06 (spec 025: ids públicos UUID)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -15,6 +15,8 @@
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP (síncrona, spec 023), cadastro de usuários e
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
+- Ids públicos (spec 025): o id `AUTO_INCREMENT` de um registro não sai do banco do serviço; rotas, respostas,
+  referências entre serviços, token do cliente (`customer:{publicId}`) e `X-Customer-Id` usam o `publicId` (UUID).
 - Compra em tempo real (spec 003): reserva de 10 min com `Idempotency-Key` → tipos de ingresso com preços do parceiro
   → confirmação → cartão (síncrono) ou PIX (assíncrono, aviso do PAYMENT por rota interna) → nota → ingressos por
   e-mail; recusa, cancelamento, expiração, compensação com estorno (`RESERVATION_LOST`) e estorno de sessão cancelada
@@ -46,9 +48,9 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 659 testes, sem banco/rede (2026-12-06, spec 023 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 659 testes, sem banco/rede (2026-12-06, spec 025 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 023: 250 requisições / 464 asserts, 0 falhas, sem `down -v`) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 025: 250 requisições / 464 asserts, 0 falhas, após `down -v` e de novo sem `down -v`) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

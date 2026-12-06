@@ -41,14 +41,14 @@ public class InternalCustomerFlowTest {
     }
 
     private static String body(String password) {
-        return "{\"userId\":42,\"email\":\"maria@example.com\",\"password\":\"" + password + "\"}";
+        return "{\"userId\":\"00000000-0000-4000-8000-000000000042\",\"email\":\"maria@example.com\",\"password\":\"" + password + "\"}";
     }
 
     @Test
     public void createPendingCredentialWithoutReturningThePassword() throws Exception {
         mvc.perform(post(PREFIX + "/internal/customers").contentType(MediaType.APPLICATION_JSON).content(body("secret123")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(42))
+                .andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000042"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"))
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
                 .andExpect(content().string(not(containsString("password"))));
@@ -66,7 +66,7 @@ public class InternalCustomerFlowTest {
 
     @Test
     public void duplicatedCredential() throws Exception {
-        when(repository.existsByUserIdOrEmail(42L, "maria@example.com")).thenReturn(true);
+        when(repository.existsByUserIdOrEmail("00000000-0000-4000-8000-000000000042", "maria@example.com")).thenReturn(true);
         mvc.perform(post(PREFIX + "/internal/customers").contentType(MediaType.APPLICATION_JSON).content(body("secret123")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(10001));
@@ -74,21 +74,21 @@ public class InternalCustomerFlowTest {
 
     @Test
     public void activate() throws Exception {
-        when(repository.findByUserId(42L)).thenReturn(Optional.of(pending(42L, "maria@example.com")));
-        mvc.perform(post(PREFIX + "/internal/customers/42/activate"))
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.of(pending("00000000-0000-4000-8000-000000000042", "maria@example.com")));
+        mvc.perform(post(PREFIX + "/internal/customers/00000000-0000-4000-8000-000000000042/activate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
     @Test
     public void activateUnknown() throws Exception {
-        mvc.perform(post(PREFIX + "/internal/customers/42/activate"))
+        mvc.perform(post(PREFIX + "/internal/customers/00000000-0000-4000-8000-000000000042/activate"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value(10002));
     }
 
     @Test
     public void deleteIsAlwaysNoContent() throws Exception {
-        mvc.perform(delete(PREFIX + "/internal/customers/42")).andExpect(status().isNoContent());
+        mvc.perform(delete(PREFIX + "/internal/customers/00000000-0000-4000-8000-000000000042")).andExpect(status().isNoContent());
     }
 }

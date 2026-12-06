@@ -36,7 +36,7 @@ public class AddressClient {
 
     /** Creates the address of the user and returns its id. 2007 when the address is refused, 2008 on failures. */
     @SuppressWarnings("unchecked")
-    public Long create(Long userId, String postalCode, String number, String complement) {
+    public String create(String userId, String postalCode, String number, String complement) {
         Map<String, Object> body = new HashMap<>();
         body.put("userId", userId);
         body.put("postalCode", postalCode);
@@ -45,10 +45,10 @@ public class AddressClient {
         try {
             ResponseEntity<Map> response = routerClient.exchangeInternal(HttpMethod.POST, ADDRESSES_PATH, body, Map.class);
             Object id = response.getBody() == null ? null : response.getBody().get("id");
-            if (!(id instanceof Number)) {
+            if (!(id instanceof String)) {
                 throw new ApiException(ApiError.SIGN_UP_SERVICE_FAILURE);
             }
-            return ((Number) id).longValue();
+            return (String) id;
         } catch (HttpStatusCodeException e) {
             Integer code = RemoteErrors.errorCode(e);
             if (code != null && (code == INVALID_DATA || code == POSTAL_CODE_NOT_FOUND)) {
@@ -63,7 +63,7 @@ public class AddressClient {
     }
 
     /** Compensation (best effort): a failure is only logged. */
-    public void delete(Long addressId) {
+    public void delete(String addressId) {
         try {
             routerClient.exchangeInternal(HttpMethod.DELETE, ADDRESSES_PATH + "/{id}", null, Void.class, addressId);
         } catch (RestClientException e) {

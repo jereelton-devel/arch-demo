@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.partnerintegration.database.model;
 import com.huntercodexs.cinegate.partnerintegration.database.converter.BaseUrlConverter;
 import com.huntercodexs.cinegate.partnerintegration.domain.BaseUrl;
 import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
+import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,12 +17,18 @@ import javax.persistence.*;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity(name = "partners")
-@Table(name = "partners", uniqueConstraints = @UniqueConstraint(name = "uk_partners_code", columnNames = "code"))
+@Table(name = "partners", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_partners_public_id", columnNames = "publicId"),
+        @UniqueConstraint(name = "uk_partners_code", columnNames = "code")})
 public class PartnerEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /*Spec 025: the only id that leaves this database*/
+    @Column(nullable = false, length = 36, updatable = false)
+    private String publicId = PublicId.newId();
 
     @Column(nullable = false, length = 40)
     private String code;

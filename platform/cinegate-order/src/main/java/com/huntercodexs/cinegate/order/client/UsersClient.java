@@ -67,7 +67,7 @@ public class UsersClient {
      * route). Empty when the user no longer exists or has no CPF: the invoice is issued without buyer. Other
      * failures -> 5008 (the invoice is not issued now, as when CINEGATE-INVOICE fails).
      */
-    public Optional<InvoiceBuyerCallDto> invoiceIdentity(UserId userId, long orderId) {
+    public Optional<InvoiceBuyerCallDto> invoiceIdentity(UserId userId, String orderId) {
         try {
             InvoiceBuyerCallDto buyer = routerClient.exchangeInternal(HttpMethod.GET, INVOICE_IDENTITY_PATH, null,
                     InvoiceBuyerCallDto.class, userId.value(), orderId).getBody();

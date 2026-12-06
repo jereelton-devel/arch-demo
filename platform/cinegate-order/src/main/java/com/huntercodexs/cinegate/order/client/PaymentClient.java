@@ -36,7 +36,7 @@ public class PaymentClient {
     RouterClient routerClient;
 
     /** expiresAt: PIX only, the QR code cannot be paid after the seat reservation ends (may be null). */
-    public PaymentResult pay(long orderId, Money amount, OrderPaymentRequestDto payment, LocalDateTime expiresAt) {
+    public PaymentResult pay(String orderId, Money amount, OrderPaymentRequestDto payment, LocalDateTime expiresAt) {
         PaymentCallRequestDto request = new PaymentCallRequestDto(orderId, amount.amount(), payment.getMethod(),
                 payment.getCardToken(), PIX.equals(payment.getMethod()) ? expiresAt : null);
         PaymentCallResponseDto response;

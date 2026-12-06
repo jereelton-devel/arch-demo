@@ -28,7 +28,9 @@ public class PersonalDataAccessLogEntity {
     @Column(length = 40)
     private String accessCode;
 
-    private Long requesterPartnerId;
+    /*public id of the partner (spec 025); subjectId is the internal id of the record in this database*/
+    @Column(length = 36)
+    private String requesterPartnerId;
 
     @Column(nullable = false, length = 20)
     private String subjectType;
@@ -42,7 +44,7 @@ public class PersonalDataAccessLogEntity {
     @Column(nullable = false)
     private LocalDateTime accessedAt;
 
-    public static PersonalDataAccessLogEntity invoiceToPartner(Long invoiceId, Long partnerId, String accessCode,
+    public static PersonalDataAccessLogEntity invoiceToPartner(Long invoiceId, String partnerId, String accessCode,
                                                                LocalDateTime now) {
         PersonalDataAccessLogEntity entry = new PersonalDataAccessLogEntity();
         entry.accessCode = accessCode == null || accessCode.trim().isEmpty() ? null : truncate(accessCode.trim(), 40);

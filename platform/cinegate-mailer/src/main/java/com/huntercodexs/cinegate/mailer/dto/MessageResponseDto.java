@@ -15,8 +15,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "Message Response")
 public class MessageResponseDto {
-    private Long id;
-    private Long userId;
+    private String id;
+    private String userId;
     private String recipient;
     private String subject;
     private String body;

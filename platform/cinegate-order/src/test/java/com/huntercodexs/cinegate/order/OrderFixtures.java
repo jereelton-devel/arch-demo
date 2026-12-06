@@ -23,13 +23,18 @@ import static org.mockito.Mockito.mock;
  */
 public final class OrderFixtures {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    public static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     public static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 12, 0);
     public static final LocalDateTime EXPIRES = NOW.plusMinutes(10);
-    public static final PartnerId PARTNER = PartnerId.of(1L);
+    public static final PartnerId PARTNER = PartnerId.of(uuid(1));
     public static final ShowtimeId SHOWTIME = ShowtimeId.of("1");
     public static final SeatSelection SEATS = SeatSelection.of(Arrays.asList("F7", "F8"));
     public static final ReservationCode CODE = ReservationCode.of("abc");
-    public static final PaymentId PIX_PAYMENT = PaymentId.of(13L);
+    public static final PaymentId PIX_PAYMENT = PaymentId.of(uuid(13));
 
     private OrderFixtures() {
     }
@@ -42,9 +47,11 @@ public final class OrderFixtures {
     }
 
     public static OrderEntity reserved(long id) {
-        OrderEntity order = OrderEntity.reserve(UserId.of(7L), PARTNER, showtime(), new Reservation(CODE, SEATS, EXPIRES),
+        OrderEntity order = OrderEntity.reserve(UserId.of(uuid(7)), PARTNER, showtime(), new Reservation(CODE, SEATS, EXPIRES),
                 OrderKey.of("key-" + id), NOW);
         ReflectionTestUtils.setField(order, "id", id);
+        /*spec 025: the public id of a fixture order is derived from its internal id (uuid(3) for order 3)*/
+        ReflectionTestUtils.setField(order, "publicId", uuid(id));
         return order;
     }
 
@@ -64,7 +71,7 @@ public final class OrderFixtures {
 
     public static OrderEntity paid(long id) {
         OrderEntity order = confirmed(id);
-        order.markPaid(PaymentId.of(11L), NOW);
+        order.markPaid(PaymentId.of(uuid(11)), NOW);
         order.attachInvoice(InvoiceNumber.of("SIM-2026-ABCDEF12"), NOW);
         order.markTicketsSent(NOW);
         return order;

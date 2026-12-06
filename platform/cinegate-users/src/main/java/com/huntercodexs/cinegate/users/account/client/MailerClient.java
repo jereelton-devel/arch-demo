@@ -24,7 +24,7 @@ public class MailerClient {
         this.routerClient = routerClient;
     }
 
-    public boolean send(Long userId, String subject, String body) {
+    public boolean send(String userId, String subject, String body) {
         Map<String, Object> request = new HashMap<>();
         request.put("userId", userId);
         request.put("subject", subject);

@@ -31,8 +31,8 @@ public class PartnerServiceTest {
     @Before
     public void setUp() {
         repository = mock(PartnerRepository.class);
-        when(repository.findById(1L)).thenReturn(Optional.of(partner));
-        when(repository.findById(2L)).thenReturn(Optional.empty());
+        when(repository.findByPublicId("00000000-0000-4000-8000-000000000001")).thenReturn(Optional.of(partner));
+        when(repository.findByPublicId("00000000-0000-4000-8000-000000000002")).thenReturn(Optional.empty());
         connector = mock(PartnerConnector.class);
         when(connector.type()).thenReturn(ConnectorType.SIMULATOR);
         service = new PartnerService();
@@ -53,7 +53,7 @@ public class PartnerServiceTest {
         when(connector.reserve(partner, ShowtimeId.of("1"), seats, IdempotencyKey.of("k-1"))).thenReturn(
                 new Reservation(ReservationCode.of("abc"), ShowtimeId.of("1"), seats, ReservationStatus.RESERVED, null));
 
-        ReservationDto reservation = service.reserve(PartnerScope.platform(), 1L, request("f7", "F8"), IdempotencyKey.of("k-1"));
+        ReservationDto reservation = service.reserve(PartnerScope.platform(), "00000000-0000-4000-8000-000000000001", request("f7", "F8"), IdempotencyKey.of("k-1"));
 
         assertEquals("abc", reservation.getCode());
         assertEquals(Arrays.asList("F7", "F8"), reservation.getSeats());
@@ -63,7 +63,7 @@ public class PartnerServiceTest {
     @Test
     public void unknownPartner() {
         try {
-            service.reserve(PartnerScope.platform(), 2L, request("F7"), null);
+            service.reserve(PartnerScope.platform(), "00000000-0000-4000-8000-000000000002", request("F7"), null);
             fail();
         } catch (ApiException e) {
             assertEquals(8001, e.getErrorCode());
@@ -73,7 +73,7 @@ public class PartnerServiceTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void repeatedSeatsAreRejectedBeforeCallingThePartner() {
-        service.reserve(PartnerScope.platform(), 1L, request("F7", "F7"), null);
+        service.reserve(PartnerScope.platform(), "00000000-0000-4000-8000-000000000001", request("F7", "F7"), null);
     }
 
     private static final PartnerScope CINE_DEMO = PartnerScope.fromHeader("CINE-DEMO");
@@ -88,16 +88,16 @@ public class PartnerServiceTest {
         assertEquals(0, service.partners(OTHER).size());
         assertEquals(1, service.partners(PartnerScope.platform()).size());
         assertEquals("CINE-DEMO", service.me(CINE_DEMO).getCode());
-        service.showtimes(CINE_DEMO, 1L);
+        service.showtimes(CINE_DEMO, "00000000-0000-4000-8000-000000000001");
         verify(connector).showtimes(partner);
     }
 
     @Test
     public void partnerScopeGets403ForOtherPartnersAndReservations() {
-        expectForbidden(() -> service.showtimes(OTHER, 1L));
-        expectForbidden(() -> service.showtimes(CINE_DEMO, 2L));
-        expectForbidden(() -> service.reserve(CINE_DEMO, 1L, request("F7"), null));
-        expectForbidden(() -> service.release(CINE_DEMO, 1L, "abc"));
+        expectForbidden(() -> service.showtimes(OTHER, "00000000-0000-4000-8000-000000000001"));
+        expectForbidden(() -> service.showtimes(CINE_DEMO, "00000000-0000-4000-8000-000000000002"));
+        expectForbidden(() -> service.reserve(CINE_DEMO, "00000000-0000-4000-8000-000000000001", request("F7"), null));
+        expectForbidden(() -> service.release(CINE_DEMO, "00000000-0000-4000-8000-000000000001", "abc"));
         expectForbidden(() -> service.me(PartnerScope.platform()));
         verify(connector, never()).reserve(any(), any(), any(), any());
     }
@@ -105,7 +105,7 @@ public class PartnerServiceTest {
     @Test
     public void platformGets404ForUnknownPartner() {
         try {
-            service.showtimes(PartnerScope.platform(), 2L);
+            service.showtimes(PartnerScope.platform(), "00000000-0000-4000-8000-000000000002");
             fail();
         } catch (ApiException e) {
             assertEquals(8001, e.getErrorCode());

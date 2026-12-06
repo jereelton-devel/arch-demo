@@ -75,9 +75,9 @@ public class OrderNotifier {
         return false;
     }
 
-    private void markNotified(Long paymentId) {
+    private void markNotified(String paymentId) {
         try {
-            repository.findById(paymentId).ifPresent(payment -> {
+            repository.findByPublicId(paymentId).ifPresent(payment -> {
                 payment.notified(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
                 repository.save(payment);
             });

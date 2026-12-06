@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class CustomerCredentialResponseDto {
 
-    private Long userId;
+    private String userId;
     private String email;
     private CustomerStatus status;
 

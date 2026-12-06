@@ -18,6 +18,7 @@ import org.springframework.web.client.ResourceAccessException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -46,13 +47,13 @@ public class InvoiceClientTest {
 
     private static InvoiceCallResponseDto invoice(String number) {
         InvoiceCallResponseDto dto = new InvoiceCallResponseDto();
-        dto.setId(1L);
+        dto.setId(uuid(1));
         dto.setNumber(number);
         return dto;
     }
 
     private String issue() {
-        return client.issue(10L, PartnerId.of(1L), Money.of(new BigDecimal("50.00")), "Pedido 10").toString();
+        return client.issue(uuid(10), PartnerId.of(uuid(1)), Money.of(new BigDecimal("50.00")), "Pedido 10").toString();
     }
 
     private void postAnswers(RuntimeException error) {
@@ -70,7 +71,7 @@ public class InvoiceClientTest {
     @Test
     public void alreadyIssuedReusesTheExistingInvoice() {
         postAnswers(error(HttpStatus.CONFLICT, 7002));
-        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(10L)))
+        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(uuid(10))))
                 .thenReturn(ResponseEntity.ok(new InvoiceCallResponseDto[]{invoice("SIM-2026-BBBB0002")}));
         assertEquals("SIM-2026-BBBB0002", issue());
     }
@@ -78,7 +79,7 @@ public class InvoiceClientTest {
     @Test
     public void alreadyIssuedButTheLookupFails() {
         postAnswers(error(HttpStatus.CONFLICT, 7002));
-        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(10L)))
+        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(uuid(10))))
                 .thenThrow(new ResourceAccessException("timeout"));
         assertFails();
     }
@@ -86,7 +87,7 @@ public class InvoiceClientTest {
     @Test
     public void alreadyIssuedButNotListed() {
         postAnswers(error(HttpStatus.CONFLICT, 7002));
-        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(10L)))
+        when(routerClient.exchange(eq(HttpMethod.GET), eq(LIST), isNull(), eq(InvoiceCallResponseDto[].class), eq(uuid(10))))
                 .thenReturn(ResponseEntity.ok(new InvoiceCallResponseDto[0]));
         assertFails();
     }
@@ -123,7 +124,7 @@ public class InvoiceClientTest {
         assertNull(((com.huntercodexs.cinegate.order.dto.sales.InvoiceCallRequestDto) body.getValue()).getBuyer());
         com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto buyer =
                 new com.huntercodexs.cinegate.order.dto.sales.InvoiceBuyerCallDto("Maria", "52998224725");
-        client.issue(10L, PartnerId.of(1L), Money.of(new BigDecimal("50.00")), "Pedido 10", buyer);
+        client.issue(uuid(10), PartnerId.of(uuid(1)), Money.of(new BigDecimal("50.00")), "Pedido 10", buyer);
         assertSame(buyer, ((com.huntercodexs.cinegate.order.dto.sales.InvoiceCallRequestDto) body.getValue()).getBuyer());
     }
 }

@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.invoice.dto;
 
+import com.huntercodexs.cinegate.invoice.domain.PublicId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,15 +18,16 @@ import java.math.BigDecimal;
 @Schema(name = "Invoice Request")
 public class InvoiceRequestDto {
 
-    @Schema(description = "Order (CINEGATE-ORDER)", example = "1", required = true)
+    @Schema(description = "Order (CINEGATE-ORDER), public id (UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34", required = true)
     @NotNull
-    @Positive
-    private Long orderId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String orderId;
 
-    @Schema(description = "Partner on whose behalf the invoice is issued", example = "1", required = true)
+    @Schema(description = "Partner on whose behalf the invoice is issued, public id (UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34",
+            required = true)
     @NotNull
-    @Positive
-    private Long partnerId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String partnerId;
 
     @Schema(description = "Amount (BRL)", example = "64.00", required = true)
     @NotNull

@@ -13,7 +13,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class MailerCallRequestDto {
-    private Long userId;
+    private String userId;
     private String subject;
     private String body;
 }

@@ -5,11 +5,13 @@
 
 CREATE TABLE IF NOT EXISTS `partners` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `publicId` char(36) NOT NULL,
   `code` varchar(40) NOT NULL,
   `name` varchar(120) NOT NULL,
   `baseUrl` varchar(200) NOT NULL,
   `connectorType` varchar(20) NOT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_partners_public_id` (`publicId`),
   UNIQUE KEY `uk_partners_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

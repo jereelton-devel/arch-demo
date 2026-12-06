@@ -14,6 +14,7 @@ serviço completa o resto pelo POSTAL-CODE.
 ## Dados e dependências
 - Banco `cinegate_user_addresses`: `user_addresses` (`userId` sem FK: cada serviço tem seu banco).
 - Chama (via ROUTER): USERS e POSTAL-CODE. Chamado por: operador e USERS (cadastro do cliente final).
+- Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) do endereço; `userId` é o id público do usuário (`char(36)`).
 
 ## Erros
 Faixa `3000`–`3099`.

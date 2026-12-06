@@ -55,7 +55,7 @@ diretamente.
 Isolamento futuro do tráfego B2B = um gateway dedicado a parceiros, e não expor o serviço.
 
 Cliente final (spec 015): app com client OAuth2 `cinegate_customer_app` (scope `customer`: `client_credentials` =
-token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`) e Access-Code `APP-WEB`
+token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`, com o id público do usuário) e Access-Code `APP-WEB`
 (`customerAccess=1`). O ROUTER exige que o token seja do client do Access-Code (`50014`), injeta `X-Customer-Id`
 (rejeita o header vindo do cliente, `50012`) e, sem cliente logado, só aceita as `anonymousRoutes` (`50013`). O USERS é
 dono da conta; o AUTHORIZATOR, da credencial (rotas `/internal/customers`). Os serviços que recebem `X-Customer-Id`
@@ -82,7 +82,7 @@ Ribbon, Hystrix, Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + My
 springdoc-openapi 1.6.4, JUnit 4 + Mockito.
 
 O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
-frontend Angular/Flutter. Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
+frontend em Flutter (web e mobile; decisão do usuário, 2026-12-06). Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
 ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 004 (caminho A, mantendo Eureka e Zuul).
 
 ## Build Maven: o POM agregador da raiz
@@ -174,13 +174,21 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   `cinegate-partner-edge`).
 - Pacote base `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/api/v1/cinegate` (prefixo único, spec 020), seguido do recurso (`/accounts/me`, `/orders`); o ROUTER roteia por recurso (uma rota Zuul por recurso). Serviços e módulos se chamam `cinegate-<nome>` / `CINEGATE-<NOME>` (spec 020).
 - Status check obrigatório: o ROUTER chama `{path}/cinegate-status` com basic auth = `eureka.security.login` antes de
-  repassar. Serviços novos usam `@GetMapping("/**/cinegate-status")` e ids restritos a dígitos (`{id:[0-9]+}`).
+  repassar. Serviços novos usam `@GetMapping("/**/cinegate-status")` e ids nos paths restritos ao UUID
+  (`{id:" + PublicId.PATTERN + "}`).
+- **Ids públicos (spec 025):** o id `AUTO_INCREMENT` de um registro **nunca sai do banco do serviço**. Entidade cujo id
+  é exposto (rota, resposta, corpo, header, token, evento, log, e-mail) ganha a coluna `publicId` `char(36)` (UUID v4,
+  `PublicId.newId()`, única, não nula e imutável). O campo JSON `id` é o `publicId`, a busca é `findByPublicId`, e as
+  referências a registros de outro serviço (`userId`, `orderId`, `partnerId`...) guardam e enviam o id público
+  (colunas `char(36)`, DTOs `String` validados com `@Pattern(regexp = PublicId.PATTERN)`). O `id` interno continua como
+  chave primária e nas FKs do próprio banco. Serviço novo copia `domain/PublicId` do `cinegate-users`.
 - **Serviços novos** (padrão de referência: `cinegate-users`): `config/error` (`ApiError` com faixa de códigos própria,
   `ApiException`, `ApiExceptionHandler`), corpo de erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper
   estático, timestamps UTC truncados em segundos (colunas `datetime`).
   Faixas: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
   INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (só rotas
-  internas; próximo serviço: 11000–11099).
+  internas; reservadas: CINEGATE-AUDIT 11000–11099 (spec 024) e CINEGATE-ROOM-EDITOR 12000–12099 (spec 009);
+  próximo serviço: 13000–13099).
   ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
   `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
   cliente logado, `50014` token de outro client que não o do Access-Code.

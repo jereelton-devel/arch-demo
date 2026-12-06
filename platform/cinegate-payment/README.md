@@ -18,6 +18,7 @@ adquirente. Hoje a adquirente é simulada (`SimulatedPaymentGateway`).
 ## Dados e dependências
 - Banco `cinegate_payment`: `payments`.
 - Chama: ORDER (`/internal/orders/{id}/payment-events`, conta interna). Chamado por: ORDER.
+- Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) do pagamento; `orderId` é o id público do pedido. Os jobs do PIX usam o id interno, que não sai do serviço.
 
 ## Jobs
 `PixExpirationJob` (expira PIX vencido) e `SimulatedPixSettler` (adquirente simulada: liquida o PIX após alguns segundos).

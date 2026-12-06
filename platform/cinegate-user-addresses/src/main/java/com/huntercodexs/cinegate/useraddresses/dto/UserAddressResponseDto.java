@@ -14,8 +14,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "User Address Response")
 public class UserAddressResponseDto {
-    private Long id;
-    private Long userId;
+    private String id;
+    private String userId;
     private String postalCode;
     private String street;
     private String number;

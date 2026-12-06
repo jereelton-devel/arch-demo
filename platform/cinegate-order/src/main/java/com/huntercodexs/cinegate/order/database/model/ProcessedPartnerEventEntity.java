@@ -24,7 +24,7 @@ public class ProcessedPartnerEventEntity {
     private Long id;
 
     @Convert(converter = PartnerIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private PartnerId partnerId;
 
     @Column(nullable = false, length = 100)

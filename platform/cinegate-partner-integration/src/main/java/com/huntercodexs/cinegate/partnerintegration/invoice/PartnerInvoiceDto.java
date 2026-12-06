@@ -18,9 +18,9 @@ import java.time.LocalDateTime;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(name = "Partner Invoice")
 public class PartnerInvoiceDto {
-    private Long id;
-    private Long orderId;
-    private Long partnerId;
+    private String id;
+    private String orderId;
+    private String partnerId;
     @Schema(example = "64.00")
     private BigDecimal amount;
     private String description;

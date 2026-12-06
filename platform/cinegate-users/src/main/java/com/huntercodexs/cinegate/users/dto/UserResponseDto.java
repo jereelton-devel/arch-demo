@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "User Response")
 public class UserResponseDto {
-    private Long id;
+    @Schema(description = "Public id (UUID, spec 025)")
+    private String id;
     private String name;
     private String email;
     private String phone;

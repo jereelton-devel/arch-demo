@@ -72,6 +72,7 @@ public class PartnerEventFlowTest {
         PartnerEntity partner = PartnerEntity.register("CINE-DEMO", "Cine Demo", BaseUrl.of("http://localhost:33010"),
                 ConnectorType.SIMULATOR);
         ReflectionTestUtils.setField(partner, "id", 1L);
+        ReflectionTestUtils.setField(partner, "publicId", "00000000-0000-4000-8000-000000000001");
         when(repository.findByCode("CINE-DEMO")).thenReturn(Optional.of(partner));
         when(eventRepository.findByPartnerIdAndEventId(anyLong(), any())).thenReturn(Optional.empty());
         when(eventRepository.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -145,7 +146,7 @@ public class PartnerEventFlowTest {
     @Test
     public void withoutPartnerCodeOrForAnotherPartner() throws Exception {
         send(null, TS, sign(TS, BODY), BODY).andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value(8008));
-        String other = BODY.replace("\"showtimeId\"", "\"partnerId\":2,\"showtimeId\"");
+        String other = BODY.replace("\"showtimeId\"", "\"partnerId\":\"00000000-0000-4000-8000-000000000002\",\"showtimeId\"");
         send("CINE-DEMO", TS, sign(TS, other), other)
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value(8008));
     }
@@ -162,14 +163,14 @@ public class PartnerEventFlowTest {
         ReservationDto dto = new ReservationDto();
         dto.setCode("r-1");
         dto.setStatus("RESERVED");
-        when(partners.reserve(any(), eq(1L), any(), eq(IdempotencyKey.of("order-7")))).thenReturn(dto);
+        when(partners.reserve(any(), eq("00000000-0000-4000-8000-000000000001"), any(), eq(IdempotencyKey.of("order-7")))).thenReturn(dto);
 
-        mvc.perform(post(API + "/partners/1/reservations").header("Idempotency-Key", "order-7")
+        mvc.perform(post(API + "/partners/00000000-0000-4000-8000-000000000001/reservations").header("Idempotency-Key", "order-7")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"showtimeId\":\"1\",\"seats\":[\"A1\"]}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("r-1"));
 
-        mvc.perform(post(API + "/partners/1/reservations").header("Idempotency-Key", "bad key")
+        mvc.perform(post(API + "/partners/00000000-0000-4000-8000-000000000001/reservations").header("Idempotency-Key", "bad key")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"showtimeId\":\"1\",\"seats\":[\"A1\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(8000));

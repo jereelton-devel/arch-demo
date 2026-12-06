@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.invoice.controller;
 
+import com.huntercodexs.cinegate.invoice.domain.PublicId;
 import com.huntercodexs.cinegate.invoice.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.invoice.dto.InvoiceRequestDto;
 import com.huntercodexs.cinegate.invoice.dto.InvoiceResponseDto;
@@ -39,15 +40,15 @@ public class InvoiceController {
 
     @Operation(summary = "List invoices (optionally of one order)")
     @GetMapping
-    public List<InvoiceResponseDto> list(@RequestParam(required = false) Long orderId) {
+    public List<InvoiceResponseDto> list(@RequestParam(required = false) String orderId) {
         return service.list(orderId);
     }
 
     @Operation(summary = "Get a invoice")
     @ApiResponse(responseCode = "404", description = "Invoice not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
-    public InvoiceResponseDto get(@PathVariable Long id) {
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
+    public InvoiceResponseDto get(@PathVariable String id) {
         return service.get(id);
     }
 }

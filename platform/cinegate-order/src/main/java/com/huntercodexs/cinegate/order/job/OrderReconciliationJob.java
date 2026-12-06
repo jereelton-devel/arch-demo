@@ -76,12 +76,12 @@ public class OrderReconciliationJob {
             case APPROVED:
             case REFUSED:
             case EXPIRED:
-                log.info("Order " + order.getId() + ": payment " + payment.getStatus() + " recovered by reconciliation");
+                log.info("Order " + order.getPublicId() + ": payment " + payment.getStatus() + " recovered by reconciliation");
                 return events.applyPayment(order, order.getPaymentId(), payment.getStatus());
             case PENDING:
                 return settlement.isPastGrace(order) ? settlement.expire(order) : order;
             default:
-                log.warn("Order " + order.getId() + " pending with payment " + payment.getStatus());
+                log.warn("Order " + order.getPublicId() + " pending with payment " + payment.getStatus());
                 return order;
         }
     }
@@ -93,7 +93,7 @@ public class OrderReconciliationJob {
             OrderEntity after = step.apply(order);
             return after.getStatus() != before || after.isRefundPending() != refundBefore ? 1 : 0;
         } catch (RuntimeException e) {
-            log.warn("Reconciliation of order " + order.getId() + " failed: " + e.getMessage());
+            log.warn("Reconciliation of order " + order.getPublicId() + " failed: " + e.getMessage());
             return 0;
         }
     }

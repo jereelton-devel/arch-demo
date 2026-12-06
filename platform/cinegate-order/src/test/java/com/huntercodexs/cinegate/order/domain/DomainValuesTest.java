@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -15,8 +16,9 @@ public class DomainValuesTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    public void idsArePositive() {
-        UserId.of(0L);
+    public void idsArePublicUuids() {
+        /*spec 025: a sequential id is not accepted as a reference to another service*/
+        UserId.of("7");
     }
 
     @Test(expected = IllegalArgumentException.class)

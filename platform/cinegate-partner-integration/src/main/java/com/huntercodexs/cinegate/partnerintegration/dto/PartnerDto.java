@@ -12,7 +12,8 @@ import lombok.Setter;
 @AllArgsConstructor
 @Schema(name = "Partner", description = "Partner (cinema operator). URL and credentials are never exposed")
 public class PartnerDto {
-    private Long id;
+    @Schema(description = "Public id (UUID, spec 025)")
+    private String id;
     @Schema(example = "CINE-DEMO")
     private String code;
     @Schema(example = "Cine Demo")

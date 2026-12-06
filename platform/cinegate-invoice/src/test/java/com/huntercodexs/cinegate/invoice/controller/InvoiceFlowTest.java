@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.hamcrest.Matchers.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -44,6 +45,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * (complete CPF, access recorded).
  */
 public class InvoiceFlowTest {
+
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
 
     private static final String PREFIX = "/huntercodexs/api/v1/cinegate";
     private static final String INVOICES = PREFIX + "/invoices";
@@ -65,13 +71,15 @@ public class InvoiceFlowTest {
             InvoiceEntity entity = i.getArgument(0);
             if (entity.getId() == null) {
                 ReflectionTestUtils.setField(entity, "id", table.size() + 1L);
+                ReflectionTestUtils.setField(entity, "publicId", uuid(table.size() + 1L));
             }
             table.put(entity.getId(), entity);
             return entity;
         });
         when(repository.existsByOrderId(any(OrderId.class)))
                 .thenAnswer(i -> table.values().stream().anyMatch(v -> v.getOrderId().equals(i.getArgument(0))));
-        when(repository.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(table.get(i.<Long>getArgument(0))));
+        when(repository.findByPublicId(anyString())).thenAnswer(i -> table.values().stream()
+                .filter(v -> v.getPublicId().equals(i.getArgument(0))).findFirst());
         when(repository.findAllByOrderByIdAsc()).thenAnswer(i -> new ArrayList<>(table.values()));
         when(repository.findByPartnerIdOrderByIdAsc(any(PartnerId.class))).thenAnswer(i -> {
             List<InvoiceEntity> found = new ArrayList<>();
@@ -122,8 +130,13 @@ public class InvoiceFlowTest {
         return mvc.perform(post(INVOICES).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    /*public id (spec 025); 0 stands for an invalid id*/
+    private static String ref(long n) {
+        return n == 0 ? "0" : uuid(n);
+    }
+
     private static String invoice(long orderId, String amount, String description) {
-        return "{\"orderId\":" + orderId + ",\"partnerId\":1,\"amount\":" + amount
+        return "{\"orderId\":\"" + ref(orderId) + "\",\"partnerId\":\"" + uuid(1) + "\",\"amount\":" + amount
                 + (description == null ? "" : ",\"description\":\"" + description + "\"") + "}";
     }
 
@@ -137,9 +150,9 @@ public class InvoiceFlowTest {
     public void issueOnBehalfOfThePartner() throws Exception {
         issue(invoice(10, "57.6", "Ingressos - O Ultimo Algoritmo"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.orderId").value(10))
-                .andExpect(jsonPath("$.partnerId").value(1))
+                .andExpect(jsonPath("$.id").value("00000000-0000-4000-8000-000000000001"))
+                .andExpect(jsonPath("$.orderId").value("00000000-0000-4000-8000-000000000010"))
+                .andExpect(jsonPath("$.partnerId").value("00000000-0000-4000-8000-000000000001"))
                 .andExpect(jsonPath("$.amount").value(57.6))
                 .andExpect(jsonPath("$.description").value("Ingressos - O Ultimo Algoritmo"))
                 .andExpect(jsonPath("$.number", org.hamcrest.Matchers.startsWith("SIM-")))
@@ -155,9 +168,9 @@ public class InvoiceFlowTest {
     public void defaultDescription() throws Exception {
         issue(invoice(10, "32.00", null))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido 10"));
+                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido " + uuid(10)));
         issue(invoice(11, "32.00", "  "))
-                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido 11"));
+                .andExpect(jsonPath("$.description").value("Ingressos de cinema - pedido " + uuid(11)));
     }
 
     @Test
@@ -198,7 +211,7 @@ public class InvoiceFlowTest {
     /* ---------- buyer on the invoice (spec 016) ---------- */
 
     private static String invoiceWithBuyer(long orderId, long partnerId, String buyer) {
-        return "{\"orderId\":" + orderId + ",\"partnerId\":" + partnerId + ",\"amount\":32.00," + buyer + "}";
+        return "{\"orderId\":\"" + ref(orderId) + "\",\"partnerId\":\"" + ref(partnerId) + "\",\"amount\":32.00," + buyer + "}";
     }
 
     @Test
@@ -219,9 +232,9 @@ public class InvoiceFlowTest {
         assertEquals("52998224725", table.get(1L).getBuyerDocument().value());
         assertEquals("Maria Souza", table.get(1L).getBuyerName());
 
-        mvc.perform(get(INVOICES + "/1")).andExpect(jsonPath("$.buyer.document").value("***.982.247-**"));
+        mvc.perform(get(INVOICES + "/00000000-0000-4000-8000-000000000001")).andExpect(jsonPath("$.buyer.document").value("***.982.247-**"));
         mvc.perform(get(INVOICES)).andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"));
-        mvc.perform(get(INVOICES).param("orderId", "10")).andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"));
+        mvc.perform(get(INVOICES).param("orderId", "00000000-0000-4000-8000-000000000010")).andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"));
         assertTrue(accessLog.isEmpty());
     }
 
@@ -245,10 +258,10 @@ public class InvoiceFlowTest {
     public void issuingPartnerSeesTheCompleteBuyerAndTheAccessIsRecorded() throws Exception {
         issue(invoiceWithBuyer(10, 1, BUYER)).andExpect(status().isCreated());
 
-        mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "1").header("Access-Code", "SYS-INTERNAL"))
+        mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full").param("partnerId", "00000000-0000-4000-8000-000000000001").header("Access-Code", "SYS-INTERNAL"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.partnerId").value(1))
+                .andExpect(jsonPath("$.id").value("00000000-0000-4000-8000-000000000001"))
+                .andExpect(jsonPath("$.partnerId").value("00000000-0000-4000-8000-000000000001"))
                 .andExpect(jsonPath("$.number").isString())
                 .andExpect(jsonPath("$.buyer.name").value("Maria Souza"))
                 .andExpect(jsonPath("$.buyer.document").value("52998224725"));
@@ -256,7 +269,7 @@ public class InvoiceFlowTest {
         assertEquals(1, accessLog.size());
         PersonalDataAccessLogEntity entry = accessLog.get(0);
         assertEquals("SYS-INTERNAL", entry.getAccessCode());
-        assertEquals(Long.valueOf(1), entry.getRequesterPartnerId());
+        assertEquals(uuid(1), entry.getRequesterPartnerId());
         assertEquals("INVOICE", entry.getSubjectType());
         assertEquals(Long.valueOf(1), entry.getSubjectId());
         assertEquals("PARTNER_OWN_INVOICE", entry.getPurpose());
@@ -266,17 +279,17 @@ public class InvoiceFlowTest {
     @Test
     public void otherPartnerDoesNotSeeTheInvoice() throws Exception {
         issue(invoiceWithBuyer(10, 1, BUYER)).andExpect(status().isCreated());
-        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "2")), 404, 7001)
+        error(mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full").param("partnerId", "00000000-0000-4000-8000-000000000002")), 404, 7001)
                 .andExpect(jsonPath("$.message").value("Invoice not found"))
                 .andExpect(content().string(not(containsString("52998224725"))));
-        error(mvc.perform(get(INTERNAL + "/99/full").param("partnerId", "1")), 404, 7001);
+        error(mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000099/full").param("partnerId", "00000000-0000-4000-8000-000000000001")), 404, 7001);
         assertTrue(accessLog.isEmpty());
     }
 
     @Test
     public void invoiceWithoutBuyerIsNotRecorded() throws Exception {
         issue(invoice(10, "32.00", null)).andExpect(status().isCreated());
-        mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "1"))
+        mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full").param("partnerId", "00000000-0000-4000-8000-000000000001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.buyer").doesNotExist());
         assertTrue(accessLog.isEmpty());
@@ -288,19 +301,19 @@ public class InvoiceFlowTest {
         issue(invoice(11, "32.00", null)).andExpect(status().isCreated());
         issue(invoiceWithBuyer(12, 2, BUYER)).andExpect(status().isCreated());
 
-        mvc.perform(get(INTERNAL).param("partnerId", "1"))
+        mvc.perform(get(INTERNAL).param("partnerId", "00000000-0000-4000-8000-000000000001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].orderId").value(10))
+                .andExpect(jsonPath("$[0].orderId").value("00000000-0000-4000-8000-000000000010"))
                 .andExpect(jsonPath("$[0].buyer.document").value("***.982.247-**"))
-                .andExpect(jsonPath("$[1].orderId").value(11))
+                .andExpect(jsonPath("$[1].orderId").value("00000000-0000-4000-8000-000000000011"))
                 .andExpect(jsonPath("$[1].buyer").doesNotExist())
                 .andExpect(content().string(not(containsString("52998224725"))));
-        mvc.perform(get(INTERNAL).param("partnerId", "1").param("orderId", "10")).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get(INTERNAL).param("partnerId", "00000000-0000-4000-8000-000000000001").param("orderId", "00000000-0000-4000-8000-000000000010")).andExpect(jsonPath("$", hasSize(1)));
         /*order of another partner: empty, as if it did not exist*/
-        mvc.perform(get(INTERNAL).param("partnerId", "1").param("orderId", "12")).andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(get(INTERNAL).param("partnerId", "2"))
-                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].orderId").value(12));
+        mvc.perform(get(INTERNAL).param("partnerId", "00000000-0000-4000-8000-000000000001").param("orderId", "00000000-0000-4000-8000-000000000012")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get(INTERNAL).param("partnerId", "00000000-0000-4000-8000-000000000002"))
+                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].orderId").value("00000000-0000-4000-8000-000000000012"));
         error(mvc.perform(get(INTERNAL)), 400, 7000);
         error(mvc.perform(get(INTERNAL).param("partnerId", "0")), 400, 7000);
         assertTrue(accessLog.isEmpty());
@@ -308,11 +321,11 @@ public class InvoiceFlowTest {
 
     @Test
     public void internalRouteValidation() throws Exception {
-        error(mvc.perform(get(INTERNAL + "/1/full")), 400, 7000);
-        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "0")), 400, 7000)
+        error(mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full")), 400, 7000);
+        error(mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full").param("partnerId", "0")), 400, 7000)
                 .andExpect(jsonPath("$.message", containsString("invalid partnerId: 0")));
-        error(mvc.perform(get(INTERNAL + "/1/full").param("partnerId", "x")), 400, 7000);
-        mvc.perform(get(INTERNAL + "/abc/full").param("partnerId", "1")).andExpect(status().isNotFound());
+        error(mvc.perform(get(INTERNAL + "/00000000-0000-4000-8000-000000000001/full").param("partnerId", "x")), 400, 7000);
+        mvc.perform(get(INTERNAL + "/abc/full").param("partnerId", "00000000-0000-4000-8000-000000000001")).andExpect(status().isNotFound());
         verifyZeroInteractions(accessLogRepository);
     }
 
@@ -324,17 +337,17 @@ public class InvoiceFlowTest {
         issue(invoice(11, "64.00", null)).andExpect(status().isCreated());
 
         mvc.perform(get(INVOICES)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
-        mvc.perform(get(INVOICES).param("orderId", "11"))
+        mvc.perform(get(INVOICES).param("orderId", "00000000-0000-4000-8000-000000000011"))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].amount").value(64.0));
-        mvc.perform(get(INVOICES).param("orderId", "99")).andExpect(jsonPath("$", hasSize(0)));
-        /*current behavior: the value object refuses ids below 1*/
+        mvc.perform(get(INVOICES).param("orderId", "00000000-0000-4000-8000-000000000099")).andExpect(jsonPath("$", hasSize(0)));
+        /*spec 025: the value object refuses anything that is not a public id (UUID)*/
         error(mvc.perform(get(INVOICES).param("orderId", "0")), 400, 7000)
                 .andExpect(jsonPath("$.message", containsString("invalid orderId: 0")));
         error(mvc.perform(get(INVOICES).param("orderId", "x")), 400, 7000);
 
-        mvc.perform(get(INVOICES + "/2")).andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value(11));
-        error(mvc.perform(get(INVOICES + "/99")), 404, 7001).andExpect(jsonPath("$.message").value("Invoice not found"));
+        mvc.perform(get(INVOICES + "/00000000-0000-4000-8000-000000000002")).andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value("00000000-0000-4000-8000-000000000011"));
+        error(mvc.perform(get(INVOICES + "/00000000-0000-4000-8000-000000000099")), 404, 7001).andExpect(jsonPath("$.message").value("Invoice not found"));
         mvc.perform(get(INVOICES + "/abc")).andExpect(status().isNotFound());
     }
 
@@ -342,20 +355,20 @@ public class InvoiceFlowTest {
 
     @Test
     public void invoicesCannotBeChangedOrRemoved() throws Exception {
-        error(mvc.perform(delete(INVOICES + "/1")), 405, 405);
-        error(mvc.perform(put(INVOICES + "/1")), 405, 405);
+        error(mvc.perform(delete(INVOICES + "/00000000-0000-4000-8000-000000000001")), 405, 405);
+        error(mvc.perform(put(INVOICES + "/00000000-0000-4000-8000-000000000001")), 405, 405);
     }
 
     @Test
     public void unexpectedErrorIsUnknown() throws Exception {
-        when(repository.findById(anyLong())).thenThrow(new IllegalStateException("Communications link failure"));
-        error(mvc.perform(get(INVOICES + "/1")), 500, 7099).andExpect(jsonPath("$.message").value("Unknown error"));
+        when(repository.findByPublicId(anyString())).thenThrow(new IllegalStateException("Communications link failure"));
+        error(mvc.perform(get(INVOICES + "/00000000-0000-4000-8000-000000000001")), 500, 7099).andExpect(jsonPath("$.message").value("Unknown error"));
     }
 
     @Test
     public void statusCheck() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/invoices", "/invoices/1", "/internal/invoices", "/internal/invoices/1/full"}) {
+        for (String path : new String[]{"/invoices", "/invoices/00000000-0000-4000-8000-000000000001", "/internal/invoices", "/internal/invoices/00000000-0000-4000-8000-000000000001/full"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));

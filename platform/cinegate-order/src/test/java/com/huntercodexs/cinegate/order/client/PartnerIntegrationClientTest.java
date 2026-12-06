@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,7 +63,7 @@ public class PartnerIntegrationClientTest {
                 eq(PartnerIntegrationClient.RESERVATIONS_PATH), any(), eq(IntegrationReservationDto.class), any()))
                 .thenReturn(ResponseEntity.ok(dto));
 
-        Reservation reservation = client.reserve(PartnerId.of(1L), ShowtimeId.of("1"), SEATS, OrderKey.of("key-1"));
+        Reservation reservation = client.reserve(PartnerId.of(uuid(1)), ShowtimeId.of("1"), SEATS, OrderKey.of("key-1"));
 
         assertEquals(new Reservation(ReservationCode.of("abc"), SEATS, LocalDateTime.of(2026, 12, 3, 12, 10)), reservation);
         assertEquals("key-1", headers.getValue().getFirst("Idempotency-Key"));
@@ -82,7 +83,7 @@ public class PartnerIntegrationClientTest {
         when(routerClient.exchange(eq(HttpMethod.GET), eq(PartnerIntegrationClient.SHOWTIME_PATH), any(),
                 eq(IntegrationShowtimeDto.class), any(), any())).thenReturn(ResponseEntity.ok(dto));
 
-        Showtime showtime = client.showtime(PartnerId.of(1L), ShowtimeId.of("1"));
+        Showtime showtime = client.showtime(PartnerId.of(uuid(1)), ShowtimeId.of("1"));
 
         assertEquals(2, showtime.getTicketTypes().size());
         assertEquals(Money.of("16"), showtime.ticketType(TicketTypeCode.of("MEIA_IDOSO")).get().getPrice());
@@ -106,7 +107,7 @@ public class PartnerIntegrationClientTest {
         setUp();
         reserveAnswers(error);
         try {
-            client.reserve(PartnerId.of(1L), ShowtimeId.of("1"), SEATS, OrderKey.of("k"));
+            client.reserve(PartnerId.of(uuid(1)), ShowtimeId.of("1"), SEATS, OrderKey.of("k"));
             fail();
         } catch (ApiException e) {
             assertEquals(errorCode, e.getErrorCode());

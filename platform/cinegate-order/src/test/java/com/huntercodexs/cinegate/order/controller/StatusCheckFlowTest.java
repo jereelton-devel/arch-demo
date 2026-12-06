@@ -30,12 +30,12 @@ public class StatusCheckFlowTest {
     private static final String LOGIN = "cinegate:secret";
     private static final String[] ROUTES = {
             "/orders",
-            "/orders/1",
-            "/orders/1/tickets",
-            "/orders/1/confirm",
-            "/orders/1/pay",
-            "/orders/1/cancel",
-            "/internal/orders/1/payment-events",
+            "/orders/00000000-0000-4000-8000-000000000001",
+            "/orders/00000000-0000-4000-8000-000000000001/tickets",
+            "/orders/00000000-0000-4000-8000-000000000001/confirm",
+            "/orders/00000000-0000-4000-8000-000000000001/pay",
+            "/orders/00000000-0000-4000-8000-000000000001/cancel",
+            "/internal/orders/00000000-0000-4000-8000-000000000001/payment-events",
             "/internal/partner-events"
     };
 

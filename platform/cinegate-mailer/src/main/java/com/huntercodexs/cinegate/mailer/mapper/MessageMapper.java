@@ -10,7 +10,7 @@ public final class MessageMapper {
 
     public static MessageResponseDto toResponse(MessageEntity entity) {
         MessageResponseDto response = new MessageResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setUserId(entity.getUserId());
         response.setRecipient(entity.getRecipient());
         response.setSubject(entity.getSubject());

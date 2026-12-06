@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.mailer.dto;
 
+import com.huntercodexs.cinegate.mailer.domain.PublicId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.ToString;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
 @Getter
@@ -17,9 +19,11 @@ import javax.validation.constraints.Size;
 @Schema(name = "Message Request", description = "Email sent to the address registered in CINEGATE-USERS")
 public class MessageRequestDto {
 
-    @Schema(description = "User id (CINEGATE-USERS)", example = "1", required = true)
+    @Schema(description = "Public id of the user (CINEGATE-USERS, UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34",
+            required = true)
     @NotNull
-    private Long userId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String userId;
 
     @Schema(description = "Subject", example = "Bem-vindo(a)!", required = true)
     @NotBlank

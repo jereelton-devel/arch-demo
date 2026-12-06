@@ -6,15 +6,15 @@ import javax.persistence.AttributeConverter;
 import javax.persistence.Converter;
 
 @Converter
-public class OrderIdConverter implements AttributeConverter<OrderId, Long> {
+public class OrderIdConverter implements AttributeConverter<OrderId, String> {
 
     @Override
-    public Long convertToDatabaseColumn(OrderId attribute) {
+    public String convertToDatabaseColumn(OrderId attribute) {
         return attribute == null ? null : attribute.value();
     }
 
     @Override
-    public OrderId convertToEntityAttribute(Long column) {
+    public OrderId convertToEntityAttribute(String column) {
         return column == null ? null : OrderId.of(column);
     }
 }

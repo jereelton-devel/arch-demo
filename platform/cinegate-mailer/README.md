@@ -15,6 +15,7 @@ endereço, envia por SMTP e guarda o histórico.
 ## Dados e dependências
 - Banco `cinegate_mailer`: `messages`.
 - Chama: USERS (via ROUTER) e o servidor SMTP. Chamado por: USERS, ORDER e operador.
+- Ids públicos (spec 025): `{id}` e `id` são o `publicId` (UUID) da mensagem; `userId` é o id público do usuário (`char(36)`).
 
 ## Erros
 Faixa `4000`–`4099` (`4099` em falha de envio).

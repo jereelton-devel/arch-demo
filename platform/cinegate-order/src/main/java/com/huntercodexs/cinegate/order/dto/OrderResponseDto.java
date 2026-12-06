@@ -16,9 +16,10 @@ import java.util.List;
 @NoArgsConstructor
 @Schema(name = "Order Response")
 public class OrderResponseDto {
-    private Long id;
-    private Long userId;
-    private Long partnerId;
+    @Schema(description = "Public id (UUID, spec 025)")
+    private String id;
+    private String userId;
+    private String partnerId;
     private String showtimeId;
     private String movieTitle;
     private LocalDateTime startsAt;
@@ -42,7 +43,7 @@ public class OrderResponseDto {
             "PARTNER_RELEASED", "SHOWTIME_CANCELED", "RESERVATION_LOST"})
     private String cancelReason;
     @Schema(description = "Payment in CINEGATE-PAYMENT (after POST /orders/{id}/pay)")
-    private Long paymentId;
+    private String paymentId;
     @Schema(description = "PIX to pay (PAYMENT_PENDING only)")
     private PixDto pix;
     @Schema(description = "Refund requested to CINEGATE-PAYMENT (RESERVATION_LOST, REFUNDED or a PIX paid late)")

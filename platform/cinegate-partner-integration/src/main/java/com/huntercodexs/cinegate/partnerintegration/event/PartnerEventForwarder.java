@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnerintegration.event;
 
+import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerRepository;
+import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.config.router.RouterClient;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEventEntity;
 import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerEventRepository;
@@ -34,6 +36,9 @@ public class PartnerEventForwarder {
     PartnerEventRepository repository;
 
     @Autowired
+    PartnerRepository partners;
+
+    @Autowired
     Clock clock;
 
     @Value("${order.partner-events-path}")
@@ -60,7 +65,11 @@ public class PartnerEventForwarder {
         }
         boolean delivered;
         try {
-            routerClient.exchangeInternal(HttpMethod.POST, orderPath, toOrder(event), String.class);
+            /*CINEGATE-ORDER knows the partner by its public id (spec 025)*/
+            PartnerEntity partner = partners.findById(event.getPartnerId())
+                    .orElseThrow(() -> new IllegalStateException("partner " + event.getPartnerId() + " not found"));
+            routerClient.exchangeInternal(HttpMethod.POST, orderPath, toOrder(event, partner.getPublicId()),
+                    String.class);
             event.forwarded(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
             delivered = true;
             log.info("Partner event forwarded to CINEGATE-ORDER: " + event.getEventId());
@@ -74,10 +83,10 @@ public class PartnerEventForwarder {
         return delivered;
     }
 
-    static ForwardedPartnerEventDto toOrder(PartnerEventEntity event) {
+    static ForwardedPartnerEventDto toOrder(PartnerEventEntity event, String partnerPublicId) {
         ForwardedPartnerEventDto dto = new ForwardedPartnerEventDto();
         dto.setEventId(event.getEventId());
-        dto.setPartnerId(event.getPartnerId());
+        dto.setPartnerId(partnerPublicId);
         dto.setType(event.getType().name());
         dto.setShowtimeId(event.getShowtimeId());
         dto.setReservationCode(event.getReservationCode());

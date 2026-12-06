@@ -52,22 +52,22 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponseDto get(Long id) {
+    public UserResponseDto get(String id) {
         return UserMapper.toResponse(find(id));
     }
 
     @Transactional
-    public UserResponseDto update(Long id, UserRequestDto request) {
+    public UserResponseDto update(String id, UserRequestDto request) {
         UserEntity entity = find(id);
         ensureCustomerEmailIsKept(entity, request.getEmail());
-        ensureEmailIsFree(request.getEmail(), id);
+        ensureEmailIsFree(request.getEmail(), entity.getId());
         UserMapper.copyToEntity(request, entity);
         entity.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC).withNano(0));
         return UserMapper.toResponse(save(entity));
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(String id) {
         UserEntity user = find(id);
         userRepository.delete(user);
         /*spec 015: a self signed-up customer (has a CPF) also loses the login credential (best effort)*/
@@ -76,8 +76,8 @@ public class UserService {
         }
     }
 
-    private UserEntity find(Long id) {
-        return userRepository.findById(id).orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
+    private UserEntity find(String id) {
+        return userRepository.findByPublicId(id).orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
     }
 
     /**

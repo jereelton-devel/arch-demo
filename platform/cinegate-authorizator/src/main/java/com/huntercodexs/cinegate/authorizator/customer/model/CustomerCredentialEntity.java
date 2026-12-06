@@ -26,8 +26,9 @@ public class CustomerCredentialEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Long userId;
+    /*public id of the user in CINEGATE-USERS (spec 025)*/
+    @Column(nullable = false, length = 36)
+    private String userId;
 
     @Column(nullable = false, length = 160)
     private String email;
@@ -51,7 +52,7 @@ public class CustomerCredentialEntity {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    public static CustomerCredentialEntity pending(Long userId, String email, String passwordHash, LocalDateTime now) {
+    public static CustomerCredentialEntity pending(String userId, String email, String passwordHash, LocalDateTime now) {
         CustomerCredentialEntity entity = new CustomerCredentialEntity();
         entity.userId = userId;
         entity.email = normalizeEmail(email);
@@ -66,7 +67,7 @@ public class CustomerCredentialEntity {
         return email == null ? null : email.trim().toLowerCase();
     }
 
-    public static String principalOf(Long userId) {
+    public static String principalOf(String userId) {
         return PRINCIPAL_PREFIX + userId;
     }
 

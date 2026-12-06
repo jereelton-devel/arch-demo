@@ -54,7 +54,7 @@ public class MessageFlowTest {
     private static final String MESSAGES = PREFIX + "/messages";
     private static final String USER_PATH = "/huntercodexs/api/v1/cinegate/users/{id}";
     private static final String LOGIN = "cinegate:secret";
-    private static final String BODY = "{\"userId\":42,\"subject\":\"Seu ingresso\",\"body\":\"Sessao 19h, assento C3\"}";
+    private static final String BODY = "{\"userId\":\"00000000-0000-4000-8000-000000000042\",\"subject\":\"Seu ingresso\",\"body\":\"Sessao 19h, assento C3\"}";
 
     private final Map<Long, MessageEntity> table = new TreeMap<>();
     private RouterClient router;
@@ -75,9 +75,10 @@ public class MessageFlowTest {
             table.put(entity.getId(), entity);
             return entity;
         });
-        when(repository.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(table.get(i.<Long>getArgument(0))));
+        when(repository.findByPublicId(anyString())).thenAnswer(i -> table.values().stream()
+                .filter(m -> m.getPublicId().equals(i.getArgument(0))).findFirst());
         when(repository.findAllByOrderByIdAsc()).thenAnswer(i -> new ArrayList<>(table.values()));
-        when(repository.findByUserIdOrderByIdAsc(anyLong())).thenAnswer(i -> {
+        when(repository.findByUserIdOrderByIdAsc(anyString())).thenAnswer(i -> {
             List<MessageEntity> found = new ArrayList<>();
             table.values().stream().filter(m -> m.getUserId().equals(i.getArgument(0))).forEach(found::add);
             return found;
@@ -105,10 +106,16 @@ public class MessageFlowTest {
                         Jackson2ObjectMapperBuilder.json().featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build()))
                 .build();
 
-        user(42L, "maria@example.com");
+        user("00000000-0000-4000-8000-000000000042", "maria@example.com");
     }
 
-    private void user(Long id, String email) {
+    /*public id (spec 025) of the message stored with the internal id; a fixed UUID when there is none*/
+    private String messageId(long internalId) {
+        MessageEntity entity = table.get(internalId);
+        return entity == null ? "00000000-0000-4000-8000-000000000099" : entity.getPublicId();
+    }
+
+    private void user(String id, String email) {
         UserDto user = new UserDto();
         user.setId(id);
         user.setName("Maria");
@@ -140,8 +147,8 @@ public class MessageFlowTest {
     public void sendsToTheEmailOfTheUserAndRecordsItAsSent() throws Exception {
         send(BODY)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.userId").value(42))
+                .andExpect(jsonPath("$.id").value(messageId(1)))
+                .andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000042"))
                 .andExpect(jsonPath("$.recipient").value("maria@example.com"))
                 .andExpect(jsonPath("$.subject").value("Seu ingresso"))
                 .andExpect(jsonPath("$.body").value("Sessao 19h, assento C3"))
@@ -150,7 +157,7 @@ public class MessageFlowTest {
                 .andExpect(jsonPath("$.createdAt").isString())
                 .andExpect(jsonPath("$.sentAt").isString());
 
-        verify(router).exchange(HttpMethod.GET, USER_PATH, null, UserDto.class, 42L);
+        verify(router).exchange(HttpMethod.GET, USER_PATH, null, UserDto.class, "00000000-0000-4000-8000-000000000042");
         ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(mail.capture());
         assertEquals("no-reply@cinegate.local", mail.getValue().getFrom());
@@ -164,7 +171,7 @@ public class MessageFlowTest {
     public void sendValidation() throws Exception {
         error(send("{}"), 400, 4000)
                 .andExpect(jsonPath("$.message").value("Invalid data, please check the request [body, subject, userId]"));
-        error(send("{\"userId\":42,\"subject\":\" \",\"body\":\"x\"}"), 400, 4000)
+        error(send("{\"userId\":\"00000000-0000-4000-8000-000000000042\",\"subject\":\" \",\"body\":\"x\"}"), 400, 4000)
                 .andExpect(jsonPath("$.message", containsString("[subject]")));
         error(send("not-json"), 400, 4000);
         verifyZeroInteractions(router, mailSender);
@@ -177,7 +184,7 @@ public class MessageFlowTest {
         error(send(BODY), 422, 4002).andExpect(jsonPath("$.message").value("User not found"));
 
         /*an answer without email is treated as an unknown user too*/
-        user(42L, null);
+        user("00000000-0000-4000-8000-000000000042", null);
         error(send(BODY), 422, 4002);
         verifyZeroInteractions(mailSender);
         assertTrue(table.isEmpty());
@@ -199,14 +206,14 @@ public class MessageFlowTest {
     public void smtpFailureIsRecordedAndAnsweredAsBadGateway() throws Exception {
         doThrow(new MailSendException("Mail server connection failed")).when(mailSender).send(any(SimpleMailMessage.class));
         error(send(BODY), 502, 4004)
-                .andExpect(jsonPath("$.message").value("Email could not be sent (SMTP failure) - message id 1"));
+                .andExpect(jsonPath("$.message").value("Email could not be sent (SMTP failure) - message id " + messageId(1)));
 
         MessageEntity failed = table.get(1L);
         assertEquals(MessageStatus.FAILED, failed.getStatus());
         assertEquals("Mail server connection failed", failed.getErrorMessage());
         assertNull(failed.getSentAt());
 
-        mvc.perform(get(MESSAGES + "/1"))
+        mvc.perform(get(MESSAGES + "/" + messageId(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.errorMessage").value("Mail server connection failed"))
@@ -235,18 +242,18 @@ public class MessageFlowTest {
     @Test
     public void listAllOrByUserAndGetOne() throws Exception {
         send(BODY).andExpect(status().isCreated());
-        user(7L, "joao@example.com");
-        send(BODY.replace("42", "7")).andExpect(status().isCreated());
+        user("00000000-0000-4000-8000-000000000007", "joao@example.com");
+        send(BODY.replace("00000000-0000-4000-8000-000000000042", "00000000-0000-4000-8000-000000000007")).andExpect(status().isCreated());
 
         mvc.perform(get(MESSAGES)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
-        mvc.perform(get(MESSAGES).param("userId", "7"))
+        mvc.perform(get(MESSAGES).param("userId", "00000000-0000-4000-8000-000000000007"))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].recipient").value("joao@example.com"));
-        mvc.perform(get(MESSAGES).param("userId", "99")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get(MESSAGES).param("userId", "00000000-0000-4000-8000-000000000099")).andExpect(jsonPath("$", hasSize(0)));
         error(mvc.perform(get(MESSAGES).param("userId", "x")), 400, 4000);
 
-        mvc.perform(get(MESSAGES + "/2")).andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(7));
-        error(mvc.perform(get(MESSAGES + "/99")), 404, 4001).andExpect(jsonPath("$.message").value("Message not found"));
+        mvc.perform(get(MESSAGES + "/" + table.get(2L).getPublicId())).andExpect(status().isOk()).andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000007"));
+        error(mvc.perform(get(MESSAGES + "/00000000-0000-4000-8000-000000000099")), 404, 4001).andExpect(jsonPath("$.message").value("Message not found"));
         mvc.perform(get(MESSAGES + "/abc")).andExpect(status().isNotFound());
     }
 
@@ -254,20 +261,20 @@ public class MessageFlowTest {
 
     @Test
     public void messagesCannotBeChangedOrRemoved() throws Exception {
-        error(mvc.perform(delete(MESSAGES + "/1")), 405, 405);
-        error(mvc.perform(put(MESSAGES + "/1")), 405, 405);
+        error(mvc.perform(delete(MESSAGES + "/" + messageId(1))), 405, 405);
+        error(mvc.perform(put(MESSAGES + "/" + messageId(1))), 405, 405);
     }
 
     @Test
     public void unexpectedErrorIsUnknown() throws Exception {
-        when(repository.findById(anyLong())).thenThrow(new IllegalStateException("Communications link failure"));
-        error(mvc.perform(get(MESSAGES + "/1")), 500, 4099);
+        when(repository.findByPublicId(anyString())).thenThrow(new IllegalStateException("Communications link failure"));
+        error(mvc.perform(get(MESSAGES + "/" + messageId(1))), 500, 4099);
     }
 
     @Test
     public void statusCheck() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/messages", "/messages/1"}) {
+        for (String path : new String[]{"/messages", "/messages/00000000-0000-4000-8000-000000000099"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));

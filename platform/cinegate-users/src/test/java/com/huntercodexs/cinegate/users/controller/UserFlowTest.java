@@ -36,6 +36,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -92,7 +93,14 @@ public class UserFlowTest {
         return mvc.perform(post(USERS).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
-    private ResultActions update(long id, String json) throws Exception {
+    /*public id (spec 025) of the user stored with the internal id*/
+    private String pid(long internalId) {
+        return f.userTable.get(internalId).getPublicId();
+    }
+
+    private static final String SOME_ID = "00000000-0000-4000-8000-000000000001";
+
+    private ResultActions update(String id, String json) throws Exception {
         return mvc.perform(put(USERS + "/" + id).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -111,7 +119,7 @@ public class UserFlowTest {
         create(MARIA)
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(101))
+                .andExpect(jsonPath("$.id").value(pid(101)))
                 .andExpect(jsonPath("$.name").value("Maria da Silva"))
                 .andExpect(jsonPath("$.email").value("maria.silva@example.com"))
                 .andExpect(jsonPath("$.phone").value("12999998888"))
@@ -169,7 +177,7 @@ public class UserFlowTest {
                 .andExpect(jsonPath("$[1].email").value("joao@example.com"));
         mvc.perform(get(USERS).param("email", " JOAO@example.com "))
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value(102));
+                .andExpect(jsonPath("$[0].id").value(pid(102)));
         mvc.perform(get(USERS).param("email", "nobody@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
@@ -180,17 +188,19 @@ public class UserFlowTest {
     @Test
     public void getOne() throws Exception {
         create(MARIA).andExpect(status().isCreated());
-        mvc.perform(get(USERS + "/101"))
+        mvc.perform(get(USERS + "/" + pid(101)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("maria.silva@example.com"));
-        error(mvc.perform(get(USERS + "/99")), 404, 2001).andExpect(jsonPath("$.message").value("User not found"));
+        error(mvc.perform(get(USERS + "/" + SOME_ID)), 404, 2001).andExpect(jsonPath("$.message").value("User not found"));
     }
 
     @Test
     public void nonNumericIdIsNotARoute() throws Exception {
         mvc.perform(get(USERS + "/abc")).andExpect(status().isNotFound());
+        /*spec 025: the internal AUTO_INCREMENT id is not a route id*/
+        mvc.perform(get(USERS + "/101")).andExpect(status().isNotFound());
         mvc.perform(delete(USERS + "/abc")).andExpect(status().isNotFound());
-        verify(f.users, never()).findById(anyLong());
+        verify(f.users, never()).findByPublicId(anyString());
     }
 
     /* ---------- update ---------- */
@@ -198,7 +208,7 @@ public class UserFlowTest {
     @Test
     public void updateReplacesTheData() throws Exception {
         create(MARIA).andExpect(status().isCreated());
-        update(101, "{\"name\":\"Maria Souza\",\"email\":\"maria.souza@example.com\",\"phone\":\"12988887777\"}")
+        update(pid(101), "{\"name\":\"Maria Souza\",\"email\":\"maria.souza@example.com\",\"phone\":\"12988887777\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Maria Souza"))
                 .andExpect(jsonPath("$.email").value("maria.souza@example.com"))
@@ -211,18 +221,18 @@ public class UserFlowTest {
         create(MARIA).andExpect(status().isCreated());
         create(user("Joao", "joao@example.com")).andExpect(status().isCreated());
 
-        error(update(99, user("X", "x@example.com")), 404, 2001);
-        error(update(102, user("Joao", "maria.silva@example.com")), 409, 2002);
-        error(update(101, "{\"name\":\"\"}"), 400, 2000);
+        error(update(SOME_ID, user("X", "x@example.com")), 404, 2001);
+        error(update(pid(102), user("Joao", "maria.silva@example.com")), 409, 2002);
+        error(update(pid(101), "{\"name\":\"\"}"), 400, 2000);
         /*keeping its own email is not a conflict*/
-        update(101, user("Maria", "MARIA.SILVA@example.com")).andExpect(status().isOk());
+        update(pid(101), user("Maria", "MARIA.SILVA@example.com")).andExpect(status().isOk());
     }
 
     @Test
     public void customerEmailCannotChangeThroughTheOperatorCrud() throws Exception {
         UserEntity customer = f.pendingUser("cliente@example.com", AccountFixtures.CPF);
-        error(update(customer.getId(), user("Cliente", "outro@example.com")), 422, 2010);
-        update(customer.getId(), user("Cliente Novo", "cliente@example.com"))
+        error(update(customer.getPublicId(), user("Cliente", "outro@example.com")), 422, 2010);
+        update(customer.getPublicId(), user("Cliente Novo", "cliente@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Cliente Novo"))
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"));
@@ -232,7 +242,7 @@ public class UserFlowTest {
     @Test
     public void customerCpfIsMaskedAndOperatorUserHasNone() throws Exception {
         UserEntity customer = f.pendingUser("cliente@example.com", AccountFixtures.CPF);
-        mvc.perform(get(USERS + "/" + customer.getId()))
+        mvc.perform(get(USERS + "/" + customer.getPublicId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.document").value("***.982.247-**"))
                 .andExpect(content().string(not(containsString("52998224725"))));
@@ -245,30 +255,31 @@ public class UserFlowTest {
     @Test
     public void deleteOperatorUserKeepsCredentialsUntouched() throws Exception {
         create(MARIA).andExpect(status().isCreated());
-        mvc.perform(delete(USERS + "/101")).andExpect(status().isNoContent()).andExpect(content().string(""));
+        String id = pid(101);
+        mvc.perform(delete(USERS + "/" + id)).andExpect(status().isNoContent()).andExpect(content().string(""));
         assertFalse(f.userTable.containsKey(101L));
         verifyZeroInteractions(f.credentials);
-        error(mvc.perform(delete(USERS + "/101")), 404, 2001);
+        error(mvc.perform(delete(USERS + "/" + id)), 404, 2001);
     }
 
     @Test
     public void deleteCustomerAlsoRemovesTheCredential() throws Exception {
         UserEntity customer = f.pendingUser("cliente@example.com", AccountFixtures.CPF);
-        mvc.perform(delete(USERS + "/" + customer.getId())).andExpect(status().isNoContent());
-        verify(f.credentials).delete(customer.getId());
+        mvc.perform(delete(USERS + "/" + customer.getPublicId())).andExpect(status().isNoContent());
+        verify(f.credentials).delete(customer.getPublicId());
     }
 
     /* ---------- generic errors and status check ---------- */
 
     @Test
     public void unexpectedErrorIsUnknown() throws Exception {
-        when(f.users.findById(anyLong())).thenThrow(new IllegalStateException("Communications link failure"));
-        error(mvc.perform(get(USERS + "/1")), 500, 2099).andExpect(jsonPath("$.message").value("Unknown error"));
+        when(f.users.findByPublicId(anyString())).thenThrow(new IllegalStateException("Communications link failure"));
+        error(mvc.perform(get(USERS + "/" + SOME_ID)), 500, 2099).andExpect(jsonPath("$.message").value("Unknown error"));
     }
 
     @Test
     public void methodNotAllowed() throws Exception {
-        mvc.perform(patch(USERS + "/1"))
+        mvc.perform(patch(USERS + "/" + SOME_ID))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.errorCode").value(405));
     }
@@ -276,8 +287,8 @@ public class UserFlowTest {
     @Test
     public void statusCheckOfEveryRoute() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/users", "/users/1", "/accounts/sign-up", "/accounts/me", "/accounts/me/terms",
-                "/accounts/terms", "/internal/users/1/invoice-identity"}) {
+        for (String path : new String[]{"/users", "/users/" + SOME_ID, "/accounts/sign-up", "/accounts/me", "/accounts/me/terms",
+                "/accounts/terms", "/internal/users/" + SOME_ID + "/invoice-identity"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));

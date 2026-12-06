@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.huntercodexs.cinegate.authorizator.customer.model.PublicId;
+import javax.validation.constraints.Pattern;
 import javax.validation.constraints.*;
 
 /*No toString: the password must never reach the logs*/
@@ -14,9 +16,10 @@ import javax.validation.constraints.*;
 @AllArgsConstructor
 public class CustomerCredentialRequestDto {
 
+    /*public id of the user in CINEGATE-USERS (UUID, spec 025)*/
     @NotNull
-    @Positive
-    private Long userId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String userId;
 
     @NotBlank
     @Email

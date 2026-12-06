@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.order.dto;
 
+import com.huntercodexs.cinegate.order.domain.PublicId;
 import com.huntercodexs.cinegate.order.domain.ShowtimeId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -18,14 +19,16 @@ import java.util.List;
 public class OrderRequestDto {
 
     @Schema(description = "Buyer (CINEGATE-USERS). Required for operators; for a logged customer (X-Customer-Id) "
-            + "it is optional and, when sent, must be the customer (5021)", example = "1")
-    @Positive
-    private Long userId;
+            + "it is optional and, when sent, must be the customer (5021). Public id (UUID)",
+            example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34")
+    @Pattern(regexp = PublicId.PATTERN)
+    private String userId;
 
-    @Schema(description = "Cinema (CINEGATE-PARTNER-INTEGRATION)", example = "1", required = true)
+    @Schema(description = "Cinema (CINEGATE-PARTNER-INTEGRATION), public id (UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34",
+            required = true)
     @NotNull
-    @Positive
-    private Long partnerId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String partnerId;
 
     @Schema(description = "Showtime id in the partner system", example = "1", required = true)
     @NotBlank

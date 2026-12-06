@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.authorizator.customer.controller;
 
+import com.huntercodexs.cinegate.authorizator.customer.model.PublicId;
 import com.huntercodexs.cinegate.authorizator.config.cinegate.AliveService;
 import com.huntercodexs.cinegate.authorizator.customer.dto.CustomerCredentialRequestDto;
 import com.huntercodexs.cinegate.authorizator.customer.dto.CustomerCredentialResponseDto;
@@ -33,13 +34,13 @@ public class InternalCustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
-    @PostMapping("${api.prefix}/internal/customers/{userId:[0-9]+}/activate")
-    public CustomerCredentialResponseDto activate(@PathVariable Long userId) {
+    @PostMapping("${api.prefix}/internal/customers/{userId:" + PublicId.PATTERN + "}/activate")
+    public CustomerCredentialResponseDto activate(@PathVariable String userId) {
         return service.activate(userId);
     }
 
-    @DeleteMapping("${api.prefix}/internal/customers/{userId:[0-9]+}")
-    public ResponseEntity<Void> delete(@PathVariable Long userId) {
+    @DeleteMapping("${api.prefix}/internal/customers/{userId:" + PublicId.PATTERN + "}")
+    public ResponseEntity<Void> delete(@PathVariable String userId) {
         service.delete(userId);
         return ResponseEntity.noContent().build();
     }

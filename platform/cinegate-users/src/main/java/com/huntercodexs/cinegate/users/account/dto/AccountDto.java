@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Schema(name = "Account", description = "Data of the logged customer (no password)")
 public class AccountDto {
-    private Long userId;
+    private String userId;
     private String name;
     private String email;
     private String phone;

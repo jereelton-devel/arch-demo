@@ -28,8 +28,9 @@ public class PartnerEventDto {
     @Size(max = 100)
     private String eventId;
 
+    /*public id of the partner (spec 025)*/
     @NotNull
-    private Long partnerId;
+    private String partnerId;
 
     @Schema(allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED"},
             required = true)

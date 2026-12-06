@@ -84,7 +84,7 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
    e-mail (MAILER). Falha no endereço/credencial desfaz o que foi criado; falha só no e-mail mantém a conta (reenvio).
 3. `POST /accounts/verification`: ativa a credencial e depois a conta (`ACTIVE`). Login bloqueado antes disso; 5
    senhas erradas bloqueiam por 15 min.
-4. Login `password` no client do app → token `customer:{userId}`; o ROUTER injeta `X-Customer-Id`. `GET/PUT
+4. Login `password` no client do app → token `customer:{userId}` (id público, spec 025); o ROUTER injeta `X-Customer-Id`. `GET/PUT
    /accounts/me`; no ORDER o pedido é do cliente (`userId` diferente → `5021`), a lista traz só os dele e pedido alheio
    → 404 `5001`. Em requisição de cliente, o `RouterClient` do ORDER chama os demais serviços com a conta interna.
 
@@ -117,13 +117,13 @@ CANCELED`; `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.
 ## Convenções
 
 - Pacote `com.huntercodexs.cinegate.<servico>`; endpoints sob `${api.prefix}` = `/huntercodexs/api/v1/cinegate` (prefixo único, spec 020), seguido do recurso (`/accounts/me`, `/orders`); o ROUTER roteia por recurso (uma rota Zuul por recurso).
-- Status check obrigatório: `@GetMapping("/**/cinegate-status")`; ids nos paths restritos a dígitos (`{id:[0-9]+}`).
+- Status check obrigatório: `@GetMapping("/**/cinegate-status")`; ids nos paths restritos ao UUID público (`{id:" + PublicId.PATTERN + "}`, spec 025): o id `AUTO_INCREMENT` não sai do banco do serviço; JSON `id` e referências entre serviços usam o `publicId` (`char(36)`).
 - Serviços novos seguem `cinegate-users`: `config/error` (`ApiError` com faixa própria, `ApiException`,
   `ApiExceptionHandler`), erro `{"errorCode", "message"}`, DTOs com Bean Validation, mapper estático, timestamps UTC
   truncados em segundos.
 - Faixas de erro: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
   INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (rotas
-  internas); próximo serviço: 11000–11099. ROUTER: 50001–50014.
+  internas); reservadas: AUDIT 11000–11099 (024), ROOM-EDITOR 12000–12099 (009); próximo serviço: 13000–13099. ROUTER: 50001–50014.
 - OOP (domínio de vendas): value objects imutáveis em `domain/` (`Money`, `SeatCode`, `SeatSelection`, ids tipados),
   validados no construtor e persistidos por `AttributeConverter`; entidades sem setters de status, com fábrica e
   transições.

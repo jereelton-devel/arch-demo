@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.order.controller;
 
+import com.huntercodexs.cinegate.order.domain.PublicId;
 import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
 import com.huntercodexs.cinegate.order.dto.internal.PartnerEventAckDto;
@@ -41,8 +42,8 @@ public class InternalOrderController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "502", description = "Partner, invoice or payment unreachable; deliver again",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping(path = "/orders/{id:[0-9]+}/payment-events", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public OrderResponseDto paymentEvent(@PathVariable Long id, @Valid @RequestBody PaymentEventDto event) {
+    @PostMapping(path = "/orders/{id:" + PublicId.PATTERN + "}/payment-events", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public OrderResponseDto paymentEvent(@PathVariable String id, @Valid @RequestBody PaymentEventDto event) {
         return service.onPaymentEvent(id, event);
     }
 

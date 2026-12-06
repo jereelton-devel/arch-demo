@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.invoice.controller;
 
+import com.huntercodexs.cinegate.invoice.domain.PublicId;
 import com.huntercodexs.cinegate.invoice.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.invoice.dto.InvoiceResponseDto;
 import com.huntercodexs.cinegate.invoice.service.InvoiceService;
@@ -30,7 +31,7 @@ public class InternalInvoiceController {
 
     @Operation(summary = "Invoices issued on behalf of the partner (optionally of one order), buyer CPF masked")
     @GetMapping
-    public List<InvoiceResponseDto> list(@RequestParam Long partnerId, @RequestParam(required = false) Long orderId) {
+    public List<InvoiceResponseDto> list(@RequestParam String partnerId, @RequestParam(required = false) String orderId) {
         return service.listForPartner(partnerId, orderId);
     }
 
@@ -39,8 +40,8 @@ public class InternalInvoiceController {
                     + "recorded in personal_data_access_log (without the CPF)")
     @ApiResponse(responseCode = "404", description = "Invoice not found for this partner (7001)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}/full")
-    public InvoiceResponseDto full(@PathVariable Long id, @RequestParam Long partnerId,
+    @GetMapping("/{id:" + PublicId.PATTERN + "}/full")
+    public InvoiceResponseDto full(@PathVariable String id, @RequestParam String partnerId,
                                    @RequestHeader(name = "Access-Code", required = false) String accessCode) {
         return service.getForPartner(id, partnerId, accessCode);
     }

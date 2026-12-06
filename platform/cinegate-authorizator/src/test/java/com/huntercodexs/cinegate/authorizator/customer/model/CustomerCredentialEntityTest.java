@@ -11,7 +11,7 @@ public class CustomerCredentialEntityTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 10, 0, 0, 500);
 
     private CustomerCredentialEntity pending() {
-        return CustomerCredentialEntity.pending(42L, " Maria@Example.COM ", "hash", NOW);
+        return CustomerCredentialEntity.pending("00000000-0000-4000-8000-000000000042", " Maria@Example.COM ", "hash", NOW);
     }
 
     @Test
@@ -21,7 +21,7 @@ public class CustomerCredentialEntityTest {
         assertEquals("maria@example.com", entity.getEmail());
         assertEquals(CustomerStatus.PENDING_VERIFICATION, entity.getStatus());
         assertEquals(0, entity.getCreatedAt().getNano());
-        assertEquals("customer:42", entity.principal());
+        assertEquals("customer:00000000-0000-4000-8000-000000000042", entity.principal());
         assertFalse(entity.isActive());
     }
 

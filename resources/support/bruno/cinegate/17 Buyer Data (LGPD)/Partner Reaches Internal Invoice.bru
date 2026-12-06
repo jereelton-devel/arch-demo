@@ -5,13 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId=1
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/invoices/{{buyerInvoiceId}}/full?partnerId={{partnerId}}
   body: none
   auth: bearer
 }
 
 params:query {
-  partnerId: 1
+  partnerId: {{partnerId}}
 }
 
 headers {

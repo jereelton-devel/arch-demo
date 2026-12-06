@@ -55,7 +55,7 @@ public class AccountFlowTest {
     public void signUpVerifyAndProfile() throws Exception {
         signUp("secret123", "529.982.247-25", "1.0")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(101))
+                .andExpect(jsonPath("$.userId").value(f.userTable.get(101L).getPublicId()))
                 .andExpect(jsonPath("$.email").value("maria@example.com"))
                 .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
                 .andExpect(content().string(not(containsString("secret123"))));
@@ -67,13 +67,13 @@ public class AccountFlowTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(2006));
 
-        mvc.perform(get(API + "/me").header("X-Customer-Id", "101"))
+        mvc.perform(get(API + "/me").header("X-Customer-Id", f.userTable.get(101L).getPublicId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(101))
+                .andExpect(jsonPath("$.userId").value(f.userTable.get(101L).getPublicId()))
                 .andExpect(jsonPath("$.document").value("***.982.247-**"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.password").doesNotExist());
-        mvc.perform(put(API + "/me").header("X-Customer-Id", "101").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put(API + "/me").header("X-Customer-Id", f.userTable.get(101L).getPublicId()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Maria Souza\",\"phone\":\"12988887777\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Maria Souza"))
@@ -103,7 +103,7 @@ public class AccountFlowTest {
                 .andExpect(jsonPath("$.errorCode").value(2004));
 
         f.userTable.clear();
-        when(f.addresses.create(anyLong(), any(), any(), any())).thenThrow(
+        when(f.addresses.create(anyString(), any(), any(), any())).thenThrow(
                 new com.huntercodexs.cinegate.users.config.error.ApiException(
                         com.huntercodexs.cinegate.users.config.error.ApiError.SIGN_UP_SERVICE_FAILURE));
         signUp("secret123", "529.982.247-25", "1.0")

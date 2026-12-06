@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.order.database.model;
 
+import com.huntercodexs.cinegate.order.domain.PublicId;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.converter.*;
@@ -24,12 +25,17 @@ import java.util.*;
 @Table(name = "orders",
         indexes = {@Index(name = "idx_orders_user", columnList = "userId"),
                 @Index(name = "idx_orders_status", columnList = "status")},
-        uniqueConstraints = @UniqueConstraint(name = "uk_orders_order_key", columnNames = "orderKey"))
+        uniqueConstraints = {@UniqueConstraint(name = "uk_orders_public_id", columnNames = "publicId"),
+                @UniqueConstraint(name = "uk_orders_order_key", columnNames = "orderKey")})
 public class OrderEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /*Spec 025: the only id that leaves this database*/
+    @Column(nullable = false, length = 36, updatable = false)
+    private String publicId = PublicId.newId();
 
     /*nullable in the database: orders created before spec 003 have no key*/
     @Convert(converter = OrderKeyConverter.class)
@@ -37,11 +43,11 @@ public class OrderEntity {
     private OrderKey orderKey;
 
     @Convert(converter = UserIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private UserId userId;
 
     @Convert(converter = PartnerIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private PartnerId partnerId;
 
     @Convert(converter = ShowtimeIdConverter.class)
@@ -96,6 +102,7 @@ public class OrderEntity {
     private LocalDateTime confirmedAt;
 
     @Convert(converter = PaymentIdConverter.class)
+    @Column(length = 36)
     private PaymentId paymentId;
 
     /*PIX only: payload to pay and until when*/

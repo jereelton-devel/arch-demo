@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.dto;
 
+import com.huntercodexs.cinegate.payment.domain.PublicId;
 import com.huntercodexs.cinegate.payment.domain.CardToken;
 import com.huntercodexs.cinegate.payment.domain.PaymentMethod;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,10 +20,11 @@ import java.time.LocalDateTime;
 @Schema(name = "Payment Request")
 public class PaymentRequestDto {
 
-    @Schema(description = "Order (CINEGATE-ORDER)", example = "1", required = true)
+    @Schema(description = "Order (CINEGATE-ORDER), public id (UUID)", example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34",
+            required = true)
     @NotNull
-    @Positive
-    private Long orderId;
+    @Pattern(regexp = PublicId.PATTERN)
+    private String orderId;
 
     @Schema(description = "Amount (BRL)", example = "64.00", required = true)
     @NotNull

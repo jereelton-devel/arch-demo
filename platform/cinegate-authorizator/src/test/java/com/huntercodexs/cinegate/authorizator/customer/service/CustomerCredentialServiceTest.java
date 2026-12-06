@@ -45,21 +45,21 @@ public class CustomerCredentialServiceTest {
     @Test
     public void createStoresBcryptHashAsPending() {
         CustomerCredentialResponseDto response = service.create(
-                new CustomerCredentialRequestDto(42L, "Maria@Example.com", PASSWORD));
+                new CustomerCredentialRequestDto("00000000-0000-4000-8000-000000000042", "Maria@Example.com", PASSWORD));
 
         ArgumentCaptor<CustomerCredentialEntity> saved = ArgumentCaptor.forClass(CustomerCredentialEntity.class);
         verify(repository).save(saved.capture());
         assertTrue(new BCryptPasswordEncoder().matches(PASSWORD, saved.getValue().getPassword()));
         assertEquals("maria@example.com", response.getEmail());
         assertEquals(CustomerStatus.PENDING_VERIFICATION, response.getStatus());
-        verify(repository).existsByUserIdOrEmail(42L, "maria@example.com");
+        verify(repository).existsByUserIdOrEmail("00000000-0000-4000-8000-000000000042", "maria@example.com");
     }
 
     @Test
     public void createRejectsExistingUserOrEmail() {
-        when(repository.existsByUserIdOrEmail(42L, "maria@example.com")).thenReturn(true);
+        when(repository.existsByUserIdOrEmail("00000000-0000-4000-8000-000000000042", "maria@example.com")).thenReturn(true);
         try {
-            service.create(new CustomerCredentialRequestDto(42L, "maria@example.com", PASSWORD));
+            service.create(new CustomerCredentialRequestDto("00000000-0000-4000-8000-000000000042", "maria@example.com", PASSWORD));
             fail();
         } catch (ApiException e) {
             assertEquals(10001, e.getErrorCode());
@@ -69,20 +69,20 @@ public class CustomerCredentialServiceTest {
 
     @Test
     public void activateIsIdempotent() {
-        CustomerCredentialEntity entity = pending(42L, "maria@example.com");
-        when(repository.findByUserId(42L)).thenReturn(Optional.of(entity));
+        CustomerCredentialEntity entity = pending("00000000-0000-4000-8000-000000000042", "maria@example.com");
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.of(entity));
 
-        assertEquals(CustomerStatus.ACTIVE, service.activate(42L).getStatus());
-        assertEquals(CustomerStatus.ACTIVE, service.activate(42L).getStatus());
+        assertEquals(CustomerStatus.ACTIVE, service.activate("00000000-0000-4000-8000-000000000042").getStatus());
+        assertEquals(CustomerStatus.ACTIVE, service.activate("00000000-0000-4000-8000-000000000042").getStatus());
 
         verify(repository, times(1)).save(entity);
     }
 
     @Test
     public void activateUnknownCredential() {
-        when(repository.findByUserId(42L)).thenReturn(Optional.empty());
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.empty());
         try {
-            service.activate(42L);
+            service.activate("00000000-0000-4000-8000-000000000042");
             fail();
         } catch (ApiException e) {
             assertEquals(10002, e.getErrorCode());
@@ -91,25 +91,25 @@ public class CustomerCredentialServiceTest {
 
     @Test
     public void deleteIgnoresMissingCredential() {
-        when(repository.findByUserId(42L)).thenReturn(Optional.empty());
-        service.delete(42L);
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.empty());
+        service.delete("00000000-0000-4000-8000-000000000042");
         verify(repository, never()).delete(any());
 
-        CustomerCredentialEntity entity = pending(43L, "joao@example.com");
-        when(repository.findByUserId(43L)).thenReturn(Optional.of(entity));
-        service.delete(43L);
+        CustomerCredentialEntity entity = pending("00000000-0000-4000-8000-000000000043", "joao@example.com");
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000043")).thenReturn(Optional.of(entity));
+        service.delete("00000000-0000-4000-8000-000000000043");
         verify(repository).delete(entity);
     }
 
     @Test
     public void authenticateActiveCustomer() {
-        CustomerCredentialEntity entity = active(42L, "maria@example.com");
+        CustomerCredentialEntity entity = active("00000000-0000-4000-8000-000000000042", "maria@example.com");
         entity.registerFailure(now(), 3, 15);
         when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(entity));
 
         UserDetails user = service.authenticate(" MARIA@example.com", PASSWORD);
 
-        assertEquals("customer:42", user.getUsername());
+        assertEquals("customer:00000000-0000-4000-8000-000000000042", user.getUsername());
         assertEquals("ROLE_CUSTOMER", user.getAuthorities().iterator().next().getAuthority());
         assertEquals(0, entity.getFailedAttempts());
     }
@@ -122,13 +122,13 @@ public class CustomerCredentialServiceTest {
 
     @Test
     public void pendingCustomerCannotLogIn() {
-        when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(pending(42L, "maria@example.com")));
+        when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(pending("00000000-0000-4000-8000-000000000042", "maria@example.com")));
         assertEquals("account not verified", message(() -> service.authenticate("maria@example.com", PASSWORD)));
     }
 
     @Test
     public void wrongPasswordsLockTheLoginEvenWithTheRightPassword() {
-        CustomerCredentialEntity entity = active(42L, "maria@example.com");
+        CustomerCredentialEntity entity = active("00000000-0000-4000-8000-000000000042", "maria@example.com");
         when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(entity));
 
         for (int i = 0; i < 3; i++) {
@@ -142,28 +142,28 @@ public class CustomerCredentialServiceTest {
 
     @Test
     public void loadByPrincipalForRefresh() {
-        when(repository.findByUserId(42L)).thenReturn(Optional.of(active(42L, "maria@example.com")));
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.of(active("00000000-0000-4000-8000-000000000042", "maria@example.com")));
 
-        UserDetails user = service.loadByPrincipal("customer:42");
+        UserDetails user = service.loadByPrincipal("customer:00000000-0000-4000-8000-000000000042");
 
-        assertEquals("customer:42", user.getUsername());
+        assertEquals("customer:00000000-0000-4000-8000-000000000042", user.getUsername());
         assertTrue(user.isEnabled());
         assertTrue(user.isAccountNonLocked());
     }
 
     @Test
     public void lockedCustomerIsReportedAsLockedOnRefresh() {
-        CustomerCredentialEntity entity = active(42L, "maria@example.com");
+        CustomerCredentialEntity entity = active("00000000-0000-4000-8000-000000000042", "maria@example.com");
         entity.registerFailure(now(), 1, 15);
-        when(repository.findByUserId(42L)).thenReturn(Optional.of(entity));
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.of(entity));
 
-        assertFalse(service.loadByPrincipal("customer:42").isAccountNonLocked());
+        assertFalse(service.loadByPrincipal("customer:00000000-0000-4000-8000-000000000042").isAccountNonLocked());
     }
 
     @Test(expected = UsernameNotFoundException.class)
     public void removedCustomerOnRefresh() {
-        when(repository.findByUserId(42L)).thenReturn(Optional.empty());
-        service.loadByPrincipal("customer:42");
+        when(repository.findByUserId("00000000-0000-4000-8000-000000000042")).thenReturn(Optional.empty());
+        service.loadByPrincipal("customer:00000000-0000-4000-8000-000000000042");
     }
 
     @Test(expected = UsernameNotFoundException.class)

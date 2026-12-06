@@ -18,7 +18,7 @@ public final class IntegrationMapper {
     }
 
     public static PartnerDto toPartner(PartnerEntity entity) {
-        return new PartnerDto(entity.getId(), entity.getCode(), entity.getName());
+        return new PartnerDto(entity.getPublicId(), entity.getCode(), entity.getName());
     }
 
     public static ShowtimeDto toShowtime(Showtime showtime) {

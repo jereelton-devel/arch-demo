@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.users.database.model.UserEntity;
 import com.huntercodexs.cinegate.users.database.repository.UserRepository;
 import com.huntercodexs.cinegate.users.dto.UserRequestDto;
 import com.huntercodexs.cinegate.users.domain.AccountStatus;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.huntercodexs.cinegate.users.dto.UserResponseDto;
 import org.junit.Before;
 import org.junit.Test;
@@ -61,7 +62,8 @@ public class UserServiceTest {
 
         UserResponseDto response = service.create(request(" Maria@Example.com "));
 
-        assertEquals(Long.valueOf(10L), response.getId());
+        /*spec 025: the response carries the public id (UUID), never the AUTO_INCREMENT id*/
+        assertTrue(response.getId().matches(PublicId.PATTERN));
         assertEquals("Maria da Silva", response.getName());
         assertEquals("maria@example.com", response.getEmail());
         assertNotNull(response.getCreatedAt());
@@ -84,20 +86,22 @@ public class UserServiceTest {
 
     @Test
     public void updateKeepingOwnEmail() {
-        when(repository.findById(1L)).thenReturn(Optional.of(user(1L, "maria@example.com")));
-        when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(user(1L, "maria@example.com")));
+        UserEntity maria = user(1L, "maria@example.com");
+        when(repository.findByPublicId(maria.getPublicId())).thenReturn(Optional.of(maria));
+        when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(maria));
 
-        UserResponseDto response = service.update(1L, request("maria@example.com"));
+        UserResponseDto response = service.update(maria.getPublicId(), request("maria@example.com"));
 
         assertEquals("Maria da Silva", response.getName());
     }
 
     @Test
     public void updateToEmailOfAnotherUser() {
-        when(repository.findById(1L)).thenReturn(Optional.of(user(1L, "maria@example.com")));
+        UserEntity maria = user(1L, "maria@example.com");
+        when(repository.findByPublicId(maria.getPublicId())).thenReturn(Optional.of(maria));
         when(repository.findByEmail("joao@example.com")).thenReturn(Optional.of(user(2L, "joao@example.com")));
         try {
-            service.update(1L, request("joao@example.com"));
+            service.update(maria.getPublicId(), request("joao@example.com"));
             fail();
         } catch (ApiException e) {
             assertEquals(2002, e.getErrorCode());
@@ -106,9 +110,9 @@ public class UserServiceTest {
 
     @Test
     public void unknownUser() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.findByPublicId(any())).thenReturn(Optional.empty());
         try {
-            service.get(99L);
+            service.get(PublicId.newId());
             fail();
         } catch (ApiException e) {
             assertEquals(2001, e.getErrorCode());
@@ -118,17 +122,17 @@ public class UserServiceTest {
     @Test
     public void deleteRemovesTheCredentialOnlyOfSelfSignedUpCustomers() {
         UserEntity operatorUser = user(1L, "operator@example.com");
-        when(repository.findById(1L)).thenReturn(Optional.of(operatorUser));
-        service.delete(1L);
+        when(repository.findByPublicId(operatorUser.getPublicId())).thenReturn(Optional.of(operatorUser));
+        service.delete(operatorUser.getPublicId());
         verify(repository).delete(operatorUser);
         verifyZeroInteractions(credentialClient);
 
         UserEntity customer = com.huntercodexs.cinegate.users.database.model.UserEntity.pendingCustomer(
                 com.huntercodexs.cinegate.users.domain.Cpf.of("52998224725"), "1.0", java.time.LocalDateTime.now());
         customer.setId(2L);
-        when(repository.findById(2L)).thenReturn(Optional.of(customer));
-        service.delete(2L);
-        verify(credentialClient).delete(2L);
+        when(repository.findByPublicId(customer.getPublicId())).thenReturn(Optional.of(customer));
+        service.delete(customer.getPublicId());
+        verify(credentialClient).delete(customer.getPublicId());
     }
 
     /*spec 002, B5: the operator CRUD cannot change the email (login) of a self signed-up customer*/
@@ -139,9 +143,9 @@ public class UserServiceTest {
         customer.setId(2L);
         customer.setEmail("maria@example.com");
         customer.setName("Maria");
-        when(repository.findById(2L)).thenReturn(Optional.of(customer));
+        when(repository.findByPublicId(customer.getPublicId())).thenReturn(Optional.of(customer));
         try {
-            service.update(2L, request("other@example.com"));
+            service.update(customer.getPublicId(), request("other@example.com"));
             fail();
         } catch (ApiException e) {
             assertEquals(2010, e.getErrorCode());
@@ -149,7 +153,7 @@ public class UserServiceTest {
         verify(repository, never()).saveAndFlush(any(UserEntity.class));
 
         when(repository.findByEmail("maria@example.com")).thenReturn(Optional.of(customer));
-        UserResponseDto updated = service.update(2L, request(" Maria@Example.com "));
+        UserResponseDto updated = service.update(customer.getPublicId(), request(" Maria@Example.com "));
         assertEquals("maria@example.com", updated.getEmail());
         assertEquals("Maria da Silva", updated.getName());
     }

@@ -13,6 +13,6 @@ import lombok.Setter;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class InvoiceCallResponseDto {
-    private Long id;
+    private String id;
     private String number;
 }

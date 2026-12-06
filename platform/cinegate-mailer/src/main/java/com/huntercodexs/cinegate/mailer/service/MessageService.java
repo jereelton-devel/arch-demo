@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.mailer.service;
 
+import com.huntercodexs.cinegate.mailer.domain.PublicId;
 import com.huntercodexs.cinegate.mailer.client.UsersClient;
 import com.huntercodexs.cinegate.mailer.config.error.ApiError;
 import com.huntercodexs.cinegate.mailer.config.error.ApiException;
@@ -71,21 +72,24 @@ public class MessageService {
         MessageEntity saved = repository.save(entity);
         if (saved.getStatus() == MessageStatus.FAILED) {
             throw new ApiException(ApiError.MAIL_SEND_FAIL,
-                    ApiError.MAIL_SEND_FAIL.getMessage() + " - message id " + saved.getId());
+                    ApiError.MAIL_SEND_FAIL.getMessage() + " - message id " + saved.getPublicId());
         }
         return MessageMapper.toResponse(saved);
     }
 
-    public List<MessageResponseDto> list(Long userId) {
+    public List<MessageResponseDto> list(String userId) {
+        if (userId != null && !PublicId.isValid(userId)) {
+            throw new ApiException(ApiError.INVALID_DATA);
+        }
         List<MessageEntity> entities = userId == null
                 ? repository.findAllByOrderByIdAsc()
                 : repository.findByUserIdOrderByIdAsc(userId);
         return entities.stream().map(MessageMapper::toResponse).collect(Collectors.toList());
     }
 
-    public MessageResponseDto get(Long id) {
+    public MessageResponseDto get(String id) {
         return MessageMapper.toResponse(
-                repository.findById(id).orElseThrow(() -> new ApiException(ApiError.MESSAGE_NOT_FOUND)));
+                repository.findByPublicId(id).orElseThrow(() -> new ApiException(ApiError.MESSAGE_NOT_FOUND)));
     }
 
     private static String truncate(String value, int max) {

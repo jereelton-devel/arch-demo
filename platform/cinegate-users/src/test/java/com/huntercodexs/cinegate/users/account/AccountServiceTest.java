@@ -49,7 +49,7 @@ public class AccountServiceTest {
 
         assertEquals(AccountStatus.PENDING_VERIFICATION, created.getStatus());
         assertEquals("maria@example.com", created.getEmail());
-        UserEntity user = f.userTable.get(created.getUserId());
+        UserEntity user = f.user(created.getUserId());
         assertEquals("Maria da Silva", user.getName());
         assertEquals("52998224725", user.getDocument().value());
         assertEquals("1.0", user.getTermsVersion());
@@ -104,7 +104,7 @@ public class AccountServiceTest {
 
     @Test
     public void addressFailureRemovesTheUser() {
-        when(f.addresses.create(anyLong(), any(), any(), any())).thenThrow(new ApiException(ApiError.ADDRESS_REJECTED));
+        when(f.addresses.create(anyString(), any(), any(), any())).thenThrow(new ApiException(ApiError.ADDRESS_REJECTED));
         assertError(ApiError.ADDRESS_REJECTED, () -> f.service.signUp(signUp("maria@example.com")));
         assertTrue(f.userTable.isEmpty());
         verifyZeroInteractions(f.credentials, f.mailer);
@@ -112,35 +112,35 @@ public class AccountServiceTest {
 
     @Test
     public void credentialFailureRemovesAddressAndUser() {
-        doThrow(new ApiException(ApiError.SIGN_UP_SERVICE_FAILURE)).when(f.credentials).create(anyLong(), any(), any());
+        doThrow(new ApiException(ApiError.SIGN_UP_SERVICE_FAILURE)).when(f.credentials).create(anyString(), any(), any());
         assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> f.service.signUp(signUp("maria@example.com")));
         assertTrue(f.userTable.isEmpty());
-        verify(f.addresses).delete(500L);
+        verify(f.addresses).delete(AccountFixtures.ADDRESS_ID);
         verifyZeroInteractions(f.mailer);
         assertTrue(f.verificationTable.isEmpty());
     }
 
     @Test
     public void emailFailureKeepsTheAccount() {
-        when(f.mailer.send(anyLong(), any(), any())).thenReturn(false);
+        when(f.mailer.send(anyString(), any(), any())).thenReturn(false);
         AccountStatusDto created = f.service.signUp(signUp("maria@example.com"));
-        assertTrue(f.userTable.containsKey(created.getUserId()));
+        assertTrue(f.user(created.getUserId()) != null);
         assertEquals(1, f.verificationTable.size());
-        verify(f.credentials, never()).delete(anyLong());
+        verify(f.credentials, never()).delete(anyString());
     }
 
     /* ---------- verification ---------- */
 
     @Test
     public void verificationActivatesAccountAndCredential() {
-        Long userId = f.service.signUp(signUp("maria@example.com")).getUserId();
+        String userId = f.service.signUp(signUp("maria@example.com")).getUserId();
         f.clock.advanceSeconds(600);
 
         AccountStatusDto verified = f.service.verify(f.lastEmailedToken());
 
         assertEquals(AccountStatus.ACTIVE, verified.getStatus());
         verify(f.credentials).activate(userId);
-        UserEntity user = f.userTable.get(userId);
+        UserEntity user = f.user(userId);
         assertTrue(user.isActive());
         assertEquals(NOW.plusMinutes(10), user.getEmailVerifiedAt());
         assertNotNull(f.verificationTable.get(0).getUsedAt());
@@ -155,7 +155,7 @@ public class AccountServiceTest {
         assertError(ApiError.INVALID_VERIFICATION_TOKEN, () -> f.service.verify(VerificationToken.generate().value()));
         f.clock.advanceSeconds(24 * 3600);
         assertError(ApiError.INVALID_VERIFICATION_TOKEN, () -> f.service.verify(token));
-        verify(f.credentials, never()).activate(anyLong());
+        verify(f.credentials, never()).activate(anyString());
     }
 
     @Test
@@ -168,12 +168,12 @@ public class AccountServiceTest {
 
     @Test
     public void credentialActivationFailureChangesNothing() {
-        Long userId = f.service.signUp(signUp("maria@example.com")).getUserId();
+        String userId = f.service.signUp(signUp("maria@example.com")).getUserId();
         String token = f.lastEmailedToken();
         doThrow(new ApiException(ApiError.SIGN_UP_SERVICE_FAILURE)).when(f.credentials).activate(userId);
 
         assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> f.service.verify(token));
-        assertFalse(f.userTable.get(userId).isActive());
+        assertFalse(f.user(userId).isActive());
         assertNull(f.verificationTable.get(0).getUsedAt());
 
         doNothing().when(f.credentials).activate(userId);
@@ -213,17 +213,17 @@ public class AccountServiceTest {
 
     @Test
     public void meNeedsTheCustomerHeader() {
-        for (String header : new String[]{null, "", "abc", "0", "-1", "1 OR 1=1"}) {
+        for (String header : new String[]{null, "", "abc", "0", "-1", "1 OR 1=1", "101"}) {
             assertError(ApiError.CUSTOMER_REQUIRED, () -> f.service.me(header));
         }
-        assertError(ApiError.USER_NOT_FOUND, () -> f.service.me("999"));
+        assertError(ApiError.USER_NOT_FOUND, () -> f.service.me("00000000-0000-4000-8000-000000000999"));
     }
 
     @Test
     public void meShowsTheMaskedCpfAndUpdatesTheProfile() {
-        Long userId = f.service.signUp(signUp("maria@example.com")).getUserId();
+        String userId = f.service.signUp(signUp("maria@example.com")).getUserId();
 
-        AccountDto me = f.service.me(String.valueOf(userId));
+        AccountDto me = f.service.me(userId);
         assertEquals("***.982.247-**", me.getDocument());
         assertEquals("maria@example.com", me.getEmail());
         assertEquals(AccountStatus.PENDING_VERIFICATION, me.getStatus());
@@ -232,10 +232,10 @@ public class AccountServiceTest {
         profile.setName(" Maria Souza ");
         profile.setPhone("12988887777");
         profile.setBirthDate(LocalDate.of(1991, 1, 2));
-        AccountDto updated = f.service.updateMe(String.valueOf(userId), profile);
+        AccountDto updated = f.service.updateMe(userId, profile);
         assertEquals("Maria Souza", updated.getName());
         assertEquals("12988887777", updated.getPhone());
         assertEquals("maria@example.com", updated.getEmail());
-        assertEquals("52998224725", f.userTable.get(userId).getDocument().value());
+        assertEquals("52998224725", f.user(userId).getDocument().value());
     }
 }

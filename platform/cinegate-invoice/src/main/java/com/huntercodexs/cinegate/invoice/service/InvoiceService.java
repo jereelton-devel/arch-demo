@@ -53,8 +53,8 @@ public class InvoiceService {
         }
     }
 
-    public InvoiceResponseDto get(Long id) {
-        return repository.findById(id)
+    public InvoiceResponseDto get(String id) {
+        return repository.findByPublicId(id)
                 .map(InvoiceMapper::toResponse)
                 .orElseThrow(() -> new ApiException(ApiError.INVOICE_NOT_FOUND));
     }
@@ -64,9 +64,9 @@ public class InvoiceService {
      * partner gets 7001, as if it did not exist. Every answer with a buyer is recorded (without the CPF).
      */
     @Transactional
-    public InvoiceResponseDto getForPartner(Long id, Long partnerId, String accessCode) {
+    public InvoiceResponseDto getForPartner(String id, String partnerId, String accessCode) {
         PartnerId partner = PartnerId.of(partnerId);
-        InvoiceEntity invoice = repository.findById(id)
+        InvoiceEntity invoice = repository.findByPublicId(id)
                 .filter(found -> found.issuedOnBehalfOf(partner))
                 .orElseThrow(() -> new ApiException(ApiError.INVOICE_NOT_FOUND));
         if (invoice.buyer().isPresent()) {
@@ -77,7 +77,7 @@ public class InvoiceService {
     }
 
     /** Invoices issued on behalf of the partner (optionally of one order), buyer masked (spec 016, R6). */
-    public List<InvoiceResponseDto> listForPartner(Long partnerId, Long orderId) {
+    public List<InvoiceResponseDto> listForPartner(String partnerId, String orderId) {
         PartnerId partner = PartnerId.of(partnerId);
         List<InvoiceEntity> invoices = orderId == null
                 ? repository.findByPartnerIdOrderByIdAsc(partner)
@@ -85,7 +85,7 @@ public class InvoiceService {
         return invoices.stream().map(InvoiceMapper::toResponse).collect(Collectors.toList());
     }
 
-    public List<InvoiceResponseDto> list(Long orderId) {
+    public List<InvoiceResponseDto> list(String orderId) {
         List<InvoiceEntity> invoices = orderId == null
                 ? repository.findAllByOrderByIdAsc()
                 : repository.findByOrderIdOrderByIdAsc(OrderId.of(orderId));

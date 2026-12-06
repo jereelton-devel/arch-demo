@@ -42,11 +42,11 @@ public class CustomAuthenticationServiceCustomerTest {
     public void customerAppAuthenticatesCustomers() {
         when(resolver.isCustomerClientRequest()).thenReturn(true);
         when(customers.authenticate("maria@example.com", "secret123")).thenReturn(
-                new User("customer:42", "", AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")));
+                new User("customer:00000000-0000-4000-8000-000000000042", "", AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")));
 
         Authentication auth = service.authenticate(new UsernamePasswordAuthenticationToken("maria@example.com", "secret123"));
 
-        assertEquals("customer:42", auth.getName());
+        assertEquals("customer:00000000-0000-4000-8000-000000000042", auth.getName());
         assertNull(auth.getCredentials());
         assertEquals("ROLE_CUSTOMER", auth.getAuthorities().iterator().next().getAuthority());
         verifyZeroInteractions(operators);

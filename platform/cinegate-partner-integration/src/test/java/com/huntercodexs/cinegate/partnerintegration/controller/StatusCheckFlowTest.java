@@ -32,15 +32,15 @@ public class StatusCheckFlowTest {
     private static final String[] ROUTES = {
             "/partners",
             "/partners/me",
-            "/partners/1",
-            "/partners/1/showtimes",
-            "/partners/1/showtimes/SHOW-1",
-            "/partners/1/reservations",
-            "/partners/1/reservations/abc-123/confirm",
-            "/partners/1/reservations/abc-123/release",
+            "/partners/00000000-0000-4000-8000-000000000001",
+            "/partners/00000000-0000-4000-8000-000000000001/showtimes",
+            "/partners/00000000-0000-4000-8000-000000000001/showtimes/SHOW-1",
+            "/partners/00000000-0000-4000-8000-000000000001/reservations",
+            "/partners/00000000-0000-4000-8000-000000000001/reservations/abc-123/confirm",
+            "/partners/00000000-0000-4000-8000-000000000001/reservations/abc-123/release",
             "/partners/events",
             "/partners/me/invoices",
-            "/partners/me/invoices/1"
+            "/partners/me/invoices/00000000-0000-4000-8000-000000000001"
     };
 
     private PartnerService partnerService;

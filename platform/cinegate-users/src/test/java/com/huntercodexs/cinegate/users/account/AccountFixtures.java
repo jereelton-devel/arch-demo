@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 /**
@@ -36,6 +37,9 @@ public class AccountFixtures {
 
     public static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 10, 0, 0);
     public static final String CPF = "529.982.247-25";
+
+    /*public id returned by the mocked CINEGATE-USER-ADDRESSES*/
+    public static final String ADDRESS_ID = "5a5a5a5a-0000-4000-8000-000000000500";
 
     public final Map<Long, UserEntity> userTable = new HashMap<>();
     public final List<EmailVerificationEntity> verificationTable = new ArrayList<>();
@@ -60,6 +64,8 @@ public class AccountFixtures {
         when(users.saveAndFlush(any(UserEntity.class))).thenAnswer(i -> store(i.getArgument(0)));
         when(users.save(any(UserEntity.class))).thenAnswer(i -> store(i.getArgument(0)));
         when(users.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(userTable.get(i.<Long>getArgument(0))));
+        when(users.findByPublicId(anyString())).thenAnswer(i -> userTable.values().stream()
+                .filter(u -> u.getPublicId().equals(i.getArgument(0))).findFirst());
         when(users.findByEmail(any())).thenAnswer(i -> userTable.values().stream()
                 .filter(u -> u.getEmail().equals(i.getArgument(0))).findFirst());
         when(users.existsByDocument(any())).thenAnswer(i -> userTable.values().stream()
@@ -85,11 +91,16 @@ public class AccountFixtures {
                 .filter(v -> v.getUserId().equals(i.getArgument(0)))
                 .reduce((first, second) -> second));
 
-        when(addresses.create(anyLong(), any(), any(), any())).thenReturn(500L);
-        when(mailer.send(anyLong(), any(), any())).thenReturn(true);
+        when(addresses.create(anyString(), any(), any(), any())).thenReturn(ADDRESS_ID);
+        when(mailer.send(anyString(), any(), any())).thenReturn(true);
 
         service = new AccountService(users, verifications, terms, addresses, credentials, mailer,
                 clock, 24, 60, "http://app/verify?token=");
+    }
+
+    /*User by its public id (spec 025)*/
+    public UserEntity user(String publicId) {
+        return userTable.values().stream().filter(u -> u.getPublicId().equals(publicId)).findFirst().orElse(null);
     }
 
     private UserEntity store(UserEntity user) {
@@ -134,7 +145,7 @@ public class AccountFixtures {
     /*Token sent in the last verification email ("Token: <value>" line)*/
     public String lastEmailedToken() {
         org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(mailer, atLeastOnce()).send(anyLong(), any(), body.capture());
+        verify(mailer, atLeastOnce()).send(anyString(), any(), body.capture());
         String text = body.getValue();
         int start = text.indexOf("Token: ") + "Token: ".length();
         return text.substring(start, text.indexOf('\n', start));

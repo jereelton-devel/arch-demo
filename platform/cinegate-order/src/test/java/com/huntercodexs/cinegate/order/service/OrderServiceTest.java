@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 
+import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -31,7 +32,7 @@ public class OrderServiceTest {
 
     static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 3, 12, 0);
     static final LocalDateTime EXPIRES = NOW.plusMinutes(10);
-    private static final PartnerId PARTNER = PartnerId.of(1L);
+    private static final PartnerId PARTNER = PartnerId.of(uuid(1));
     private static final ShowtimeId SHOWTIME = ShowtimeId.of("1");
     private static final SeatSelection SEATS = SeatSelection.of(Arrays.asList("F7", "F8"));
     private static final ReservationCode CODE = ReservationCode.of("abc");
@@ -97,8 +98,8 @@ public class OrderServiceTest {
 
     static OrderRequestDto request() {
         OrderRequestDto request = new OrderRequestDto();
-        request.setUserId(7L);
-        request.setPartnerId(1L);
+        request.setUserId(uuid(7));
+        request.setPartnerId(uuid(1));
         request.setShowtimeId("1");
         request.setSeats(Arrays.asList("f7", "F8"));
         return request;
@@ -119,10 +120,11 @@ public class OrderServiceTest {
     }
 
     private OrderEntity reservedOrder() {
-        OrderEntity order = OrderEntity.reserve(UserId.of(7L), PARTNER, showtime("F7", "F8"),
+        OrderEntity order = OrderEntity.reserve(UserId.of(uuid(7)), PARTNER, showtime("F7", "F8"),
                 new Reservation(CODE, SEATS, EXPIRES), OrderKey.of("key-1"), NOW);
         ReflectionTestUtils.setField(order, "id", 3L);
-        when(repository.findById(3L)).thenReturn(Optional.of(order));
+        ReflectionTestUtils.setField(order, "publicId", uuid(3));
+        when(repository.findByPublicId(uuid(3))).thenReturn(Optional.of(order));
         return order;
     }
 
@@ -153,7 +155,7 @@ public class OrderServiceTest {
     public void createReservesTheSeatsWithTheOrderKey() {
         OrderResponseDto order = service.create(request(), "key-1");
 
-        verify(usersClient).ensureUserExists(UserId.of(7L));
+        verify(usersClient).ensureUserExists(UserId.of(uuid(7)));
         verify(partnerClient).reserve(PARTNER, SHOWTIME, SEATS, OrderKey.of("key-1"));
         assertEquals("RESERVED", order.getStatus());
         assertEquals(Arrays.asList("F7", "F8"), order.getSeats());
@@ -175,7 +177,7 @@ public class OrderServiceTest {
         OrderEntity existing = reservedOrder();
         when(repository.findByOrderKey(OrderKey.of("key-1"))).thenReturn(Optional.of(existing));
 
-        assertEquals(Long.valueOf(3), service.create(request(), "key-1").getId());
+        assertEquals(uuid(3), service.create(request(), "key-1").getId());
         verifyZeroInteractions(usersClient);
         verify(partnerClient, never()).reserve(any(), any(), any(), any());
     }
@@ -196,7 +198,7 @@ public class OrderServiceTest {
         when(repository.save(any(OrderEntity.class))).thenThrow(new DataIntegrityViolationException("uk"));
         when(repository.findByOrderKey(OrderKey.of("key-1"))).thenReturn(Optional.empty(), Optional.of(stored));
 
-        assertEquals(Long.valueOf(3), service.create(request(), "key-1").getId());
+        assertEquals(uuid(3), service.create(request(), "key-1").getId());
     }
 
     @Test
@@ -211,7 +213,7 @@ public class OrderServiceTest {
 
     @Test
     public void unknownUserStopsBeforeReserving() {
-        doThrow(new ApiException(ApiError.USER_NOT_FOUND)).when(usersClient).ensureUserExists(UserId.of(7L));
+        doThrow(new ApiException(ApiError.USER_NOT_FOUND)).when(usersClient).ensureUserExists(UserId.of(uuid(7)));
         assertError(5002, () -> service.create(request(), null));
         verify(partnerClient, never()).reserve(any(), any(), any(), any());
         verify(repository, never()).save(any());
@@ -230,7 +232,7 @@ public class OrderServiceTest {
     @Test
     public void ticketTypesComputeTheTotal() {
         reservedOrder();
-        OrderResponseDto order = service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "MEIA_ESTUDANTE"));
+        OrderResponseDto order = service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "MEIA_ESTUDANTE"));
         assertEquals(new BigDecimal("48.00"), order.getTotal());
         assertEquals("MEIA_ESTUDANTE", order.getItems().get(1).getTicketType());
     }
@@ -238,37 +240,37 @@ public class OrderServiceTest {
     @Test
     public void ticketErrors() {
         reservedOrder();
-        assertError(5016, () -> service.chooseTickets(3L, tickets(1, "F7", "INTEIRA")));
-        assertError(5015, () -> service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "MEIA_IDOSO")));
+        assertError(5016, () -> service.chooseTickets(uuid(3), tickets(1, "F7", "INTEIRA")));
+        assertError(5015, () -> service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "MEIA_IDOSO")));
     }
 
     @Test
     public void confirmChecksTheReservationInThePartner() {
         reservedOrder();
-        service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "INTEIRA"));
-        OrderResponseDto order = service.confirm(3L);
+        service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "INTEIRA"));
+        OrderResponseDto order = service.confirm(uuid(3));
         assertEquals("CONFIRMED", order.getStatus());
         assertEquals(NOW, order.getConfirmedAt());
 
         /*repeated: nothing changes and the partner is not asked again*/
-        assertEquals("CONFIRMED", service.confirm(3L).getStatus());
+        assertEquals("CONFIRMED", service.confirm(uuid(3)).getStatus());
         verify(partnerClient, times(1)).showtime(PARTNER, SHOWTIME);
     }
 
     @Test
     public void confirmWithoutTicketTypes() {
         reservedOrder();
-        assertError(5014, () -> service.confirm(3L));
+        assertError(5014, () -> service.confirm(uuid(3)));
         verify(partnerClient, never()).showtime(any(), any());
     }
 
     @Test
     public void lostSeatsInThePartnerExpireTheOrder() {
         OrderEntity order = reservedOrder();
-        service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "INTEIRA"));
+        service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "INTEIRA"));
         when(partnerClient.showtime(PARTNER, SHOWTIME)).thenReturn(showtime("F7"));
 
-        assertError(5013, () -> service.confirm(3L));
+        assertError(5013, () -> service.confirm(uuid(3)));
         assertEquals(OrderStatus.CANCELED, order.getStatus());
         assertEquals(CancelReason.EXPIRED, order.getCancelReason());
         verify(partnerClient).release(PARTNER, CODE);
@@ -280,7 +282,7 @@ public class OrderServiceTest {
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).release(PARTNER, CODE);
         at(EXPIRES);
 
-        assertError(5013, () -> service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "INTEIRA")));
+        assertError(5013, () -> service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "INTEIRA")));
         assertEquals(CancelReason.EXPIRED, order.getCancelReason());
         verify(repository).save(order);
     }
@@ -288,7 +290,7 @@ public class OrderServiceTest {
     @Test
     public void confirmedOrderCannotChangeTicketTypes() {
         confirmedOrder();
-        assertError(5019, () -> service.chooseTickets(3L, tickets(2, "F7", "INTEIRA", "F8", "INTEIRA")));
+        assertError(5019, () -> service.chooseTickets(uuid(3), tickets(2, "F7", "INTEIRA", "F8", "INTEIRA")));
     }
 
     /* ---------- cancel ---------- */
@@ -296,7 +298,7 @@ public class OrderServiceTest {
     @Test
     public void cancelReleasesTheSeats() {
         confirmedOrder();
-        assertEquals("CANCELED", service.cancel(3L).getStatus());
+        assertEquals("CANCELED", service.cancel(uuid(3)).getStatus());
         verify(partnerClient).release(PARTNER, CODE);
     }
 
@@ -304,16 +306,16 @@ public class OrderServiceTest {
     public void canceledOrderIsNotReleasedAgain() {
         OrderEntity order = mock(OrderEntity.class);
         doThrow(new ApiException(ApiError.ORDER_NOT_CANCELABLE)).when(order).cancel(any());
-        when(repository.findById(3L)).thenReturn(Optional.of(order));
+        when(repository.findByPublicId(uuid(3))).thenReturn(Optional.of(order));
 
-        assertError(5007, () -> service.cancel(3L));
+        assertError(5007, () -> service.cancel(uuid(3)));
         verify(partnerClient, never()).release(any(), any());
     }
 
     @Test
     public void unknownOrder() {
-        when(repository.findById(9L)).thenReturn(Optional.empty());
-        assertError(5001, () -> service.get(9L));
+        when(repository.findByPublicId(uuid(9))).thenReturn(Optional.empty());
+        assertError(5001, () -> service.get(uuid(9)));
     }
 
     /* ---------- pay ---------- */
@@ -322,17 +324,17 @@ public class OrderServiceTest {
     public void approvedPaymentConfirmsSeatsIssuesInvoiceAndSendsTickets() {
         confirmedOrder();
         OrderPaymentRequestDto payment = card("tok_visa");
-        when(paymentClient.pay(3L, Money.of("48"), payment, EXPIRES)).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
+        when(paymentClient.pay(uuid(3), Money.of("48"), payment, EXPIRES)).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
+        when(invoiceClient.issue(eq(uuid(3)), eq(PARTNER), eq(Money.of("48")), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-        when(mailerClient.send(eq(UserId.of(7L)), any(), any())).thenReturn(true);
+        when(mailerClient.send(eq(UserId.of(uuid(7))), any(), any())).thenReturn(true);
 
-        OrderResponseDto order = service.pay(3L, payment);
+        OrderResponseDto order = service.pay(uuid(3), payment);
 
         verify(partnerClient).confirm(PARTNER, CODE);
         verify(partnerClient, never()).release(any(), any());
         assertEquals("PAID", order.getStatus());
-        assertEquals(Long.valueOf(11), order.getPaymentId());
+        assertEquals(uuid(11), order.getPaymentId());
         assertEquals("SIM-2026-ABCDEF12", order.getInvoiceNumber());
         assertEquals(2, order.getTickets().size());
         assertTrue(order.isTicketsSent());
@@ -341,10 +343,10 @@ public class OrderServiceTest {
     @Test
     public void pixLeavesTheOrderWaitingWithTheQrCode() {
         confirmedOrder();
-        when(paymentClient.pay(eq(3L), eq(Money.of("48")), any(), eq(EXPIRES)))
-                .thenReturn(PaymentResult.pending(PaymentId.of(13L), "qr-code", EXPIRES));
+        when(paymentClient.pay(eq(uuid(3)), eq(Money.of("48")), any(), eq(EXPIRES)))
+                .thenReturn(PaymentResult.pending(PaymentId.of(uuid(13)), "qr-code", EXPIRES));
 
-        OrderResponseDto order = service.pay(3L, pix());
+        OrderResponseDto order = service.pay(uuid(3), pix());
 
         assertEquals("PAYMENT_PENDING", order.getStatus());
         assertEquals("qr-code", order.getPix().getQrCode());
@@ -352,17 +354,17 @@ public class OrderServiceTest {
         verify(partnerClient, never()).confirm(any(), any());
         verify(partnerClient, never()).release(any(), any());
         verifyZeroInteractions(invoiceClient, mailerClient);
-        assertError(5007, () -> service.cancel(3L));
+        assertError(5007, () -> service.cancel(uuid(3)));
     }
 
     @Test
     public void mailerFailureKeepsThePaidOrder() {
         confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
-        when(invoiceClient.issue(eq(3L), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
+        when(invoiceClient.issue(eq(uuid(3)), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(false);
 
-        OrderResponseDto order = service.pay(3L, card("tok_visa"));
+        OrderResponseDto order = service.pay(uuid(3), card("tok_visa"));
 
         assertEquals("PAID", order.getStatus());
         assertFalse(order.isTicketsSent());
@@ -371,13 +373,13 @@ public class OrderServiceTest {
     @Test
     public void seatsLostAfterTheCardPaymentAreRefunded() {
         OrderEntity order = confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
 
-        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+        assertError(5018, () -> service.pay(uuid(3), card("tok_visa")));
 
-        verify(paymentClient).refund(PaymentId.of(11L));
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Pedido 3 cancelado"), any());
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Pedido " + uuid(3) + " cancelado"), any());
         verifyZeroInteractions(invoiceClient);
         assertEquals(OrderStatus.CANCELED, order.getStatus());
         assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
@@ -387,11 +389,11 @@ public class OrderServiceTest {
     @Test
     public void cardDoesNotWaitForAnUnreachablePartner() {
         OrderEntity order = confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
-        doThrow(new ApiException(ApiError.PAYMENT_SERVICE_FAIL)).when(paymentClient).refund(PaymentId.of(11L));
+        doThrow(new ApiException(ApiError.PAYMENT_SERVICE_FAIL)).when(paymentClient).refund(PaymentId.of(uuid(11)));
 
-        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+        assertError(5018, () -> service.pay(uuid(3), card("tok_visa")));
 
         assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
         assertTrue("refund retried by the reconciliation", order.isRefundPending());
@@ -401,23 +403,23 @@ public class OrderServiceTest {
     @Test
     public void lostReservationIsReleasedInThePartner() {
         confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
 
-        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+        assertError(5018, () -> service.pay(uuid(3), card("tok_visa")));
 
         verify(partnerClient).release(PARTNER, CODE);
-        verify(paymentClient).refund(PaymentId.of(11L));
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
     }
 
     @Test
     public void releaseFailureDoesNotStopTheCompensation() {
         OrderEntity order = confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(11L)));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any())).thenReturn(PaymentResult.approved(PaymentId.of(uuid(11))));
         doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).release(PARTNER, CODE);
 
-        assertError(5018, () -> service.pay(3L, card("tok_visa")));
+        assertError(5018, () -> service.pay(uuid(3), card("tok_visa")));
 
         assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
         assertNotNull(order.getRefundedAt());
@@ -426,10 +428,10 @@ public class OrderServiceTest {
     @Test
     public void refusedPaymentReleasesSeatsAndCancels() {
         confirmedOrder();
-        when(paymentClient.pay(eq(3L), any(), any(), any()))
-                .thenReturn(PaymentResult.refused(PaymentId.of(12L), "card declined"));
+        when(paymentClient.pay(eq(uuid(3)), any(), any(), any()))
+                .thenReturn(PaymentResult.refused(PaymentId.of(uuid(12)), "card declined"));
 
-        OrderResponseDto order = service.pay(3L, card("tok_declined"));
+        OrderResponseDto order = service.pay(uuid(3), card("tok_declined"));
 
         verify(partnerClient).release(PARTNER, CODE);
         verify(partnerClient, never()).confirm(any(), any());
@@ -442,7 +444,7 @@ public class OrderServiceTest {
     @Test
     public void onlyConfirmedOrdersArePaid() {
         reservedOrder();
-        assertError(5010, () -> service.pay(3L, card("tok_visa")));
+        assertError(5010, () -> service.pay(uuid(3), card("tok_visa")));
         verifyZeroInteractions(paymentClient);
     }
 
@@ -450,7 +452,7 @@ public class OrderServiceTest {
     public void expiredOrderIsNotCharged() {
         OrderEntity order = confirmedOrder();
         at(EXPIRES.plusSeconds(1));
-        assertError(5013, () -> service.pay(3L, card("tok_visa")));
+        assertError(5013, () -> service.pay(uuid(3), card("tok_visa")));
         verifyZeroInteractions(paymentClient);
         assertEquals(CancelReason.EXPIRED, order.getCancelReason());
     }
@@ -458,7 +460,7 @@ public class OrderServiceTest {
     @Test
     public void ticketsMessageListsEverySeatWithItsType() {
         OrderEntity order = confirmedOrder();
-        order.markPaid(PaymentId.of(1L), NOW);
+        order.markPaid(PaymentId.of(uuid(1)), NOW);
         String message = OrderSettlement.ticketsMessage(order);
         assertTrue(message.contains("assento F7 (Inteira): TKT-"));
         assertTrue(message.contains("assento F8 (Meia-entrada estudante): TKT-"));

@@ -28,6 +28,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 public class PaymentFlowTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     private static final String API = "/huntercodexs/api/v1/cinegate";
 
     private PaymentService service;
@@ -48,8 +53,8 @@ public class PaymentFlowTest {
 
     private static PaymentResponseDto payment(String status) {
         PaymentResponseDto dto = new PaymentResponseDto();
-        dto.setId(3L);
-        dto.setOrderId(7L);
+        dto.setId(uuid(3));
+        dto.setOrderId(uuid(7));
         dto.setStatus(status);
         return dto;
     }
@@ -61,7 +66,7 @@ public class PaymentFlowTest {
         when(service.pay(any())).thenReturn(pending);
 
         mvc.perform(post(API + "/payments").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"orderId\":7,\"amount\":64,\"method\":\"PIX\",\"expiresAt\":\"2026-12-03T12:10:00\"}"))
+                .content("{\"orderId\":\"00000000-0000-4000-8000-000000000007\",\"amount\":64,\"method\":\"PIX\",\"expiresAt\":\"2026-12-03T12:10:00\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.pixQrCode").value("qr"));
@@ -73,27 +78,27 @@ public class PaymentFlowTest {
 
     @Test
     public void simulatePix() throws Exception {
-        when(service.settlePix(3L, true)).thenReturn(payment("APPROVED"));
-        mvc.perform(post(API + "/payments/3/simulate-pix").contentType(MediaType.APPLICATION_JSON)
+        when(service.simulatePix(uuid(3), true)).thenReturn(payment("APPROVED"));
+        mvc.perform(post(API + "/payments/00000000-0000-4000-8000-000000000003/simulate-pix").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"approve\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
-        when(service.settlePix(4L, false)).thenThrow(new ApiException(ApiError.NOT_PENDING));
-        mvc.perform(post(API + "/payments/4/simulate-pix").contentType(MediaType.APPLICATION_JSON)
+        when(service.simulatePix(uuid(4), false)).thenThrow(new ApiException(ApiError.NOT_PENDING));
+        mvc.perform(post(API + "/payments/00000000-0000-4000-8000-000000000004/simulate-pix").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"approve\":false}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(6005));
 
-        mvc.perform(post(API + "/payments/3/simulate-pix").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post(API + "/payments/00000000-0000-4000-8000-000000000003/simulate-pix").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value(6000));
     }
 
     @Test
     public void concurrentSettlementIsAConflict() throws Exception {
-        when(service.settlePix(3L, true)).thenThrow(new ObjectOptimisticLockingFailureException("payments", 3L));
-        mvc.perform(post(API + "/payments/3/simulate-pix").contentType(MediaType.APPLICATION_JSON)
+        when(service.simulatePix(uuid(3), true)).thenThrow(new ObjectOptimisticLockingFailureException("payments", 3L));
+        mvc.perform(post(API + "/payments/00000000-0000-4000-8000-000000000003/simulate-pix").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"approve\":true}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(6005));
@@ -101,13 +106,13 @@ public class PaymentFlowTest {
 
     @Test
     public void internalRefund() throws Exception {
-        when(service.refund(3L)).thenReturn(payment("REFUNDED"));
-        mvc.perform(post(API + "/internal/payments/3/refund"))
+        when(service.refund(uuid(3))).thenReturn(payment("REFUNDED"));
+        mvc.perform(post(API + "/internal/payments/00000000-0000-4000-8000-000000000003/refund"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REFUNDED"));
 
-        when(service.refund(4L)).thenThrow(new ApiException(ApiError.NOT_REFUNDABLE));
-        mvc.perform(post(API + "/internal/payments/4/refund"))
+        when(service.refund(uuid(4))).thenThrow(new ApiException(ApiError.NOT_REFUNDABLE));
+        mvc.perform(post(API + "/internal/payments/00000000-0000-4000-8000-000000000004/refund"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(6004));
     }
@@ -116,7 +121,7 @@ public class PaymentFlowTest {
     public void secondPaymentOfTheOrderIsAConflict() throws Exception {
         when(service.pay(any())).thenThrow(new ApiException(ApiError.ORDER_ALREADY_PAID));
         mvc.perform(post(API + "/payments").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"orderId\":7,\"amount\":64,\"method\":\"PIX\"}"))
+                .content("{\"orderId\":\"00000000-0000-4000-8000-000000000007\",\"amount\":64,\"method\":\"PIX\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value(6002));
     }

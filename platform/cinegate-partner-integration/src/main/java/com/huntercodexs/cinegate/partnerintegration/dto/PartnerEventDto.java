@@ -28,8 +28,9 @@ public class PartnerEventDto {
     @Schema(description = "ISO-8601 UTC", example = "2026-12-03T12:00:00Z", required = true)
     private String occurredAt;
 
-    @Schema(description = "Optional: when sent, must be the id of the partner of the credential", example = "1")
-    private Long partnerId;
+    @Schema(description = "Optional: when sent, must be the id (UUID) of the partner of the credential",
+            example = "3f2b8c1e-5d4a-4b6f-9e21-7c0d8a9b1f34")
+    private String partnerId;
 
     @Schema(description = "Showtime id in the partner system", example = "1", required = true)
     private String showtimeId;

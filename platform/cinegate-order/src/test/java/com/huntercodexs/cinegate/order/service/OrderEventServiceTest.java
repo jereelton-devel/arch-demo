@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,7 +48,7 @@ public class OrderEventServiceTest {
         invoiceClient = mock(InvoiceClient.class);
         mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, NOW.plusMinutes(2));
         service = new OrderEventService();
@@ -58,14 +59,14 @@ public class OrderEventServiceTest {
     }
 
     private OrderEntity stored(OrderEntity order) {
-        when(repository.findById(order.getId())).thenReturn(Optional.of(order));
+        when(repository.findByPublicId(order.getPublicId())).thenReturn(Optional.of(order));
         return order;
     }
 
     private static PaymentEventDto payment(long paymentId, String status) {
         PaymentEventDto event = new PaymentEventDto();
-        event.setPaymentId(paymentId);
-        event.setOrderId(3L);
+        event.setPaymentId(uuid(paymentId));
+        event.setOrderId(uuid(3));
         event.setStatus(status);
         return event;
     }
@@ -73,7 +74,7 @@ public class OrderEventServiceTest {
     private static PartnerEventDto partnerEvent(String type) {
         PartnerEventDto event = new PartnerEventDto();
         event.setEventId("e1");
-        event.setPartnerId(1L);
+        event.setPartnerId(uuid(1));
         event.setType(type);
         event.setShowtimeId("1");
         event.setReservationCode("abc");
@@ -86,7 +87,7 @@ public class OrderEventServiceTest {
     public void approvedPixConfirmsTheSeatsAndCompletesTheOrder() {
         OrderEntity order = stored(pixPending(3L));
 
-        assertEquals("PAID", service.onPaymentEvent(3L, payment(13L, "APPROVED")).getStatus());
+        assertEquals("PAID", service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")).getStatus());
 
         verify(partnerClient).confirm(PARTNER, CODE);
         assertEquals(InvoiceNumber.of("SIM-2026-ABCDEF12"), order.getInvoiceNumber());
@@ -97,17 +98,17 @@ public class OrderEventServiceTest {
     @Test
     public void repeatedApprovalOnlyCompletesWhatIsMissing() {
         OrderEntity order = stored(pixPending(3L));
-        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenThrow(new ApiException(ApiError.INVOICE_SERVICE_FAIL));
-        assertError(5012, () -> service.onPaymentEvent(3L, payment(13L, "APPROVED")));
+        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenThrow(new ApiException(ApiError.INVOICE_SERVICE_FAIL));
+        assertError(5012, () -> service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")));
         assertEquals(OrderStatus.PAID, order.getStatus());
 
         reset(invoiceClient);
-        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
-        service.onPaymentEvent(3L, payment(13L, "APPROVED"));
-        service.onPaymentEvent(3L, payment(13L, "APPROVED"));
+        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull())).thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
+        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
+        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
 
         verify(partnerClient, times(1)).confirm(PARTNER, CODE);
-        verify(invoiceClient, times(1)).issue(anyLong(), any(), any(), any(), isNull());
+        verify(invoiceClient, times(1)).issue(anyString(), any(), any(), any(), isNull());
         verify(mailerClient, times(1)).send(any(), any(), any());
     }
 
@@ -116,11 +117,11 @@ public class OrderEventServiceTest {
         OrderEntity order = stored(pixPending(3L));
         doThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL)).when(partnerClient).confirm(PARTNER, CODE);
 
-        assertError(5009, () -> service.onPaymentEvent(3L, payment(13L, "APPROVED")));
+        assertError(5009, () -> service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")));
         assertEquals(OrderStatus.PAYMENT_PENDING, order.getStatus());
 
         at(settlement, EXPIRES.plusSeconds(30));
-        service.onPaymentEvent(3L, payment(13L, "APPROVED"));
+        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
         assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
         verify(paymentClient).refund(PIX_PAYMENT);
     }
@@ -130,12 +131,12 @@ public class OrderEventServiceTest {
         OrderEntity order = stored(pixPending(3L));
         doThrow(new ApiException(ApiError.RESERVATION_EXPIRED)).when(partnerClient).confirm(PARTNER, CODE);
 
-        assertEquals("CANCELED", service.onPaymentEvent(3L, payment(13L, "APPROVED")).getStatus());
+        assertEquals("CANCELED", service.onPaymentEvent(uuid(3), payment(13L, "APPROVED")).getStatus());
 
         assertEquals(CancelReason.RESERVATION_LOST, order.getCancelReason());
         verify(paymentClient).refund(PIX_PAYMENT);
         assertNotNull(order.getRefundedAt());
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Pedido 3 cancelado"), any());
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Pedido " + uuid(3) + " cancelado"), any());
         verifyZeroInteractions(invoiceClient);
     }
 
@@ -144,8 +145,8 @@ public class OrderEventServiceTest {
         OrderEntity order = stored(pixPending(3L));
         order.cancelFor(CancelReason.EXPIRED, NOW);
 
-        service.onPaymentEvent(3L, payment(13L, "APPROVED"));
-        service.onPaymentEvent(3L, payment(13L, "APPROVED"));
+        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
+        service.onPaymentEvent(uuid(3), payment(13L, "APPROVED"));
 
         assertEquals(OrderStatus.CANCELED, order.getStatus());
         assertEquals(CancelReason.EXPIRED, order.getCancelReason());
@@ -156,38 +157,38 @@ public class OrderEventServiceTest {
     @Test
     public void refusedAndExpiredPixReleaseTheSeats() {
         OrderEntity refused = stored(pixPending(3L));
-        service.onPaymentEvent(3L, payment(13L, "REFUSED"));
+        service.onPaymentEvent(uuid(3), payment(13L, "REFUSED"));
         assertEquals(CancelReason.PAYMENT_REFUSED, refused.getCancelReason());
 
         OrderEntity expired = stored(pixPending(4L));
         PaymentEventDto event = payment(13L, "EXPIRED");
-        event.setOrderId(4L);
-        service.onPaymentEvent(4L, event);
+        event.setOrderId(uuid(4));
+        service.onPaymentEvent(uuid(4), event);
         assertEquals(CancelReason.EXPIRED, expired.getCancelReason());
         verify(partnerClient, times(2)).release(PARTNER, CODE);
 
         /*repeated: nothing else*/
-        service.onPaymentEvent(4L, event);
+        service.onPaymentEvent(uuid(4), event);
         verify(partnerClient, times(2)).release(PARTNER, CODE);
     }
 
     @Test
     public void invalidPaymentEvents() {
         stored(pixPending(3L));
-        assertError(5017, () -> service.onPaymentEvent(3L, payment(99L, "APPROVED")));
-        assertError(5017, () -> service.onPaymentEvent(3L, payment(13L, "PENDING")));
-        assertError(5017, () -> service.onPaymentEvent(3L, payment(13L, "PAGO")));
+        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(99L, "APPROVED")));
+        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(13L, "PENDING")));
+        assertError(5017, () -> service.onPaymentEvent(uuid(3), payment(13L, "PAGO")));
         PaymentEventDto otherOrder = payment(13L, "APPROVED");
-        otherOrder.setOrderId(8L);
-        assertError(5017, () -> service.onPaymentEvent(3L, otherOrder));
+        otherOrder.setOrderId(uuid(8));
+        assertError(5017, () -> service.onPaymentEvent(uuid(3), otherOrder));
         stored(confirmed(5L));
         PaymentEventDto notPending = payment(13L, "APPROVED");
         notPending.setOrderId(null);
-        assertError(5017, () -> service.onPaymentEvent(5L, notPending));
-        when(repository.findById(9L)).thenReturn(Optional.empty());
+        assertError(5017, () -> service.onPaymentEvent(uuid(5), notPending));
+        when(repository.findByPublicId(uuid(9))).thenReturn(Optional.empty());
         PaymentEventDto unknown = payment(13L, "APPROVED");
         unknown.setOrderId(null);
-        assertError(5001, () -> service.onPaymentEvent(9L, unknown));
+        assertError(5001, () -> service.onPaymentEvent(uuid(9), unknown));
         verifyZeroInteractions(partnerClient, paymentClient);
     }
 
@@ -229,11 +230,11 @@ public class OrderEventServiceTest {
         assertEquals(2, ack.getOrders());
         assertEquals(OrderStatus.REFUNDED, paid.getStatus());
         assertNotNull(paid.getRefundedAt());
-        verify(paymentClient).refund(PaymentId.of(11L));
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
         assertEquals(CancelReason.SHOWTIME_CANCELED, reserved.getCancelReason());
         assertEquals(CancelReason.CUSTOMER, canceled.getCancelReason());
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Sessão cancelada - pedido 3"), any());
-        verify(mailerClient).send(eq(UserId.of(7L)), eq("Sessão cancelada - pedido 4"), any());
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Sessão cancelada - pedido " + uuid(3)), any());
+        verify(mailerClient).send(eq(UserId.of(uuid(7))), eq("Sessão cancelada - pedido " + uuid(4)), any());
     }
 
     @Test

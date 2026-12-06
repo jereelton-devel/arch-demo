@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.users.identity;
 
+import com.huntercodexs.cinegate.users.database.model.UserEntity;
+import com.huntercodexs.cinegate.users.domain.PublicId;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.huntercodexs.cinegate.users.account.AccountFixtures;
 import com.huntercodexs.cinegate.users.config.error.ApiExceptionHandler;
@@ -65,15 +67,19 @@ public class InvoiceIdentityFlowTest {
                 .header("Access-Code", "SYS-INTERNAL"));
     }
 
+    /*public id of the order (spec 025)*/
+    private static final String ORDER = "77777777-7777-4777-8777-777777777777";
+
     private static ResultActions error(ResultActions result, int status, int code) throws Exception {
         return result.andExpect(status().is(status)).andExpect(jsonPath("$.errorCode").value(code));
     }
 
     @Test
     public void nameAndCompleteCpfForTheInvoiceAndTheAccessIsRecorded() throws Exception {
-        Long userId = f.pendingUser("cliente@example.com", AccountFixtures.CPF).getId();
+        UserEntity user = f.pendingUser("cliente@example.com", AccountFixtures.CPF);
+        String userId = user.getPublicId();
 
-        identity(userId, "7")
+        identity(userId, ORDER)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Cliente"))
                 .andExpect(jsonPath("$.document").value("52998224725"));
@@ -82,9 +88,9 @@ public class InvoiceIdentityFlowTest {
         PersonalDataAccessLogEntity entry = accessLog.get(0);
         assertEquals("SYS-INTERNAL", entry.getAccessCode());
         assertEquals("USER", entry.getSubjectType());
-        assertEquals(userId, entry.getSubjectId());
+        assertEquals(user.getId(), entry.getSubjectId());
         assertEquals("INVOICE_BUYER", entry.getPurpose());
-        assertEquals("order:7", entry.getReference());
+        assertEquals("order:" + ORDER, entry.getReference());
         assertEquals(AccountFixtures.NOW, entry.getAccessedAt());
         for (Object value : new Object[]{entry.getAccessCode(), entry.getReference(), entry.getPurpose()}) {
             assertFalse(String.valueOf(value).contains("52998224725"));
@@ -93,24 +99,24 @@ public class InvoiceIdentityFlowTest {
 
     @Test
     public void accountWithoutCpf() throws Exception {
-        Long operator = f.operatorUser("operador@example.com").getId();
-        error(identity(operator, "7"), 422, 2011).andExpect(jsonPath("$.message").value("The account has no CPF"));
+        String operator = f.operatorUser("operador@example.com").getPublicId();
+        error(identity(operator, ORDER), 422, 2011).andExpect(jsonPath("$.message").value("The account has no CPF"));
         assertTrue(accessLog.isEmpty());
     }
 
     @Test
     public void unknownUser() throws Exception {
-        error(identity(999, "7"), 404, 2001);
+        error(identity(PublicId.newId(), ORDER), 404, 2001);
         assertTrue(accessLog.isEmpty());
     }
 
     @Test
     public void orderIsRequired() throws Exception {
-        Long userId = f.pendingUser("cliente@example.com", AccountFixtures.CPF).getId();
+        String userId = f.pendingUser("cliente@example.com", AccountFixtures.CPF).getPublicId();
         error(identity(userId, null), 400, 2000);
         error(identity(userId, "0"), 400, 2000).andExpect(jsonPath("$.message", containsString("invalid orderId: 0")));
         error(identity(userId, "x"), 400, 2000);
-        mvc.perform(get(INTERNAL + "/abc/invoice-identity").param("orderId", "7")).andExpect(status().isNotFound());
+        mvc.perform(get(INTERNAL + "/abc/invoice-identity").param("orderId", ORDER)).andExpect(status().isNotFound());
         verifyZeroInteractions(accessLogRepository);
     }
 }

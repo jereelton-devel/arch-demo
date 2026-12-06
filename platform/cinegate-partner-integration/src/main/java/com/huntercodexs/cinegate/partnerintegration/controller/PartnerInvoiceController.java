@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnerintegration.controller;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import com.huntercodexs.cinegate.partnerintegration.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnerintegration.domain.PartnerScope;
 import com.huntercodexs.cinegate.partnerintegration.invoice.PartnerInvoiceDto;
@@ -37,7 +38,7 @@ public class PartnerInvoiceController {
     @GetMapping
     public List<PartnerInvoiceDto> list(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @RequestParam(required = false) Long orderId) {
+            @RequestParam(required = false) String orderId) {
         return service.list(PartnerScope.fromHeader(scope), orderId);
     }
 
@@ -45,10 +46,10 @@ public class PartnerInvoiceController {
             description = "The partner is the issuer of the invoice; each access is recorded by CINEGATE-INVOICE")
     @ApiResponse(responseCode = "404", description = "Invoice not found for this partner (8012)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
     public PartnerInvoiceDto get(
             @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
-            @PathVariable Long id) {
+            @PathVariable String id) {
         return service.get(PartnerScope.fromHeader(scope), id);
     }
 }

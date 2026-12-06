@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.invoice.database.model;
 
+import com.huntercodexs.cinegate.invoice.domain.PublicId;
 import com.huntercodexs.cinegate.invoice.database.converter.EncryptedCpfConverter;
 import com.huntercodexs.cinegate.invoice.database.converter.InvoiceNumberConverter;
 import com.huntercodexs.cinegate.invoice.database.converter.MoneyConverter;
@@ -22,6 +23,7 @@ import java.util.Optional;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity(name = "invoices")
 @Table(name = "invoices", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_invoices_public_id", columnNames = "publicId"),
         @UniqueConstraint(name = "uk_invoices_order", columnNames = "orderId"),
         @UniqueConstraint(name = "uk_invoices_number", columnNames = "number")})
 public class InvoiceEntity {
@@ -30,12 +32,16 @@ public class InvoiceEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /*Spec 025: the only id that leaves this database*/
+    @Column(nullable = false, length = 36, updatable = false)
+    private String publicId = PublicId.newId();
+
     @Convert(converter = OrderIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private OrderId orderId;
 
     @Convert(converter = PartnerIdConverter.class)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 36)
     private PartnerId partnerId;
 
     @Convert(converter = MoneyConverter.class)

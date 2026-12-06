@@ -5,6 +5,7 @@ import com.huntercodexs.cinegate.authorizator.config.error.ApiException;
 import com.huntercodexs.cinegate.authorizator.customer.dto.CustomerCredentialRequestDto;
 import com.huntercodexs.cinegate.authorizator.customer.dto.CustomerCredentialResponseDto;
 import com.huntercodexs.cinegate.authorizator.customer.model.CustomerCredentialEntity;
+import com.huntercodexs.cinegate.authorizator.customer.model.PublicId;
 import com.huntercodexs.cinegate.authorizator.customer.repository.CustomerCredentialRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,7 +59,7 @@ public class CustomerCredentialService {
         return CustomerCredentialResponseDto.of(repository.save(entity));
     }
 
-    public CustomerCredentialResponseDto activate(Long userId) {
+    public CustomerCredentialResponseDto activate(String userId) {
         CustomerCredentialEntity entity = repository.findByUserId(userId)
                 .orElseThrow(() -> new ApiException(ApiError.CREDENTIAL_NOT_FOUND));
         if (!entity.isActive()) {
@@ -70,7 +71,7 @@ public class CustomerCredentialService {
     }
 
     /*Sign-up compensation and user removal: deleting a missing credential is not an error*/
-    public void delete(Long userId) {
+    public void delete(String userId) {
         repository.findByUserId(userId).ifPresent(entity -> {
             repository.delete(entity);
             log.info("Customer credential removed for user {}", userId);
@@ -108,7 +109,7 @@ public class CustomerCredentialService {
 
     /*refresh_token: the customer is reloaded by the principal "customer:{userId}"*/
     public UserDetails loadByPrincipal(String principal) {
-        Long userId = parseUserId(principal);
+        String userId = parseUserId(principal);
         CustomerCredentialEntity entity = (userId == null ? null : repository.findByUserId(userId).orElse(null));
         if (entity == null) {
             throw new UsernameNotFoundException("Not Found Customer");
@@ -116,15 +117,12 @@ public class CustomerCredentialService {
         return userDetails(entity, now());
     }
 
-    private static Long parseUserId(String principal) {
+    private static String parseUserId(String principal) {
         if (!isCustomerPrincipal(principal)) {
             return null;
         }
-        try {
-            return Long.valueOf(principal.substring(CustomerCredentialEntity.PRINCIPAL_PREFIX.length()));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        String userId = principal.substring(CustomerCredentialEntity.PRINCIPAL_PREFIX.length());
+        return PublicId.isValid(userId) ? userId : null;
     }
 
     private static UserDetails userDetails(CustomerCredentialEntity entity, LocalDateTime now) {

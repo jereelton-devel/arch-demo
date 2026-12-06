@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PaymentCallResponseDto {
-    private Long id;
+    private String id;
     private String status;
     private String refusalReason;
     private String pixQrCode;

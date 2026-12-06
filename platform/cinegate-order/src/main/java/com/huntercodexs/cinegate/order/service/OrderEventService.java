@@ -47,12 +47,12 @@ public class OrderEventService {
 
     /* ---------------- payment events (CINEGATE-PAYMENT) ---------------- */
 
-    public OrderResponseDto onPaymentEvent(Long orderId, PaymentEventDto event) {
+    public OrderResponseDto onPaymentEvent(String orderId, PaymentEventDto event) {
         PaymentResult.Status status = paymentStatus(event.getStatus());
         if (event.getOrderId() != null && !event.getOrderId().equals(orderId)) {
             throw invalid("orderId differs from the path");
         }
-        OrderEntity order = repository.findById(orderId).orElseThrow(() -> new ApiException(ApiError.ORDER_NOT_FOUND));
+        OrderEntity order = repository.findByPublicId(orderId).orElseThrow(() -> new ApiException(ApiError.ORDER_NOT_FOUND));
         PaymentId paymentId = PaymentId.of(event.getPaymentId());
         if (order.getPaymentId() != null && !order.getPaymentId().equals(paymentId)) {
             throw invalid("payment " + paymentId + " is not the payment of the order");
@@ -84,20 +84,20 @@ public class OrderEventService {
             case REFUNDED:
                 /*PIX paid after the order ended (expired, partner event, showtime canceled): refund*/
                 if (order.getRefundRequestedAt() == null) {
-                    log.warn("Order " + order.getId() + " is " + order.getStatus() + ": payment " + paymentId
+                    log.warn("Order " + order.getPublicId() + " is " + order.getStatus() + ": payment " + paymentId
                             + " approved late, refunding");
                     order.requestRefund(paymentId, settlement.now());
                     order = repository.save(order);
                 }
                 return settlement.refund(order);
             default:
-                throw invalid("order " + order.getId() + " is " + order.getStatus());
+                throw invalid("order " + order.getPublicId() + " is " + order.getStatus());
         }
     }
 
     private OrderEntity notPaid(OrderEntity order, PaymentId paymentId, PaymentResult.Status status) {
         if (order.getStatus() != OrderStatus.PAYMENT_PENDING) {
-            log.info("Order " + order.getId() + " is " + order.getStatus() + ": payment " + status + " ignored");
+            log.info("Order " + order.getPublicId() + " is " + order.getStatus() + ": payment " + status + " ignored");
             return order;
         }
         settlement.releaseQuietly(order);
@@ -106,7 +106,7 @@ public class OrderEventService {
         } else {
             order.cancelFor(CancelReason.EXPIRED, settlement.now());
         }
-        log.info("Order " + order.getId() + " canceled: PIX " + status);
+        log.info("Order " + order.getPublicId() + " canceled: PIX " + status);
         return repository.save(order);
     }
 
@@ -150,12 +150,12 @@ public class OrderEventService {
         int changed = 0;
         for (OrderEntity order : repository.findByPartnerIdAndReservationCode(partnerId, code)) {
             if (!order.getStatus().isOpen()) {
-                log.info("Order " + order.getId() + " is " + order.getStatus() + ": reservation event ignored");
+                log.info("Order " + order.getPublicId() + " is " + order.getStatus() + ": reservation event ignored");
                 continue;
             }
             order.cancelFor(reason, settlement.now());
             repository.save(order);
-            log.info("Order " + order.getId() + " canceled by the partner: " + reason);
+            log.info("Order " + order.getPublicId() + " canceled by the partner: " + reason);
             changed++;
         }
         return changed;
@@ -168,7 +168,7 @@ public class OrderEventService {
             if (order.getStatus().isOpen()) {
                 order.cancelFor(CancelReason.SHOWTIME_CANCELED, settlement.now());
                 order = repository.save(order);
-                mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getId(),
+                mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getPublicId(),
                         "A sessão de " + order.getMovieTitle() + " em " + order.getStartsAt()
                                 + " (UTC) foi cancelada pelo cinema e o seu pedido foi cancelado.\n");
                 changed++;

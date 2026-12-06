@@ -32,7 +32,7 @@ public class InvoiceClient {
     @Autowired
     RouterClient routerClient;
 
-    public List<PartnerInvoiceDto> list(long partnerId, Long orderId) {
+    public List<PartnerInvoiceDto> list(String partnerId, String orderId) {
         try {
             PartnerInvoiceDto[] invoices = orderId == null
                     ? routerClient.exchangeInternal(HttpMethod.GET, LIST_PATH, null, PartnerInvoiceDto[].class,
@@ -54,7 +54,7 @@ public class InvoiceClient {
     }
 
     /** Invoice with the complete buyer; another partner's or unknown -> 8012 (CINEGATE-INVOICE records the access). */
-    public PartnerInvoiceDto full(long id, long partnerId) {
+    public PartnerInvoiceDto full(String id, String partnerId) {
         try {
             PartnerInvoiceDto invoice = routerClient.exchangeInternal(HttpMethod.GET, FULL_PATH, null,
                     PartnerInvoiceDto.class, id, partnerId).getBody();

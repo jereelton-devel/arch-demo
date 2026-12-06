@@ -23,6 +23,7 @@ Ser o dono dos dados pessoais dos usuários da plataforma (nome, e-mail, CPF, te
 - Banco `cinegate_users`: `users`, `user_email_verifications`, `personal_data_access_log`.
 - Chama (via ROUTER, conta interna): USER-ADDRESSES, AUTHORIZATOR (`/internal/customers`), MAILER.
 - Chamado por: app/operador, USER-ADDRESSES e MAILER (validar usuário), ORDER (usuário e identidade fiscal).
+- Ids públicos (spec 025): `users.publicId` (UUID) é o único id do usuário fora do banco (`{id}` das rotas, `X-Customer-Id`, token `customer:{publicId}`, referências nos demais serviços).
 
 ## Erros
 Faixa `2000`–`2099` (ex.: `2002` e-mail duplicado, `2003` termo não vigente, `2006` conta já validada, `2011` sem CPF).

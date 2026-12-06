@@ -29,9 +29,9 @@ public class StatusCheckFlowTest {
     private static final String LOGIN = "cinegate:secret";
     private static final String[] ROUTES = {
             "/payments",
-            "/payments/1",
-            "/payments/1/simulate-pix",
-            "/internal/payments/1/refund"
+            "/payments/00000000-0000-4000-8000-000000000001",
+            "/payments/00000000-0000-4000-8000-000000000001/simulate-pix",
+            "/internal/payments/00000000-0000-4000-8000-000000000001/refund"
     };
 
     private PaymentService paymentService;

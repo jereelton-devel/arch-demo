@@ -23,6 +23,7 @@ cliente final ficam no USERS; aqui fica só a credencial.
 ## Dados e dependências
 - Banco `cinegate_authorizator`: `client_authorizator`, `operator_authorizator`, `customer_credentials` (+ tabelas do token store).
 - Não chama outros serviços.
+- Ids públicos (spec 025): `customer_credentials.userId` guarda o id público (UUID) do usuário; o principal do token é `customer:{publicId}`.
 
 ## Erros
 Faixa `10000`–`10099` (só rotas internas); os endpoints OAuth2 respondem no formato do Spring OAuth2 (`invalid_grant` etc.).

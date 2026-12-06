@@ -23,13 +23,13 @@ public final class CustomerFixtures {
         return LocalDateTime.now(CLOCK);
     }
 
-    public static CustomerCredentialEntity pending(Long userId, String email) {
+    public static CustomerCredentialEntity pending(String userId, String email) {
         CustomerCredentialEntity entity = CustomerCredentialEntity.pending(userId, email, HASH, now().minusDays(1));
-        ReflectionTestUtils.setField(entity, "id", userId + 100);
+        ReflectionTestUtils.setField(entity, "id", 100L);
         return entity;
     }
 
-    public static CustomerCredentialEntity active(Long userId, String email) {
+    public static CustomerCredentialEntity active(String userId, String email) {
         CustomerCredentialEntity entity = pending(userId, email);
         entity.activate(now().minusHours(1));
         return entity;

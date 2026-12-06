@@ -41,7 +41,7 @@ public final class InvoiceMapper {
 
     private static InvoiceResponseDto base(InvoiceEntity entity) {
         InvoiceResponseDto response = new InvoiceResponseDto();
-        response.setId(entity.getId());
+        response.setId(entity.getPublicId());
         response.setOrderId(entity.getOrderId().value());
         response.setPartnerId(entity.getPartnerId().value());
         response.setAmount(entity.getAmount().amount());

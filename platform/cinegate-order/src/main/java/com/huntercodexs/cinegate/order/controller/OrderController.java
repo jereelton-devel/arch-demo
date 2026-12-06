@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.order.controller;
 
+import com.huntercodexs.cinegate.order.domain.PublicId;
 import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.OrderKey;
@@ -42,10 +43,10 @@ public class OrderController {
         if (header == null) {
             return null;
         }
-        if (!header.trim().matches("[1-9][0-9]{0,18}")) {
+        if (!PublicId.isValid(header.trim())) {
             throw new IllegalArgumentException("invalid " + CUSTOMER);
         }
-        return UserId.of(Long.valueOf(header.trim()));
+        return UserId.of(header.trim());
     }
 
     @Operation(summary = "Create an order reserving seats of a partner showtime")
@@ -78,9 +79,9 @@ public class OrderController {
             + "RESERVED (5019)", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "422", description = "Invalid ticket type or seat (5015), quantity mismatch (5016)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PutMapping(path = "/{id:[0-9]+}/tickets", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(path = "/{id:" + PublicId.PATTERN + "}/tickets", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OrderResponseDto tickets(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                    @PathVariable Long id, @Valid @RequestBody OrderTicketsRequestDto request) {
+                                    @PathVariable String id, @Valid @RequestBody OrderTicketsRequestDto request) {
         return service.chooseTickets(id, request, customerOf(customer));
     }
 
@@ -95,9 +96,9 @@ public class OrderController {
     @ApiResponse(responseCode = "422", description = "Ticket types not chosen for every seat (5014) or "
             + "\"CPF na nota\" without a CPF in the account (5022)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping("/{id:[0-9]+}/confirm")
+    @PostMapping("/{id:" + PublicId.PATTERN + "}/confirm")
     public OrderResponseDto confirm(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                    @PathVariable Long id,
+                                    @PathVariable String id,
                                     @RequestBody(required = false) OrderConfirmRequestDto request) {
         return service.confirm(id, customerOf(customer), request == null ? null : request.getDocumentOnInvoice());
     }
@@ -105,16 +106,16 @@ public class OrderController {
     @Operation(summary = "List orders (optionally of one user; a logged customer only sees its own)")
     @GetMapping
     public List<OrderResponseDto> list(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                       @RequestParam(required = false) Long userId) {
+                                       @RequestParam(required = false) String userId) {
         return service.list(userId, customerOf(customer));
     }
 
     @Operation(summary = "Get an order")
     @ApiResponse(responseCode = "404", description = "Order not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @GetMapping("/{id:[0-9]+}")
+    @GetMapping("/{id:" + PublicId.PATTERN + "}")
     public OrderResponseDto get(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                @PathVariable Long id) {
+                                @PathVariable String id) {
         return service.get(id, customerOf(customer));
     }
 
@@ -129,9 +130,9 @@ public class OrderController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "502", description = "CINEGATE-PAYMENT, CINEGATE-PARTNER-INTEGRATION or "
             + "CINEGATE-INVOICE failure", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping(path = "/{id:[0-9]+}/pay", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = "/{id:" + PublicId.PATTERN + "}/pay", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OrderResponseDto pay(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                @PathVariable Long id, @Valid @RequestBody OrderPaymentRequestDto payment) {
+                                @PathVariable String id, @Valid @RequestBody OrderPaymentRequestDto payment) {
         return service.pay(id, payment, customerOf(customer));
     }
 
@@ -140,9 +141,9 @@ public class OrderController {
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "The order cannot be canceled",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping("/{id:[0-9]+}/cancel")
+    @PostMapping("/{id:" + PublicId.PATTERN + "}/cancel")
     public OrderResponseDto cancel(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                   @PathVariable Long id) {
+                                   @PathVariable String id) {
         return service.cancel(id, customerOf(customer));
     }
 }

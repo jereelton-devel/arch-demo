@@ -38,6 +38,9 @@ public class AccountClientsTest {
                 body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
     }
 
+    private static final String USER = "11111111-1111-4111-8111-111111111111";
+    private static final String ADDRESS = "22222222-2222-4222-8222-222222222222";
+
     private static void assertError(ApiError expected, Runnable call) {
         try {
             call.run();
@@ -51,8 +54,8 @@ public class AccountClientsTest {
     @SuppressWarnings("unchecked")
     public void addressCreatedReturnsItsId() {
         when(router.exchangeInternal(eq(HttpMethod.POST), anyString(), any(), any(Class.class)))
-                .thenReturn(ResponseEntity.ok(Collections.singletonMap("id", 7)));
-        assertEquals(Long.valueOf(7), new AddressClient(router).create(1L, "12090-002", "100", null));
+                .thenReturn(ResponseEntity.ok(Collections.singletonMap("id", ADDRESS)));
+        assertEquals(ADDRESS, new AddressClient(router).create(USER, "12090-002", "100", null));
         verify(router, never()).exchange(any(), anyString(), any(), any(Class.class));
     }
 
@@ -66,11 +69,11 @@ public class AccountClientsTest {
                 .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY))
                 .thenThrow(clientError(HttpStatus.FORBIDDEN, "{\"code\":50011,\"message\":\"x\"}"))
                 .thenThrow(new ResourceAccessException("timeout"));
-        assertError(ApiError.ADDRESS_REJECTED, () -> client.create(1L, "00000-000", "1", null));
-        assertError(ApiError.ADDRESS_REJECTED, () -> client.create(1L, "00000-000", "1", null));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(1L, "00000-000", "1", null));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(1L, "00000-000", "1", null));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(1L, "00000-000", "1", null));
+        assertError(ApiError.ADDRESS_REJECTED, () -> client.create(USER, "00000-000", "1", null));
+        assertError(ApiError.ADDRESS_REJECTED, () -> client.create(USER, "00000-000", "1", null));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(USER, "00000-000", "1", null));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(USER, "00000-000", "1", null));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(USER, "00000-000", "1", null));
     }
 
     @Test
@@ -78,7 +81,7 @@ public class AccountClientsTest {
     public void addressDeleteIsBestEffort() {
         when(router.exchangeInternal(eq(HttpMethod.DELETE), anyString(), any(), any(Class.class), any()))
                 .thenThrow(new ResourceAccessException("down"));
-        new AddressClient(router).delete(7L);
+        new AddressClient(router).delete(ADDRESS);
     }
 
     @Test
@@ -89,25 +92,25 @@ public class AccountClientsTest {
                 .thenThrow(clientError(HttpStatus.CONFLICT, "{\"errorCode\":10001,\"message\":\"x\"}"))
                 .thenThrow(new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))
                 .thenThrow(new ResourceAccessException("down"));
-        assertError(ApiError.EMAIL_ALREADY_EXISTS, () -> client.create(1L, "a@b.com", "secret123"));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(1L, "a@b.com", "secret123"));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(1L, "a@b.com", "secret123"));
+        assertError(ApiError.EMAIL_ALREADY_EXISTS, () -> client.create(USER, "a@b.com", "secret123"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(USER, "a@b.com", "secret123"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.create(USER, "a@b.com", "secret123"));
     }
 
     @Test
     @SuppressWarnings("unchecked")
     public void credentialActivationAndRemoval() {
         CredentialClient client = new CredentialClient(router);
-        when(router.exchangeInternal(eq(HttpMethod.POST), endsWith("/activate"), any(), any(Class.class), eq(1L)))
+        when(router.exchangeInternal(eq(HttpMethod.POST), endsWith("/activate"), any(), any(Class.class), eq(USER)))
                 .thenThrow(new ResourceAccessException("down"));
-        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.activate(1L));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.activate(USER));
 
-        when(router.exchangeInternal(eq(HttpMethod.DELETE), anyString(), any(), any(Class.class), eq(1L)))
+        when(router.exchangeInternal(eq(HttpMethod.DELETE), anyString(), any(), any(Class.class), eq(USER)))
                 .thenThrow(new ResourceAccessException("down"));
-        client.delete(1L);
+        client.delete(USER);
         verify(router).exchangeInternal(eq(HttpMethod.DELETE),
                 eq("/huntercodexs/api/v1/cinegate/internal/customers/{userId}"), isNull(),
-                eq(Void.class), eq(1L));
+                eq(Void.class), eq(USER));
     }
 
     @Test
@@ -117,7 +120,7 @@ public class AccountClientsTest {
                 .thenReturn(ResponseEntity.ok("{}"))
                 .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY));
         MailerClient client = new MailerClient(router);
-        assertTrue(client.send(1L, "s", "b"));
-        assertFalse(client.send(1L, "s", "b"));
+        assertTrue(client.send(USER, "s", "b"));
+        assertFalse(client.send(USER, "s", "b"));
     }
 }

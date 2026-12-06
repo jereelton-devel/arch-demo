@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static com.huntercodexs.cinegate.order.OrderFixtures.*;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -46,7 +47,7 @@ public class OrderReconciliationJobTest {
         InvoiceClient invoiceClient = mock(InvoiceClient.class);
         MailerClient mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(invoiceClient.issue(anyLong(), any(), any(), any(), isNull()))
+        when(invoiceClient.issue(anyString(), any(), any(), any(), isNull()))
                 .thenReturn(InvoiceNumber.of("SIM-2026-ABCDEF12"));
         settlement = settlement(repository, partnerClient, paymentClient, invoiceClient, mailerClient, LATER);
         OrderEventService events = new OrderEventService();
@@ -116,7 +117,7 @@ public class OrderReconciliationJobTest {
 
         assertEquals(1, job.reconcile());
 
-        verify(paymentClient).refund(PaymentId.of(11L));
+        verify(paymentClient).refund(PaymentId.of(uuid(11)));
         assertFalse(order.isRefundPending());
     }
 
@@ -124,10 +125,10 @@ public class OrderReconciliationJobTest {
     public void oneFailureDoesNotStopTheOthers() {
         OrderEntity unreachable = pixPending(3L);
         OrderEntity refused = pixPending(4L);
-        ReflectionTestUtils.setField(refused, "paymentId", PaymentId.of(14L));
+        ReflectionTestUtils.setField(refused, "paymentId", PaymentId.of(uuid(14)));
         pending(unreachable, refused);
         when(paymentClient.find(PIX_PAYMENT)).thenThrow(new ApiException(ApiError.PAYMENT_SERVICE_FAIL));
-        when(paymentClient.find(PaymentId.of(14L))).thenReturn(PaymentResult.of(PaymentId.of(14L), PaymentResult.Status.REFUSED));
+        when(paymentClient.find(PaymentId.of(uuid(14)))).thenReturn(PaymentResult.of(PaymentId.of(uuid(14)), PaymentResult.Status.REFUSED));
 
         assertEquals(1, job.reconcile());
 

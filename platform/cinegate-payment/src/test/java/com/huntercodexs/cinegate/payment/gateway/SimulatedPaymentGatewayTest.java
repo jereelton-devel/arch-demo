@@ -13,6 +13,11 @@ import static org.junit.Assert.*;
 
 public class SimulatedPaymentGatewayTest {
 
+    /*public id (UUID, spec 025) built from a number, for readable fixtures*/
+    static String uuid(long n) {
+        return String.format("00000000-0000-4000-8000-%012d", n);
+    }
+
     private SimulatedPaymentGateway gateway;
 
     @Before
@@ -23,12 +28,12 @@ public class SimulatedPaymentGatewayTest {
     }
 
     private static Charge card(String token) {
-        return new Charge(OrderId.of(1L), Money.of("10"), PaymentMethod.CREDIT_CARD, CardToken.of(token));
+        return new Charge(OrderId.of(uuid(1)), Money.of("10"), PaymentMethod.CREDIT_CARD, CardToken.of(token));
     }
 
     @Test
     public void pixIsPendingWithQrCodeAndDefaultExpiration() {
-        GatewayResult result = gateway.createPix(new Charge(OrderId.of(1L), Money.of("10"), PaymentMethod.PIX, null));
+        GatewayResult result = gateway.createPix(new Charge(OrderId.of(uuid(1)), Money.of("10"), PaymentMethod.PIX, null));
         assertEquals(PaymentStatus.PENDING, result.getStatus());
         assertTrue(result.getTransactionId().startsWith("SIM-PIX-"));
         assertTrue(result.getPixQrCode().contains(result.getTransactionId()));
@@ -39,7 +44,7 @@ public class SimulatedPaymentGatewayTest {
     public void pixUsesTheRequestedExpiration() {
         LocalDateTime expiresAt = LocalDateTime.of(2026, 12, 3, 12, 7, 30);
         GatewayResult result = gateway.createPix(
-                new Charge(OrderId.of(1L), Money.of("10"), PaymentMethod.PIX, null, expiresAt));
+                new Charge(OrderId.of(uuid(1)), Money.of("10"), PaymentMethod.PIX, null, expiresAt));
         assertEquals(expiresAt, result.getExpiresAt());
     }
 

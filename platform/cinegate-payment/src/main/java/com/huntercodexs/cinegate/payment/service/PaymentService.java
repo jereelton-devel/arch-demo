@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.service;
 
+import com.huntercodexs.cinegate.payment.domain.PublicId;
 import com.huntercodexs.cinegate.payment.config.error.ApiError;
 import com.huntercodexs.cinegate.payment.config.error.ApiException;
 import com.huntercodexs.cinegate.payment.database.model.PaymentEntity;
@@ -60,16 +61,24 @@ public class PaymentService {
         return PaymentMapper.toResponse(repository.save(PaymentEntity.of(charge, result, now)));
     }
 
-    /** Acquirer settlement of a PIX (simulated acquirer job or demo endpoint): CINEGATE-ORDER is notified. */
+    /** Acquirer settlement of a PIX (simulated acquirer job, by internal id): CINEGATE-ORDER is notified. */
     public PaymentResponseDto settlePix(Long id, boolean paid) {
-        PaymentEntity payment = find(id);
+        return settle(findInternal(id), paid);
+    }
+
+    /** Demo endpoint: the same settlement, by the public id of the payment. */
+    public PaymentResponseDto simulatePix(String publicId, boolean paid) {
+        return settle(find(publicId), paid);
+    }
+
+    private PaymentResponseDto settle(PaymentEntity payment, boolean paid) {
         payment.settle(paid, now());
         return saveAndNotify(payment);
     }
 
     /** Expires a pending PIX whose QR code can no longer be paid. Returns false when it was not due. */
     public boolean expirePix(Long id) {
-        PaymentEntity payment = find(id);
+        PaymentEntity payment = findInternal(id);
         if (!payment.isDueToExpire(now())) {
             return false;
         }
@@ -78,7 +87,7 @@ public class PaymentService {
         return true;
     }
 
-    public PaymentResponseDto refund(Long id) {
+    public PaymentResponseDto refund(String id) {
         PaymentEntity payment = find(id);
         if (payment.getStatus() == PaymentStatus.REFUNDED) {
             return PaymentMapper.toResponse(payment);
@@ -102,11 +111,11 @@ public class PaymentService {
                 PaymentStatus.PENDING, createdBefore).stream().map(PaymentEntity::getId).collect(Collectors.toList());
     }
 
-    public PaymentResponseDto get(Long id) {
+    public PaymentResponseDto get(String id) {
         return PaymentMapper.toResponse(find(id));
     }
 
-    public List<PaymentResponseDto> list(Long orderId) {
+    public List<PaymentResponseDto> list(String orderId) {
         List<PaymentEntity> payments = orderId == null
                 ? repository.findAllByOrderByIdAsc()
                 : repository.findByOrderIdOrderByIdAsc(OrderId.of(orderId));
@@ -115,12 +124,18 @@ public class PaymentService {
 
     private PaymentResponseDto saveAndNotify(PaymentEntity payment) {
         PaymentEntity saved = repository.save(payment);
-        log.info("PIX " + saved.getId() + " of order " + saved.getOrderId() + ": " + saved.getStatus());
+        log.info("PIX " + saved.getPublicId() + " of order " + saved.getOrderId() + ": " + saved.getStatus());
         notifier.notifyAsync(PaymentMapper.toEvent(saved));
         return PaymentMapper.toResponse(saved);
     }
 
-    private PaymentEntity find(Long id) {
+    /*public id (spec 025): every id received through the API*/
+    private PaymentEntity find(String publicId) {
+        return repository.findByPublicId(publicId).orElseThrow(() -> new ApiException(ApiError.PAYMENT_NOT_FOUND));
+    }
+
+    /*internal id: only the jobs of this service, which list the due payments themselves*/
+    private PaymentEntity findInternal(Long id) {
         return repository.findById(id).orElseThrow(() -> new ApiException(ApiError.PAYMENT_NOT_FOUND));
     }
 

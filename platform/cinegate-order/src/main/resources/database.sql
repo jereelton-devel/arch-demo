@@ -3,12 +3,15 @@
 -- and the new columns in existing databases.
 -- userId (CINEGATE-USERS), partnerId (CINEGATE-PARTNER-INTEGRATION), paymentId (CINEGATE-PAYMENT), showtimeId and
 -- reservationCode (partner system) are references without a foreign key: each service has its own database.
+-- userId, partnerId and paymentId are public ids (UUID, spec 025); publicId is the only id of the order that leaves
+-- this database.
 
 CREATE TABLE IF NOT EXISTS `orders` (
   `id` bigint NOT NULL AUTO_INCREMENT,
+  `publicId` char(36) NOT NULL,
   `orderKey` varchar(64) DEFAULT NULL,
-  `userId` bigint NOT NULL,
-  `partnerId` bigint NOT NULL,
+  `userId` char(36) NOT NULL,
+  `partnerId` char(36) NOT NULL,
   `showtimeId` varchar(40) NOT NULL,
   `movieTitle` varchar(160) NOT NULL,
   `startsAt` datetime NOT NULL,
@@ -20,7 +23,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `status` varchar(20) NOT NULL,
   `cancelReason` varchar(20) DEFAULT NULL,
   `confirmedAt` datetime DEFAULT NULL,
-  `paymentId` bigint DEFAULT NULL,
+  `paymentId` char(36) DEFAULT NULL,
   `pixQrCode` varchar(200) DEFAULT NULL,
   `pixExpiresAt` datetime DEFAULT NULL,
   `refundRequestedAt` datetime DEFAULT NULL,
@@ -32,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_orders_public_id` (`publicId`),
   UNIQUE KEY `uk_orders_order_key` (`orderKey`),
   KEY `idx_orders_user` (`userId`),
   KEY `idx_orders_status` (`status`)
@@ -73,7 +77,7 @@ CREATE TABLE IF NOT EXISTS `order_tickets` (
 -- Partner events already applied to orders (repeated delivery ignored; spec 003)
 CREATE TABLE IF NOT EXISTS `order_partner_events` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `partnerId` bigint NOT NULL,
+  `partnerId` char(36) NOT NULL,
   `eventId` varchar(100) NOT NULL,
   `type` varchar(30) NOT NULL,
   `orders` int NOT NULL,

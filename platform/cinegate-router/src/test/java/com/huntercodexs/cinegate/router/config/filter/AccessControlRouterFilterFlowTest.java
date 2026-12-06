@@ -107,16 +107,16 @@ public class AccessControlRouterFilterFlowTest {
 
     @Test
     public void loggedCustomerIsForwardedAsXCustomerId() {
-        token("customer-token", APP_CLIENT, "customer:42");
+        token("customer-token", APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         RequestContext ctx = call("POST", ORDERS, "APP-WEB", "customer-token");
         assertTrue(ctx.sendZuulResponse());
-        assertEquals("42", ctx.getZuulRequestHeaders().get("x-customer-id"));
+        assertEquals("00000000-0000-4000-8000-000000000042", ctx.getZuulRequestHeaders().get("x-customer-id"));
         assertNull(ctx.getZuulRequestHeaders().get("x-partner-code"));
     }
 
     @Test
     public void clientCannotSendXCustomerId() {
-        token("customer-token", APP_CLIENT, "customer:42");
+        token("customer-token", APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         assertRejected(call("POST", ORDERS, "APP-WEB", "customer-token", "X-Customer-Id", "7"), 400, 50012);
         verifyZeroInteractions(repository);
     }
@@ -143,13 +143,13 @@ public class AccessControlRouterFilterFlowTest {
 
     @Test
     public void customerTokenWithAnOperatorAccessCode() {
-        token("customer-token", APP_CLIENT, "customer:42");
+        token("customer-token", APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         assertRejected(call("GET", USERS + "/users", "XYZ-123", "customer-token"), 401, 50014);
     }
 
     @Test
     public void appAccessCodeOutsideItsRoutes() {
-        token("customer-token", APP_CLIENT, "customer:42");
+        token("customer-token", APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         assertRejected(call("GET", USERS + "/users", "APP-WEB", "customer-token"), 403, 50009);
     }
 
@@ -178,7 +178,7 @@ public class AccessControlRouterFilterFlowTest {
     /*Spec 002, B1: the status check never goes to the host of the request (Host header) with the Eureka credential*/
     @Test
     public void statusCheckIgnoresTheHostHeaderOfTheRequest() {
-        token("customer-token", APP_CLIENT, "customer:42");
+        token("customer-token", APP_CLIENT, "customer:00000000-0000-4000-8000-000000000042");
         MockHttpServletRequest request = new MockHttpServletRequest("POST", ORDERS);
         request.setServerName("attacker.example");
         request.setServerPort(80);

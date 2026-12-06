@@ -50,7 +50,7 @@ public class UserAddressFlowTest {
     private static final String USER_PATH = "/huntercodexs/api/v1/cinegate/users/{id}";
     private static final String CEP_PATH = "/huntercodexs/api/v1/cinegate/address";
     private static final String LOGIN = "cinegate:secret";
-    private static final String BODY = "{\"userId\":42,\"postalCode\":\"12090-002\",\"number\":\" 100 \","
+    private static final String BODY = "{\"userId\":\"00000000-0000-4000-8000-000000000042\",\"postalCode\":\"12090-002\",\"number\":\" 100 \","
             + "\"complement\":\"Apto 12\"}";
 
     private final Map<Long, UserAddressEntity> table = new TreeMap<>();
@@ -70,9 +70,10 @@ public class UserAddressFlowTest {
             table.put(entity.getId(), entity);
             return entity;
         });
-        when(repository.findById(anyLong())).thenAnswer(i -> Optional.ofNullable(table.get(i.<Long>getArgument(0))));
+        when(repository.findByPublicId(anyString())).thenAnswer(i -> table.values().stream()
+                .filter(a -> a.getPublicId().equals(i.getArgument(0))).findFirst());
         when(repository.findAllByOrderByIdAsc()).thenAnswer(i -> new ArrayList<>(table.values()));
-        when(repository.findByUserIdOrderByIdAsc(anyLong())).thenAnswer(i -> {
+        when(repository.findByUserIdOrderByIdAsc(anyString())).thenAnswer(i -> {
             List<UserAddressEntity> found = new ArrayList<>();
             table.values().stream().filter(a -> a.getUserId().equals(i.getArgument(0))).forEach(found::add);
             return found;
@@ -146,7 +147,13 @@ public class UserAddressFlowTest {
         return result.andExpect(status().is(status)).andExpect(jsonPath("$.errorCode").value(code));
     }
 
-    private UserAddressEntity stored(long userId) {
+    /*public id (spec 025) of the address stored with the internal id; a fixed UUID when there is none*/
+    private String addressId(long internalId) {
+        UserAddressEntity entity = table.get(internalId);
+        return entity == null ? "00000000-0000-4000-8000-000000000099" : entity.getPublicId();
+    }
+
+    private UserAddressEntity stored(String userId) {
         UserAddressEntity entity = new UserAddressEntity();
         entity.setUserId(userId);
         entity.setPostalCode("12090002");
@@ -162,8 +169,8 @@ public class UserAddressFlowTest {
     public void createFillsTheAddressFromThePostalCode() throws Exception {
         create(BODY)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.userId").value(42))
+                .andExpect(jsonPath("$.id").value(addressId(1)))
+                .andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000042"))
                 .andExpect(jsonPath("$.postalCode").value("12090002"))
                 .andExpect(jsonPath("$.street").value("Avenida Itália"))
                 .andExpect(jsonPath("$.number").value("100"))
@@ -173,7 +180,7 @@ public class UserAddressFlowTest {
                 .andExpect(jsonPath("$.state").value("SP"))
                 .andExpect(jsonPath("$.createdAt").isString());
 
-        verify(router).exchange(HttpMethod.GET, USER_PATH, null, String.class, 42L);
+        verify(router).exchange(HttpMethod.GET, USER_PATH, null, String.class, "00000000-0000-4000-8000-000000000042");
         ArgumentCaptor<CepRequestDto> cep = ArgumentCaptor.forClass(CepRequestDto.class);
         verify(router).exchange(eq(HttpMethod.POST), eq(CEP_PATH), cep.capture(), eq(CepResponseDto.class));
         assertEquals("XYZ12345", cep.getValue().getRulesCode());
@@ -185,7 +192,7 @@ public class UserAddressFlowTest {
     public void createValidation() throws Exception {
         error(create("{}"), 400, 3000)
                 .andExpect(jsonPath("$.message").value("Invalid data, please check the request [number, postalCode, userId]"));
-        error(create("{\"userId\":42,\"postalCode\":\"abc\",\"number\":\"1\"}"), 400, 3000)
+        error(create("{\"userId\":\"00000000-0000-4000-8000-000000000042\",\"postalCode\":\"abc\",\"number\":\"1\"}"), 400, 3000)
                 .andExpect(jsonPath("$.message", containsString("[postalCode]")));
         error(create("{\"userId\":\"x\",\"postalCode\":\"12090002\",\"number\":\"1\"}"), 400, 3000);
         verifyZeroInteractions(router);
@@ -243,36 +250,36 @@ public class UserAddressFlowTest {
 
     @Test
     public void listAllOrByUser() throws Exception {
-        stored(42);
-        stored(7);
-        stored(42);
+        stored("00000000-0000-4000-8000-000000000042");
+        stored("00000000-0000-4000-8000-000000000007");
+        stored("00000000-0000-4000-8000-000000000042");
         mvc.perform(get(ADDRESSES)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(3)));
-        mvc.perform(get(ADDRESSES).param("userId", "42"))
+        mvc.perform(get(ADDRESSES).param("userId", "00000000-0000-4000-8000-000000000042"))
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[1].id").value(3));
-        mvc.perform(get(ADDRESSES).param("userId", "99")).andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$[0].id").value(table.get(1L).getPublicId()))
+                .andExpect(jsonPath("$[1].id").value(table.get(3L).getPublicId()));
+        mvc.perform(get(ADDRESSES).param("userId", "00000000-0000-4000-8000-000000000099")).andExpect(jsonPath("$", hasSize(0)));
         error(mvc.perform(get(ADDRESSES).param("userId", "abc")), 400, 3000);
     }
 
     @Test
     public void getOneAndNotFound() throws Exception {
-        stored(42);
-        mvc.perform(get(ADDRESSES + "/1"))
+        stored("00000000-0000-4000-8000-000000000042");
+        mvc.perform(get(ADDRESSES + "/" + addressId(1)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(42))
+                .andExpect(jsonPath("$.userId").value("00000000-0000-4000-8000-000000000042"))
                 .andExpect(jsonPath("$.createdAt").value("2026-12-04T10:00:00"));
-        error(mvc.perform(get(ADDRESSES + "/99")), 404, 3001).andExpect(jsonPath("$.message").value("Address not found"));
+        error(mvc.perform(get(ADDRESSES + "/" + "00000000-0000-4000-8000-000000000099")), 404, 3001).andExpect(jsonPath("$.message").value("Address not found"));
         mvc.perform(get(ADDRESSES + "/abc")).andExpect(status().isNotFound());
     }
 
     @Test
     public void delete() throws Exception {
-        stored(42);
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ADDRESSES + "/1"))
+        String id = stored("00000000-0000-4000-8000-000000000042").getPublicId();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ADDRESSES + "/" + id))
                 .andExpect(status().isNoContent());
         assertTrue(table.isEmpty());
-        error(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ADDRESSES + "/1")),
+        error(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ADDRESSES + "/" + id)),
                 404, 3001);
         verifyZeroInteractions(router);
     }
@@ -281,19 +288,19 @@ public class UserAddressFlowTest {
 
     @Test
     public void unexpectedErrorIsUnknown() throws Exception {
-        when(repository.findById(anyLong())).thenThrow(new IllegalStateException("Communications link failure"));
-        error(mvc.perform(get(ADDRESSES + "/1")), 500, 3099).andExpect(jsonPath("$.message").value("Unknown error"));
+        when(repository.findByPublicId(anyString())).thenThrow(new IllegalStateException("Communications link failure"));
+        error(mvc.perform(get(ADDRESSES + "/" + addressId(1))), 500, 3099).andExpect(jsonPath("$.message").value("Unknown error"));
     }
 
     @Test
     public void methodNotAllowed() throws Exception {
-        error(mvc.perform(put(ADDRESSES + "/1")), 405, 405);
+        error(mvc.perform(put(ADDRESSES + "/" + addressId(1))), 405, 405);
     }
 
     @Test
     public void statusCheck() throws Exception {
         String credential = "Basic " + Base64.getEncoder().encodeToString(LOGIN.getBytes(StandardCharsets.UTF_8));
-        for (String path : new String[]{"/addresses", "/addresses/1"}) {
+        for (String path : new String[]{"/addresses", "/addresses/" + "00000000-0000-4000-8000-000000000099"}) {
             mvc.perform(get(PREFIX + path + "/cinegate-status").header("Authorization", credential))
                     .andExpect(status().isOk())
                     .andExpect(content().string("alive"));

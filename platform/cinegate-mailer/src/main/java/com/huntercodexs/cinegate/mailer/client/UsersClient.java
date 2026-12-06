@@ -22,7 +22,7 @@ public class UsersClient {
     @Autowired
     RouterClient routerClient;
 
-    public UserDto getUser(Long userId) {
+    public UserDto getUser(String userId) {
         try {
             ResponseEntity<UserDto> response = routerClient.exchange(HttpMethod.GET, USER_PATH, null, UserDto.class, userId);
             if (response.getBody() == null || response.getBody().getEmail() == null) {

@@ -13,6 +13,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -43,7 +44,7 @@ public class UserAddressServiceTest {
 
     private static UserAddressRequestDto request() {
         UserAddressRequestDto request = new UserAddressRequestDto();
-        request.setUserId(1L);
+        request.setUserId("00000000-0000-4000-8000-000000000042");
         request.setPostalCode("12090-002");
         request.setNumber(" 100 ");
         request.setComplement("Apto 12");
@@ -62,8 +63,8 @@ public class UserAddressServiceTest {
 
         UserAddressResponseDto response = service.create(request());
 
-        verify(usersClient).ensureUserExists(1L);
-        assertEquals(Long.valueOf(5L), response.getId());
+        verify(usersClient).ensureUserExists("00000000-0000-4000-8000-000000000042");
+        assertTrue(response.getId().matches(com.huntercodexs.cinegate.useraddresses.domain.PublicId.PATTERN));
         assertEquals("12090002", response.getPostalCode());
         assertEquals("Rua São Caetano", response.getStreet());
         assertEquals("100", response.getNumber());
@@ -75,7 +76,7 @@ public class UserAddressServiceTest {
 
     @Test
     public void unknownUserStopsBeforePostalCodeLookup() {
-        doThrow(new ApiException(ApiError.USER_NOT_FOUND)).when(usersClient).ensureUserExists(1L);
+        doThrow(new ApiException(ApiError.USER_NOT_FOUND)).when(usersClient).ensureUserExists("00000000-0000-4000-8000-000000000042");
         try {
             service.create(request());
             fail();
