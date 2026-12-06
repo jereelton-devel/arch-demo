@@ -197,6 +197,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 - Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul por recurso, inclusive para recurso novo de serviço existente, módulo no POM raiz, `env.sh`, seed,
   collection Bruno, testes de fluxo, README).
 - Commits seguem o padrão existente: `tipo: [estado] [contexto] descrição` (ex.: `feat: [stabled] [work] ...`).
+  **Mensagens de commit em inglês** (título e corpo; decisão do usuário, 2026-12-05, a partir do `5a4271f`). Os commits
+  anteriores, em português, ficam como estão.
 
 ## Finais de linha (importante)
 
