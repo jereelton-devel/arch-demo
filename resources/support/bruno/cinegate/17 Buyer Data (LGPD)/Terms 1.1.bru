@@ -28,14 +28,14 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("versao 1.1", function () {
+  test("version 1.1", function () {
     expect(res.body.version).to.equal("1.1");
   });
-  test("fala do CPF na nota", function () {
+  test("mentions the CPF on the invoice", function () {
     expect(res.body.content.indexOf("CPF na nota") >= 0).to.equal(true);
   });
 }
 
 docs {
-  Spec 016 (R10): termo 1.1 vigente, com o CPF na nota e o que o parceiro recebe.
+  Spec 016 (R10): current terms 1.1, covering the CPF on the invoice and what the partner receives.
 }

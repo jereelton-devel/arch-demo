@@ -28,14 +28,14 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("confirmado", function () {
+  test("confirmed", function () {
     expect(res.body.status).to.equal("CONFIRMED");
   });
-  test("CPF na nota", function () {
+  test("CPF on the invoice", function () {
     expect(res.body.documentOnInvoice).to.equal(true);
   });
 }
 
 docs {
-  Spec 016 (R2): o cliente escolhe o CPF na nota ao confirmar.
+  Spec 016 (R2): the customer chooses the CPF on the invoice when confirming.
 }

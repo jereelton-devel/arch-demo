@@ -22,20 +22,20 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("termo 1.1", function () {
+  test("terms 1.1", function () {
     expect(res.body.termsVersion).to.equal("1.1");
   });
-  test("sem aviso", function () {
+  test("no notice", function () {
     expect(res.body.termsUpdateAvailable).to.equal(false);
   });
-  test("CPF mascarado", function () {
+  test("masked CPF", function () {
     expect(res.body.document).to.equal(bru.getVar("buyerMasked"));
   });
-  test("sem o CPF completo", function () {
+  test("without the full CPF", function () {
     expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
   });
 }
 
 docs {
-  Conta criada no termo 1.1: sem aviso de termo novo; CPF mascarado.
+  Account created on terms 1.1: no new-terms notice; masked CPF.
 }

@@ -36,11 +36,11 @@ tests {
   test("status 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("comprador = token", function () {
+  test("buyer = token", function () {
     expect(res.body.userId).to.equal(bru.getVar("customerId"));
   });
 }
 
 docs {
-  Pedido do cliente logado, sem userId no corpo (vem do X-Customer-Id).
+  Order of the logged-in customer, without userId in the body (it comes from X-Customer-Id).
 }

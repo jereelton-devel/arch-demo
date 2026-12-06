@@ -29,11 +29,11 @@ tests {
   test("code = 50011", function () {
     expect(res.body.code).to.equal(50011);
   });
-  test("sem o CPF completo", function () {
+  test("without the full CPF", function () {
     expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
   });
 }
 
 docs {
-  O parceiro nao le a identidade do cliente no USERS (50011 no ROUTER).
+  The partner cannot read the customer identity in USERS (50011 at the ROUTER).
 }

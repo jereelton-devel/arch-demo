@@ -1,6 +1,6 @@
--- CINEGATE-PARTNER-SIMULATOR (banco cinegate_partner_simulator) - sistema SIMULADO de um parceiro (cinema)
--- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas.
--- As sessoes de demonstracao (e seus assentos) sao criadas na subida do servico (DemoDataLoader) quando nao ha sessoes.
+-- CINEGATE-PARTNER-SIMULATOR (database cinegate_partner_simulator) - SIMULATED partner (cinema) system
+-- Loaded by resources/support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the tables.
+-- The demo showtimes (and their seats) are created at service startup (DemoDataLoader) when there are no showtimes.
 
 CREATE TABLE IF NOT EXISTS `showtimes` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS `showtimes` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Tipos de ingresso da sessao (definidos pelo parceiro; spec 003)
+-- Showtime ticket types (defined by the partner; spec 003)
 CREATE TABLE IF NOT EXISTS `ticket_types` (
   `showtimeId` bigint NOT NULL,
   `position` int NOT NULL,

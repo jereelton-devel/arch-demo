@@ -36,11 +36,11 @@ tests {
   test("status 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("sem CPF na nota por padrao", function () {
+  test("no CPF on the invoice by default", function () {
     expect(res.body.documentOnInvoice).to.equal(false);
   });
 }
 
 docs {
-  Pedido do cliente logado.
+  Order of the logged-in customer.
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Encerra os servicos iniciados por start-all.sh (ordem inversa). Envia SIGTERM, espera ate STOP_TIMEOUT
-# segundos (padrao 60) e depois envia SIGKILL nos que restarem. Nao para a infraestrutura docker.
+# Stops the services started by start-all.sh (reverse order). Sends SIGTERM, waits up to STOP_TIMEOUT
+# seconds (default 60) and then sends SIGKILL to the remaining ones. Does not stop the docker infrastructure.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
@@ -10,7 +10,7 @@ for ((i = ${#ALL_SERVICES[@]} - 1; i >= 0; i--)); do
   pf="$(pid_file "${service}")"
   if is_running "${service}"; then
     pid="$(cat "${pf}")"
-    echo "  parando ${service} (pid ${pid})"
+    echo "  stopping ${service} (pid ${pid})"
     kill "${pid}" 2>/dev/null
     pids+=("${pid}")
   fi
@@ -21,7 +21,7 @@ deadline=$((SECONDS + STOP_TIMEOUT))
 for pid in "${pids[@]}"; do
   while kill -0 "${pid}" 2>/dev/null; do
     if [ ${SECONDS} -ge ${deadline} ]; then
-      echo "  pid ${pid} nao encerrou em ${STOP_TIMEOUT}s; SIGKILL"
+      echo "  pid ${pid} did not stop within ${STOP_TIMEOUT}s; SIGKILL"
       kill -9 "${pid}" 2>/dev/null
       break
     fi
@@ -29,4 +29,4 @@ for pid in "${pids[@]}"; do
   done
 done
 
-echo "OK - servicos encerrados (infraestrutura: docker compose -f ${COMPOSE_FILE} down)"
+echo "OK - services stopped (infrastructure: docker compose -f ${COMPOSE_FILE} down)"

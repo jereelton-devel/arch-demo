@@ -43,5 +43,5 @@ tests {
 }
 
 docs {
-  PIX: o pedido fica PAYMENT_PENDING com pix.qrCode, valido ate o fim da reserva (pix.expiresAt). A adquirente simulada liquida o PIX em ~5 s (payment.simulator.pix-settle-seconds) e o CINEGATE-PAYMENT avisa o ORDER pela rota interna (Access-Code SYS-INTERNAL).
+  PIX: the order becomes PAYMENT_PENDING with pix.qrCode, valid until the reservation ends (pix.expiresAt). The simulated acquirer settles the PIX in ~5 s (payment.simulator.pix-settle-seconds) and CINEGATE-PAYMENT notifies ORDER through the internal route (Access-Code SYS-INTERNAL).
 }

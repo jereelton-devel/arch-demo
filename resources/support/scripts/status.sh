@@ -1,24 +1,24 @@
 #!/bin/bash
-# Mostra os processos locais (pids de start-all.sh), as instancias UP no Eureka e a infraestrutura docker.
+# Shows the local processes (pids from start-all.sh), the instances UP in Eureka and the docker infrastructure.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
-echo "==> processos"
+echo "==> processes"
 for service in "${ALL_SERVICES[@]}"; do
   if is_running "${service}"; then
-    printf '  %-30s RODANDO (pid %s)\n' "${service}" "$(cat "$(pid_file "${service}")")"
+    printf '  %-30s RUNNING (pid %s)\n' "${service}" "$(cat "$(pid_file "${service}")")"
   else
-    printf '  %-30s parado\n' "${service}"
+    printf '  %-30s stopped\n' "${service}"
   fi
 done
 
 echo "==> Eureka (${EUREKA_URL})"
 up="$(eureka_apps_up)"
 if [ -z "${up}" ]; then
-  echo "  indisponivel ou sem instancias"
+  echo "  unavailable or no instances"
 else
   sed 's/^/  UP /' <<< "${up}"
 fi
 
 echo "==> docker"
-docker compose -f "${COMPOSE_FILE}" ps 2>/dev/null || echo "  docker compose indisponivel"
+docker compose -f "${COMPOSE_FILE}" ps 2>/dev/null || echo "  docker compose unavailable"

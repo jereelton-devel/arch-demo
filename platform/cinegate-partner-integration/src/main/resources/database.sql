@@ -1,7 +1,7 @@
--- CINEGATE-PARTNER-INTEGRATION (banco cinegate_partner_integration)
--- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas.
--- O parceiro de demonstracao (CINE-DEMO -> CINEGATE-PARTNER-SIMULATOR) e cadastrado na subida do servico
--- (DemoPartnerLoader), com a URL de partner.demo.base-url. A API key nao fica no banco (partner.api-keys[CODIGO]).
+-- CINEGATE-PARTNER-INTEGRATION (database cinegate_partner_integration)
+-- Loaded by resources/support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the tables.
+-- The demo partner (CINE-DEMO -> CINEGATE-PARTNER-SIMULATOR) is registered at service startup
+-- (DemoPartnerLoader), with the URL from partner.demo.base-url. The API key is not stored in the database (partner.api-keys[CODE]).
 
 CREATE TABLE IF NOT EXISTS `partners` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS `partners` (
   UNIQUE KEY `uk_partners_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Eventos recebidos dos parceiros (webhook assinado com HMAC; spec 003). eventId unico por parceiro.
+-- Events received from partners (HMAC-signed webhook; spec 003). eventId unique per partner.
 CREATE TABLE IF NOT EXISTS `partner_events` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `partnerId` bigint NOT NULL,

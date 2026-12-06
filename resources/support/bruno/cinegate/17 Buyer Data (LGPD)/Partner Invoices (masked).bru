@@ -26,17 +26,17 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("uma nota", function () {
+  test("one invoice", function () {
     expect(res.body.length).to.equal(1);
   });
-  test("CPF mascarado", function () {
+  test("masked CPF", function () {
     expect(res.body[0].buyer.document).to.equal(bru.getVar("buyerMasked"));
   });
-  test("sem o CPF completo", function () {
+  test("without the full CPF", function () {
     expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
   });
 }
 
 docs {
-  Spec 016 (R6): a lista de notas do parceiro traz o CPF mascarado (minimo necessario).
+  Spec 016 (R6): the partner invoice list carries the masked CPF (minimum necessary).
 }

@@ -22,14 +22,14 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("comprador", function () {
+  test("buyer", function () {
     expect(res.body.buyer.name).to.equal("Lia Compradora Souza");
   });
-  test("CPF completo", function () {
+  test("full CPF", function () {
     expect(res.body.buyer.document).to.equal(bru.getVar("buyerDocument"));
   });
 }
 
 docs {
-  Spec 016 (R6/R7): o parceiro emissor ve o comprador completo da nota dele; o acesso fica registrado no INVOICE.
+  Spec 016 (R6/R7): the issuing partner sees the full buyer of its own invoice; the access is logged in INVOICE.
 }

@@ -27,6 +27,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 019 | [Renomeação da plataforma para CineGate](019-renomeacao-para-cinegate.md) | concluida | melhoria técnica / marca |
 | 016 | [Dados do comprador na nota e comprovação com o parceiro (LGPD)](016-dados-do-comprador-e-lgpd.md) | concluída | RF001/RF011, IMPL015/033 |
 | 020 | [Serviços `cinegate-<nome>` e prefixo único das APIs](020-servicos-cinegate-e-prefixo-unico.md) | concluída | melhoria técnica / marca |
+| 021 | [Tradução geral para o inglês do português restante](021-traducao-geral-para-ingles.md) | concluída | melhoria técnica / idioma |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

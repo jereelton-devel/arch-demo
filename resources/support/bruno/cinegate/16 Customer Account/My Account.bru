@@ -22,14 +22,14 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("dono", function () {
+  test("owner", function () {
     expect(res.body.userId).to.equal(bru.getVar("customerId"));
   });
-  test("ativa", function () {
+  test("active", function () {
     expect(res.body.status).to.equal("ACTIVE");
   });
 }
 
 docs {
-  Dados do cliente logado (X-Customer-Id injetado pelo ROUTER); CPF mascarado, sem senha.
+  Data of the logged-in customer (X-Customer-Id injected by the ROUTER); masked CPF, no password.
 }

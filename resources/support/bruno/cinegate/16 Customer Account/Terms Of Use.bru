@@ -28,11 +28,11 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("versao vigente", function () {
+  test("current version", function () {
     expect(res.body.version).to.equal("1.1");
   });
 }
 
 docs {
-  Termo de uso vigente (rota anonima). A versao vai no cadastro (acceptedTermsVersion).
+  Current terms of use (anonymous route). The version goes in the sign-up (acceptedTermsVersion).
 }

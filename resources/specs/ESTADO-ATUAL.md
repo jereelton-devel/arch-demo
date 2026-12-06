@@ -1,6 +1,6 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-04 (spec 020 concluída)
+- **Atualizado em:** 2026-12-06 (spec 021: tradução geral para o inglês)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -37,15 +37,18 @@
 - Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 16 pastas / 135 requisições) e
   Postman gerada em `resources/support/postman/cinegate.postman_collection.json`.
 - CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8).
+- Idioma (spec 021, 2026-12-06): comentários, configuração, SQL, scripts, testes e collection em inglês; continuam em
+  pt-BR só o conteúdo do cliente final (e-mails, termo, descrição da nota), os dados brasileiros de exemplo e os
+  identificadores de contrato herdados (campos do ViaCEP, códigos `INTEIRA`/`MEIA_*` do parceiro; BACKLOG).
 
 ## Como verificar
 
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 631 testes, sem banco/rede (2026-12-04, spec 020 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 631 testes, sem banco/rede (2026-12-06, spec 021 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–17 em ordem) | asserts verdes (2026-12-04, spec 020, bancos recriados: 135 requisições / 247 asserts, 0 falhas nas pastas 01–17; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–17 em ordem) | asserts verdes (2026-12-06, spec 021, bancos recriados: 135 requisições / 247 asserts, 0 falhas nas pastas 01–17; a 14 cancela uma sessão do simulador e repeti-la exige `down -v`) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

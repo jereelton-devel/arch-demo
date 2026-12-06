@@ -29,14 +29,14 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("pago", function () {
+  test("paid", function () {
     expect(res.body.status).to.equal("PAID");
   });
-  test("nota emitida", function () {
+  test("invoice issued", function () {
     expect(typeof res.body.invoiceNumber).to.equal("string");
   });
 }
 
 docs {
-  Pagamento no cartao: nota emitida com o comprador (nome + CPF, cifrado no INVOICE).
+  Card payment: invoice issued with the buyer (name + CPF, encrypted in INVOICE).
 }

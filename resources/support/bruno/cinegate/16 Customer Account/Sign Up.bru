@@ -57,11 +57,11 @@ tests {
   test("status 201", function () {
     expect(res.status).to.equal(201);
   });
-  test("pendente", function () {
+  test("pending", function () {
     expect(res.body.status).to.equal("PENDING_VERIFICATION");
   });
 }
 
 docs {
-  Fluxo 'sem conta -> criar conta' (rota anonima): usuario pendente + endereco (CEP) + credencial no AUTHORIZATOR + e-mail com o token. E-mail e CPF gerados no pre-request.
+  'no account -> sign up' flow (anonymous route): pending user + address (CEP) + credential in AUTHORIZATOR + e-mail with the token. E-mail and CPF generated in the pre-request.
 }

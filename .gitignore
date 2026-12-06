@@ -68,7 +68,7 @@ hs_err_pid*
 
 tasks.ods
 
-### Claude Code (local, nao versionar) ###
+### Claude Code (local, do not commit) ###
 .claude/settings.local.json
 CLAUDE.local.md
 resources/support/.run/

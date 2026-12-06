@@ -18,6 +18,6 @@ jobs:
           java-version: "8"
           cache: maven
 
-      # Build de todos os microsservicos + testes unitarios (sem banco, sem rede)
+      # Build of all microservices + unit tests (no database, no network)
       - name: Build e testes
         run: ./mvnw -B clean package

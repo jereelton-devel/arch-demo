@@ -29,11 +29,11 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("pago", function () {
+  test("paid", function () {
     expect(res.body.status).to.equal("PAID");
   });
 }
 
 docs {
-  Pagamento por cartao. O ORDER chama PAYMENT, PARTNER-INTEGRATION, INVOICE e MAILER com a conta interna (o APP-WEB nao alcanca essas rotas).
+  Card payment. ORDER calls PAYMENT, PARTNER-INTEGRATION, INVOICE and MAILER with the internal account (APP-WEB does not reach these routes).
 }

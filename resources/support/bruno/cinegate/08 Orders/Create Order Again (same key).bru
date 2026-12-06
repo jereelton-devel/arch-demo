@@ -41,5 +41,5 @@ tests {
 }
 
 docs {
-  Retentativa com a mesma Idempotency-Key: devolve o mesmo pedido, sem reservar os assentos de novo no parceiro (a chave tambem e a Idempotency-Key da reserva). A mesma chave com outro conteudo responde 400 (5000).
+  Retry with the same Idempotency-Key: returns the same order without reserving the seats again at the partner (the key is also the reservation Idempotency-Key). The same key with different content responds 400 (5000).
 }

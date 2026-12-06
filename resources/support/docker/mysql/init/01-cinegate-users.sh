@@ -1,10 +1,10 @@
 #!/bin/bash
-# Spec 016 (R13): um usuario MySQL por servico, com acesso so ao proprio banco (o root fica para administracao).
-# Usuario = nome do banco (cinegate_<servico>); senha de demonstracao = <usuario>_pwd (mesmos defaults dos
-# application.properties: DB_USERNAME / DB_PASSWORD de cada servico).
+# Spec 016 (R13): one MySQL user per service, with access only to its own database (root is for administration).
+# User = database name (cinegate_<service>); demo password = <user>_pwd (same defaults as each service
+# application.properties: DB_USERNAME / DB_PASSWORD).
 #
-# Executado pelo MySQL apenas com volume vazio, depois do 00-cinegate.sh. E idempotente: para criar os usuarios num
-# volume que ja existe (sem recarregar os seeds), rode a partir da raiz do repositorio:
+# Run by MySQL only on an empty volume, after 00-cinegate.sh. It is idempotent: to create the users on an
+# existing volume (without reloading the seeds), run from the repository root:
 #   docker exec cinegate-mysql bash /docker-entrypoint-initdb.d/01-cinegate-users.sh
 set -euo pipefail
 
@@ -13,7 +13,7 @@ mysql_root() {
 }
 
 for db in $(mysql_root -N -e "SHOW DATABASES LIKE 'cinegate\\_%'"); do
-  echo "[cinegate] usuario ${db} (acesso so a ${db})"
+  echo "[cinegate] user ${db} (access only to ${db})"
   mysql_root -e "CREATE USER IF NOT EXISTS '${db}'@'%' IDENTIFIED WITH mysql_native_password BY '${db}_pwd';
                  GRANT ALL PRIVILEGES ON \`${db}\`.* TO '${db}'@'%';"
 done

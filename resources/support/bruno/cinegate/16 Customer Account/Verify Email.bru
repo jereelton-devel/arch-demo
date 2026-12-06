@@ -28,11 +28,11 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("ativa", function () {
+  test("active", function () {
     expect(res.body.status).to.equal("ACTIVE");
   });
 }
 
 docs {
-  Valida o e-mail: credencial ativada no AUTHORIZATOR e conta ACTIVE.
+  Verifies the e-mail: credential activated in AUTHORIZATOR and account ACTIVE.
 }

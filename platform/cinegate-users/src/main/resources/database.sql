@@ -1,5 +1,5 @@
--- CINEGATE-USERS (banco cinegate_users)
--- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
+-- CINEGATE-USERS (database cinegate_users)
+-- Loaded by support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the table.
 
 CREATE TABLE IF NOT EXISTS `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `uk_users_document` (`document`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Spec 015: token de validacao do e-mail do cadastro (so o SHA-256; uso unico; o reenvio invalida os anteriores)
+-- Spec 015: sign-up e-mail verification token (SHA-256 only; single use; resending invalidates the previous ones)
 CREATE TABLE IF NOT EXISTS `user_email_verifications` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `userId` bigint NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `user_email_verifications` (
   KEY `ix_user_email_verifications_user` (`userId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Spec 016 (R7): registro de cada resposta com o CPF completo (sem o CPF). Ex.: identidade do comprador da nota.
+-- Spec 016 (R7): log of each response carrying the full CPF (without the CPF itself). E.g.: invoice buyer identity.
 CREATE TABLE IF NOT EXISTS `personal_data_access_log` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `accessCode` varchar(40) DEFAULT NULL,

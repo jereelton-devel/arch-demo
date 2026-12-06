@@ -24,11 +24,11 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("um e-mail", function () {
+  test("one e-mail", function () {
     expect(res.body.messages.length).to.equal(1);
   });
 }
 
 docs {
-  E-mail de validacao no Mailpit.
+  Verification e-mail in Mailpit.
 }

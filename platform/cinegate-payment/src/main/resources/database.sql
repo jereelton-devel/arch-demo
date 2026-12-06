@@ -1,7 +1,7 @@
--- CINEGATE-PAYMENT (banco cinegate_payment)
--- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
--- orderId (CINEGATE-ORDER) e referencia sem chave estrangeira: cada servico tem seu proprio banco.
--- O token do cartao nunca e gravado. Status: PENDING (PIX), APPROVED, REFUSED, EXPIRED, REFUNDED (spec 003).
+-- CINEGATE-PAYMENT (database cinegate_payment)
+-- Loaded by resources/support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the table.
+-- orderId (CINEGATE-ORDER) is a reference without a foreign key: each service has its own database.
+-- The card token is never stored. Status: PENDING (PIX), APPROVED, REFUSED, EXPIRED, REFUNDED (spec 003).
 
 CREATE TABLE IF NOT EXISTS `payments` (
   `id` bigint NOT NULL AUTO_INCREMENT,

@@ -1,8 +1,8 @@
--- CINEGATE-INVOICE (banco cinegate_invoice)
--- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
--- orderId (CINEGATE-ORDER) e partnerId (CINEGATE-PARTNER-INTEGRATION) sao referencias sem chave estrangeira.
--- Uma nota por pedido; a nota e emitida em nome do parceiro (emissor simulado).
--- Spec 016: comprador opcional ("CPF na nota"); buyerDocument guarda o CPF cifrado (AES-256-GCM, "v1:...").
+-- CINEGATE-INVOICE (database cinegate_invoice)
+-- Loaded by support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the table.
+-- orderId (CINEGATE-ORDER) and partnerId (CINEGATE-PARTNER-INTEGRATION) are references without a foreign key.
+-- One invoice per order; the invoice is issued on behalf of the partner (simulated issuer).
+-- Spec 016: optional buyer ("CPF on the invoice"); buyerDocument stores the encrypted CPF (AES-256-GCM, "v1:...").
 
 CREATE TABLE IF NOT EXISTS `invoices` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   UNIQUE KEY `uk_invoices_number` (`number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Spec 016 (R7): registro de cada resposta com o CPF completo do comprador (sem o CPF).
+-- Spec 016 (R7): log of each response carrying the full buyer CPF (without the CPF itself).
 CREATE TABLE IF NOT EXISTS `personal_data_access_log` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `accessCode` varchar(40) DEFAULT NULL,

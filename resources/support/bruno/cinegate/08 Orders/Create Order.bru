@@ -54,5 +54,5 @@ tests {
 }
 
 docs {
-  Cria o pedido: valida o usuario (CINEGATE-USERS), busca a sessao e reserva os assentos no parceiro (CINEGATE-PARTNER-INTEGRATION) por 10 min. O header Idempotency-Key (gerado no pre-request) torna a chamada repetivel: a mesma chave devolve o mesmo pedido. Status RESERVED, com expiresAt e os tipos de ingresso da sessao (ticketTypes); total = null ate a escolha dos tipos (PUT /orders/{id}/tickets).
+  Creates the order: validates the user (CINEGATE-USERS), fetches the showtime and reserves the seats at the partner (CINEGATE-PARTNER-INTEGRATION) for 10 min. The Idempotency-Key header (generated in the pre-request) makes the call repeatable: the same key returns the same order. Status RESERVED, with expiresAt and the showtime ticket types (ticketTypes); total = null until the types are chosen (PUT /orders/{id}/tickets).
 }

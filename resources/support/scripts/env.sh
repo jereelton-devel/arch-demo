@@ -1,6 +1,6 @@
 #!/bin/bash
-# Configuracao compartilhada pelos scripts de execucao local do CineGate.
-# Uso: source "$(dirname "$0")/env.sh" (os scripts fazem isso sozinhos). Todas as variaveis aceitam override.
+# Configuration shared by the CineGate local run scripts.
+# Usage: source "$(dirname "$0")/env.sh" (the scripts do it themselves). Every variable can be overridden.
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPTS_DIR}/../../.." && pwd)"
@@ -13,22 +13,22 @@ export JAVA_HOME="${JAVA_HOME:-${HOME}/.jdk/jdk1.8.0_212}"
 JAVA_BIN="${JAVA_HOME}/bin/java"
 MVN="${MVN:-${ROOT_DIR}/mvnw}"
 
-# Heap limitado por JVM: sao 13 processos; sem limite a maquina fica sem memoria e o kernel mata processos.
+# Heap limited per JVM: there are 13 processes; without a limit the machine runs out of memory and the kernel kills processes.
 JAVA_OPTS="${JAVA_OPTS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}"
 
-# Eureka (mesmos defaults de demonstracao dos application.properties)
+# Eureka (same demo defaults as the application.properties)
 EUREKA_USERNAME="${EUREKA_USERNAME:-cinegate}"
 EUREKA_PASSWORD="${EUREKA_PASSWORD:-1234567890-1111-2222-3411111-000001}"
 EUREKA_URL="${EUREKA_URL:-http://localhost:33000}"
 ROUTER_URL="${ROUTER_URL:-http://localhost:33001}"
 
-# Infraestrutura da plataforma (sobe primeiro, nesta ordem)
+# Platform infrastructure (starts first, in this order)
 INFRA_SERVICES=(cinegate-discovery cinegate-router)
 
-# Sistemas externos simulados: porta fixa, fora do Eureka e do ROUTER
+# Simulated external systems: fixed port, outside Eureka and the ROUTER
 EXTERNAL_SERVICES=(cinegate-partner-simulator)
 
-# Servicos de aplicacao (registram no Eureka com porta aleatoria)
+# Application services (register in Eureka with a random port)
 APP_SERVICES=(
   cinegate-authorizator
   cinegate-rules
@@ -44,16 +44,16 @@ APP_SERVICES=(
 
 ALL_SERVICES=("${INFRA_SERVICES[@]}" "${EXTERNAL_SERVICES[@]}" "${APP_SERVICES[@]}")
 
-# Tempo maximo (s) de espera pelo registro no Eureka e pelo encerramento dos processos
+# Maximum wait (s) for the Eureka registration and for the processes to stop
 START_TIMEOUT="${START_TIMEOUT:-240}"
 STOP_TIMEOUT="${STOP_TIMEOUT:-60}"
 
-# Retorna o jar executavel de um servico (ignora *.jar.original)
+# Returns the executable jar of a service (ignores *.jar.original)
 service_jar() {
   ls "${PLATFORM_DIR}/$1/target/"*.jar 2>/dev/null | grep -v '\.original$' | head -n 1
 }
 
-# Nome registrado no Eureka (spring.application.name) = nome do diretorio em maiusculas
+# Name registered in Eureka (spring.application.name) = directory name in upper case
 service_app_name() {
   echo "$1" | tr '[:lower:]' '[:upper:]'
 }
@@ -68,7 +68,7 @@ is_running() {
   [ -f "${pf}" ] && kill -0 "$(cat "${pf}")" 2>/dev/null
 }
 
-# Lista de aplicacoes UP no Eureka (uma por linha)
+# List of applications UP in Eureka (one per line)
 eureka_apps_up() {
   curl -s -u "${EUREKA_USERNAME}:${EUREKA_PASSWORD}" -H 'Accept: application/json' "${EUREKA_URL}/eureka/apps" 2>/dev/null \
     | python3 -c 'import json,sys

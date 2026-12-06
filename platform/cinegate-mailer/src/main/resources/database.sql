@@ -1,6 +1,6 @@
--- CINEGATE-MAILER (banco cinegate_mailer)
--- Carregado pelo support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria a tabela.
--- userId referencia CINEGATE-USERS sem chave estrangeira (cada servico tem seu proprio banco).
+-- CINEGATE-MAILER (database cinegate_mailer)
+-- Loaded by support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the table.
+-- userId references CINEGATE-USERS without a foreign key (each service has its own database).
 
 CREATE TABLE IF NOT EXISTS `messages` (
   `id` bigint NOT NULL AUTO_INCREMENT,

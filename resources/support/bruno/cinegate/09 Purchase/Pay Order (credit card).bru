@@ -38,5 +38,5 @@ tests {
 }
 
 docs {
-  Paga o pedido: CINEGATE-PAYMENT (adquirente simulada) aprova, os assentos sao confirmados no parceiro (SOLD), o CINEGATE-INVOICE emite a nota e o CINEGATE-MAILER envia os ingressos com o tipo de cada assento (Mailpit, http://localhost:8025). Na adquirente simulada, tok_declined e tok_insufficient_funds sao recusados. Se os assentos se perderem no parceiro depois da aprovacao, o pagamento e estornado (409, errorCode 5018).
+  Pays the order: CINEGATE-PAYMENT (simulated acquirer) approves, the seats are confirmed at the partner (SOLD), CINEGATE-INVOICE issues the invoice and CINEGATE-MAILER sends the tickets with the type of each seat (Mailpit, http://localhost:8025). In the simulated acquirer, tok_declined and tok_insufficient_funds are refused. If the seats are lost at the partner after the approval, the payment is refunded (409, errorCode 5018).
 }

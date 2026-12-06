@@ -24,11 +24,11 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("um e-mail", function () {
+  test("one e-mail", function () {
     expect(res.body.messages.length).to.equal(1);
   });
 }
 
 docs {
-  Busca no Mailpit (API local, :8025) o e-mail de validacao enviado pelo CINEGATE-MAILER.
+  Looks up in Mailpit (local API, :8025) the verification e-mail sent by CINEGATE-MAILER.
 }

@@ -1,8 +1,8 @@
--- CINEGATE-ORDER (banco cinegate_order)
--- Carregado pelo resources/support/docker/mysql/init em um volume novo. O Hibernate (ddl-auto=update) tambem cria as tabelas
--- e as colunas novas em bancos existentes.
--- userId (CINEGATE-USERS), partnerId (CINEGATE-PARTNER-INTEGRATION), paymentId (CINEGATE-PAYMENT), showtimeId e
--- reservationCode (sistema do parceiro) sao referencias sem chave estrangeira: cada servico tem seu proprio banco.
+-- CINEGATE-ORDER (database cinegate_order)
+-- Loaded by resources/support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the tables
+-- and the new columns in existing databases.
+-- userId (CINEGATE-USERS), partnerId (CINEGATE-PARTNER-INTEGRATION), paymentId (CINEGATE-PAYMENT), showtimeId and
+-- reservationCode (partner system) are references without a foreign key: each service has its own database.
 
 CREATE TABLE IF NOT EXISTS `orders` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `idx_orders_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Tipos de ingresso da sessao copiados no pedido (precos do parceiro; spec 003)
+-- Showtime ticket types copied into the order (partner prices; spec 003)
 CREATE TABLE IF NOT EXISTS `order_ticket_types` (
   `orderId` bigint NOT NULL,
   `position` int NOT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `order_ticket_types` (
   CONSTRAINT `fk_order_ticket_types_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Tipo de ingresso escolhido para cada assento do pedido (spec 003)
+-- Ticket type chosen for each seat of the order (spec 003)
 CREATE TABLE IF NOT EXISTS `order_items` (
   `orderId` bigint NOT NULL,
   `position` int NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   CONSTRAINT `fk_order_items_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Um ingresso por assento de um pedido pago
+-- One ticket per seat of a paid order
 CREATE TABLE IF NOT EXISTS `order_tickets` (
   `orderId` bigint NOT NULL,
   `position` int NOT NULL,
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `order_tickets` (
   CONSTRAINT `fk_order_tickets_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Eventos de parceiro ja aplicados aos pedidos (entrega repetida ignorada; spec 003)
+-- Partner events already applied to orders (repeated delivery ignored; spec 003)
 CREATE TABLE IF NOT EXISTS `order_partner_events` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `partnerId` bigint NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS `order_partner_events` (
   UNIQUE KEY `uk_order_partner_events` (`partnerId`, `eventId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Banco criado antes da spec 003: o ddl-auto=update cria as tabelas e colunas novas, mas NAO altera as existentes.
--- Rode uma vez (ou recrie o volume com docker compose ... down -v):
+-- Database created before spec 003: ddl-auto=update creates the new tables and columns, but does NOT alter existing ones.
+-- Run once (or recreate the volume with docker compose ... down -v):
 --   ALTER TABLE orders MODIFY `status` varchar(20) NOT NULL;
 --   ALTER TABLE orders MODIFY `total` decimal(10,2) NULL;

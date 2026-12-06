@@ -32,17 +32,17 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
-  test("comprador", function () {
+  test("buyer", function () {
     expect(res.body[0].buyer.name).to.equal("Lia Compradora Souza");
   });
-  test("CPF mascarado", function () {
+  test("masked CPF", function () {
     expect(res.body[0].buyer.document).to.equal(bru.getVar("buyerMasked"));
   });
-  test("sem o CPF completo", function () {
+  test("without the full CPF", function () {
     expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
   });
 }
 
 docs {
-  Spec 016 (R5): nas consultas comuns o comprador aparece com o CPF mascarado.
+  Spec 016 (R5): in regular queries the buyer shows up with a masked CPF.
 }

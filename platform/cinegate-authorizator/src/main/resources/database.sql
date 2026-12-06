@@ -42,11 +42,11 @@ LOCK TABLES `client_authorizator` WRITE;
 INSERT INTO `client_authorizator` VALUES
 (1,'cinegate_client_1','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1','read-write',3600,7200),
 (2,'cinegate_client_2','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNjY2NjY2NjY2NjY2','read',3600,7200),
--- Parceiro CINE-DEMO (acesso de parceiros): scope 'partner' = somente grant client_credentials
+-- Partner CINE-DEMO (partner access): scope 'partner' = client_credentials grant only
 (3,'cinegate_partner_cine_demo','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNzc3Nzc3Nzc3Nzc3','partner',3600,0),
--- Conta de servico interna (spec 003): jobs e callbacks entre servicos; somente client_credentials, scope 'internal'
+-- Internal service account (spec 003): jobs and callbacks between services; client_credentials only, scope 'internal'
 (4,'cinegate_internal','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','internal',3600,0),
--- App do cliente final (spec 015): token anonimo (client_credentials) e login do cliente (password + refresh_token)
+-- End customer app (spec 015): anonymous token (client_credentials) and customer login (password + refresh_token)
 (5,'cinegate_customer_app','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtOTk5OTk5OTk5OTk5','customer',3600,7200);
 /*!40000 ALTER TABLE `client_authorizator` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -85,7 +85,7 @@ INSERT INTO `operator_authorizator` VALUES
 UNLOCK TABLES;
 
 --
--- Credenciais do cliente final (spec 015): login = e-mail, senha BCrypt; dados pessoais ficam no CINEGATE-USERS
+-- End customer credentials (spec 015): login = e-mail, BCrypt password; personal data stays in CINEGATE-USERS
 --
 
 CREATE TABLE IF NOT EXISTS `customer_credentials` (

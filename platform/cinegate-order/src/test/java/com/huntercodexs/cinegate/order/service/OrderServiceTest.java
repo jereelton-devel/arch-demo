@@ -202,7 +202,7 @@ public class OrderServiceTest {
     @Test
     public void invalidKey() {
         try {
-            service.create(request(), "chave com espaço");
+            service.create(request(), "key with space");
             fail();
         } catch (IllegalArgumentException expected) {
             verifyZeroInteractions(partnerClient);

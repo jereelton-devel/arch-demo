@@ -1,14 +1,14 @@
-# Infraestrutura local do CineGate (os servicos Java rodam no host - ver resources/support/scripts).
-# Uso (a partir da raiz): docker compose -f resources/support/docker/docker-compose.yml up -d
-# Reset dos bancos (recarrega os seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
-# Usuarios: root (DB_ROOT_PASSWORD) so para administracao; cada servico usa o proprio usuario (init/01-cinegate-users.sh)
+# CineGate local infrastructure (the Java services run on the host - see resources/support/scripts).
+# Usage (from the repository root): docker compose -f resources/support/docker/docker-compose.yml up -d
+# Database reset (reloads the seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
+# Users: root (DB_ROOT_PASSWORD) only for administration; each service uses its own user (init/01-cinegate-users.sh)
 name: cinegate
 
 services:
   mysql:
     image: mysql:8.0
     container_name: cinegate-mysql
-    # mysql-connector-java 5.1.46 (Spring Boot 2.0.1) nao suporta caching_sha2_password
+    # mysql-connector-java 5.1.46 (Spring Boot 2.0.1) does not support caching_sha2_password
     command: ["--default-authentication-plugin=mysql_native_password"]
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root123}

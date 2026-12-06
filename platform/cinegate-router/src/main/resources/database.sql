@@ -50,15 +50,15 @@ LOCK TABLES `access_control_router` WRITE;
 INSERT INTO `access_control_router` VALUES
 (1,'XYZ-123','Y2luZWdhdGVfY2xpZW50XzE6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1','password','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,null,null,0,0,null),
 (2,'XYZ-456','Y2luZWdhdGVfY2xpZW50XzI6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNjY2NjY2NjY2NjY2','password','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,null,null,0,0,null),
--- Parceiro CINE-DEMO (acesso de parceiros): client OAuth2 cinegate_partner_cine_demo (client_credentials), so alcanca
--- o CINEGATE-PARTNER-INTEGRATION e e identificado pelo ROUTER (header X-Partner-Code = CINE-DEMO)
+-- Partner CINE-DEMO (partner access): OAuth2 client cinegate_partner_cine_demo (client_credentials), reaches only
+-- CINEGATE-PARTNER-INTEGRATION and is identified by the ROUTER (header X-Partner-Code = CINE-DEMO)
 (3,'PTN-CINE-DEMO','Y2luZWdhdGVfcGFydG5lcl9jaW5lX2RlbW86MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNzc3Nzc3Nzc3Nzc3','client_credentials','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,'/huntercodexs/api/v1/cinegate/partners','CINE-DEMO',0,0,null),
--- Conta de servico interna (spec 003): client OAuth2 cinegate_internal (client_credentials); unico tipo de
--- Access-Code aceito nas rotas /internal/ (callbacks e jobs entre servicos). Nunca recebe X-Partner-Code.
+-- Internal service account (spec 003): OAuth2 client cinegate_internal (client_credentials); the only kind of
+-- Access-Code accepted on /internal/ routes (callbacks and jobs between services). Never gets X-Partner-Code.
 (4,'SYS-INTERNAL','Y2luZWdhdGVfaW50ZXJuYWw6MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','client_credentials','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,null,null,1,0,null),
--- App do cliente final (spec 015): client OAuth2 cinegate_customer_app (password + refresh_token para o cliente logado,
--- client_credentials para o token anonimo). O ROUTER injeta X-Customer-Id (token customer:{userId}); sem login, so as
--- anonymousRoutes. Parceiros: so a listagem ($ = path exato) e as sessoes (* = um segmento), nunca as reservas.
+-- End customer app (spec 015): OAuth2 client cinegate_customer_app (password + refresh_token for the logged-in customer,
+-- client_credentials for the anonymous token). The ROUTER injects X-Customer-Id (token customer:{userId}); without login,
+-- only the anonymousRoutes. Partners: only the list ($ = exact path) and the showtimes (* = one segment), never reservations.
 (5,'APP-WEB','Y2luZWdhdGVfY3VzdG9tZXJfYXBwOjExMTExMTExLTIyMjItMzMzMy00NDQ0LTk5OTk5OTk5OTk5OQ==','password','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,'/huntercodexs/api/v1/cinegate/accounts/,/huntercodexs/api/v1/cinegate/partners$,/huntercodexs/api/v1/cinegate/partners/*/showtimes,/huntercodexs/api/v1/cinegate/orders',null,0,1,'/huntercodexs/api/v1/cinegate/accounts/terms,/huntercodexs/api/v1/cinegate/accounts/sign-up,/huntercodexs/api/v1/cinegate/accounts/verification,/huntercodexs/api/v1/cinegate/partners$,/huntercodexs/api/v1/cinegate/partners/*/showtimes');
 /*!40000 ALTER TABLE `access_control_router` ENABLE KEYS */;
 UNLOCK TABLES;

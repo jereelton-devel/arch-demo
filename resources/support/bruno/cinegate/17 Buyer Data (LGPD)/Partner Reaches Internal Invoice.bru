@@ -29,11 +29,11 @@ tests {
   test("code = 50011", function () {
     expect(res.body.code).to.equal(50011);
   });
-  test("sem o CPF completo", function () {
+  test("without the full CPF", function () {
     expect(JSON.stringify(res.body).indexOf(bru.getVar("buyerDocument"))).to.equal(-1);
   });
 }
 
 docs {
-  O parceiro nao chama a rota interna do INVOICE (50011 no ROUTER).
+  The partner cannot call the INVOICE internal route (50011 at the ROUTER).
 }

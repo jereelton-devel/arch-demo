@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  POM agregador da CineGate: apenas lista os modulos para build/teste em um unico comando.
-  Cada microsservico continua independente (parent = spring-boot-starter-parent).
-  Uso: ./mvnw clean package
+  CineGate aggregator POM: only lists the modules to build/test them with a single command.
+  Each microservice stays independent (parent = spring-boot-starter-parent).
+  Usage: ./mvnw clean package
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
