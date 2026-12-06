@@ -1,0 +1,41 @@
+meta {
+  name: Create Order (reservation refused)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "userId": {{faultUserId}},
+    "partnerId": {{partnerId}},
+    "showtimeId": "{{faultShowtimeId}}",
+    "seats": ["A2"]
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode = 5006", function () {
+    expect(res.body.errorCode).to.equal(5006);
+  });
+}
+
+docs {
+  ORDER answers 409 5006 (seat unavailable); no order is created.
+}

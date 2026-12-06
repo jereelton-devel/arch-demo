@@ -198,6 +198,27 @@ def build_request(path, collected_vars):
     return int(meta.get("seq", 0)), item
 
 
+def build_folder(folder_path, entry, collected):
+    """A Bruno folder as a Postman item group: its requests and subfolders (e.g. one per scenario), by seq."""
+    folder_meta_path = os.path.join(folder_path, "folder.bru")
+    folder_meta = dict(key_values(parse_bru(folder_meta_path)["meta"])) if os.path.exists(folder_meta_path) else {}
+    items = []
+    for f in os.listdir(folder_path):
+        path = os.path.join(folder_path, f)
+        if os.path.isdir(path):
+            seq, group = build_folder(path, f, collected)
+            items.append((seq, group["name"], group))
+        elif f.endswith(".bru") and f != "folder.bru":
+            seq, request = build_request(path, collected)
+            items.append((seq, request["name"], request))
+    items.sort(key=lambda i: (i[0], i[1]))
+    return int(folder_meta.get("seq", 0)), {"name": folder_meta.get("name", entry), "item": [i[2] for i in items]}
+
+
+def count_requests(item):
+    return sum(count_requests(i) for i in item["item"]) if "item" in item else 1
+
+
 def main():
     env_vars = key_values(parse_bru(os.path.join(BRUNO_DIR, "environments", "local.bru"))["vars"])
     collected = []
@@ -206,13 +227,8 @@ def main():
         folder_path = os.path.join(BRUNO_DIR, entry)
         if not os.path.isdir(folder_path) or entry == "environments":
             continue
-        folder_meta_path = os.path.join(folder_path, "folder.bru")
-        folder_meta = dict(key_values(parse_bru(folder_meta_path)["meta"])) if os.path.exists(folder_meta_path) else {}
-        requests = [build_request(os.path.join(folder_path, f), collected)
-                    for f in os.listdir(folder_path) if f.endswith(".bru") and f != "folder.bru"]
-        requests.sort(key=lambda r: (r[0], r[1]["name"]))
-        folders.append((int(folder_meta.get("seq", 0)), entry,
-                        {"name": folder_meta.get("name", entry), "item": [r[1] for r in requests]}))
+        seq, group = build_folder(folder_path, entry, collected)
+        folders.append((seq, entry, group))
     folders.sort(key=lambda f: (f[0], f[1]))
 
     variables = [{"key": k, "value": v} for k, v in env_vars]
@@ -235,7 +251,7 @@ def main():
     with open(POSTMAN_FILE, "w", encoding="utf-8") as fh:
         json.dump(collection, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
-    total = sum(len(f[2]["item"]) for f in folders)
+    total = sum(count_requests(f[2]) for f in folders)
     print("Postman: %s (%d folders, %d requests)" % (os.path.relpath(POSTMAN_FILE, ROOT), len(folders), total))
 
 

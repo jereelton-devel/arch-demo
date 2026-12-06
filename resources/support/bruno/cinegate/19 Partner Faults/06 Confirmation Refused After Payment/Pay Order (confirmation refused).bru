@@ -1,0 +1,39 @@
+meta {
+  name: Pay Order (confirmation refused)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{timeoutOrderId}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "method": "CREDIT_CARD",
+    "cardToken": "tok_visa"
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode = 5018", function () {
+    expect(res.body.errorCode).to.equal(5018);
+  });
+}
+
+docs {
+  Card approved but the partner did not confirm the seats: 409 5018, the order is compensated.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Get Order (still reserved)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{slowOrderId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}
+
+docs {
+  Nothing changed: the customer can cancel again (or the reservation expires).
+}

@@ -1,0 +1,49 @@
+meta {
+  name: Partner Releases Reservation (event)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "type": "RESERVATION_RELEASED",
+    "showtimeId": {{faultShowtimeId}},
+    "reservationCode": "{{eventOrderIdReservation}}",
+    "seats": ["A5"]
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("releasedEventId", res.body.event.eventId);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("platformStatus = 200", function () {
+    expect(res.body.platformStatus).to.equal(200);
+  });
+  test("delivered = True", function () {
+    expect(res.body.delivered).to.equal(true);
+  });
+  test("ACCEPTED", function () {
+    expect(JSON.parse(res.body.platformBody).status).to.equal("ACCEPTED");
+  });
+}
+
+docs {
+  Signed event sent once by the simulator: the platform accepts it.
+}

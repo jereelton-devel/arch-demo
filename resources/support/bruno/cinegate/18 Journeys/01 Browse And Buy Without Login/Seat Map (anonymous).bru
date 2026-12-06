@@ -1,0 +1,29 @@
+meta {
+  name: Seat Map (anonymous)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{partnerId}}/showtimes/{{journeyShowtimeId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  And the seat map with the ticket types.
+}

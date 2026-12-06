@@ -1,0 +1,31 @@
+meta {
+  name: Replay Event (duplicate)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events/{{releasedEventId}}/replay
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("platformStatus = 200", function () {
+    expect(res.body.platformStatus).to.equal(200);
+  });
+  test("DUPLICATE", function () {
+    expect(JSON.parse(res.body.platformBody).status).to.equal("DUPLICATE");
+  });
+}
+
+docs {
+  Same eventId again: acknowledged without processing (partnerId + eventId).
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Box Office Sells Reserved Seat
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}/box-office-sales
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "seats": [
+      "C2"
+    ]
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode = 9003", function () {
+    expect(res.body.errorCode).to.equal(9003);
+  });
+}
+
+docs {
+  The partner box office cannot sell a seat reserved by the platform (9003).
+}

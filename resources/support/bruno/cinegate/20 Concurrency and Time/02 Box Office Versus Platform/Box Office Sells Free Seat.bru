@@ -1,0 +1,33 @@
+meta {
+  name: Box Office Sells Free Seat
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}/box-office-sales
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "seats": [
+      "C3"
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Sale outside the platform (SEATS_CHANGED is sent to the platform).
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Hold Time For Payment
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/settings
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "holdSeconds": 5
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("effectiveHoldSeconds = 5", function () {
+    expect(res.body.effectiveHoldSeconds).to.equal(5);
+  });
+}
+
+docs {
+  5 s: enough to choose and confirm.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Choose Ticket Type (UC1)
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder1}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [{"seat": "A1", "ticketType": "MEIA_ESTUDANTE"}]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

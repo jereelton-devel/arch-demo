@@ -137,7 +137,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   cliente), `19 Partner Faults` (parceiro lento, fora do ar, recusas, eventos perturbados) e `20 Concurrency and
   Time` (disputa de assento, expiração em segundos). Os cenários usam os **controles de demonstração do simulador**
   (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
-  evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`.
+  evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`. Uma subpasta por
+  cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova.
 - **Matriz de casos de uso** (`resources/specs/MATRIZ-CASOS-DE-USO.md`): toda spec que cria ou muda um caso de uso
   atualiza a matriz (fluxo + pasta Bruno que cobrem o caso, ou a lacuna).
 

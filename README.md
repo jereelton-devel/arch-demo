@@ -363,7 +363,9 @@ Execute a collection inteira, em ordem (`01 OAuth2` → `20 Concurrency and Time
 salva o `accessToken`, e as requisições de criação e listagem salvam os ids usados pelas próximas. As pastas `13` e
 `14` e as de cenário (`18`–`20`) esperam eventos assíncronos (pre-request de 1 a 9 s) e falam direto com o simulador
 do parceiro (`partnerSimulatorUrl`, `partnerApiKey`). Cada execução cria as próprias sessões no simulador (controles de
-demonstração, spec 022), então a collection pode ser repetida **sem** recriar os bancos.
+demonstração, spec 022), então a collection pode ser repetida **sem** recriar os bancos. As pastas `18`–`20` têm uma
+subpasta por cenário (ex.: `19 Partner Faults/04 Timeout On Reserve`); para rodar um cenário sozinho, rode antes a
+subpasta `00 Setup` da mesma pasta.
 
 | Pasta | Fluxo |
 |---|---|

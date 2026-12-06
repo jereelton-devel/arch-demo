@@ -1,0 +1,39 @@
+meta {
+  name: Get Order Expired By The Partner
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{partnerExpiredOrder}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(8000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = EXPIRED", function () {
+    expect(res.body.cancelReason).to.equal("EXPIRED");
+  });
+}
+
+docs {
+  The partner event canceled the order (8 s pre-request).
+}

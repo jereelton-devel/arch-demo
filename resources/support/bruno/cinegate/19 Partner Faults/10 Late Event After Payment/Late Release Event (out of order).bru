@@ -1,0 +1,38 @@
+meta {
+  name: Late Release Event (out of order)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "type": "RESERVATION_RELEASED",
+    "showtimeId": {{faultShowtimeId}},
+    "reservationCode": "{{paidOrderIdReservation}}",
+    "seats": ["A6"],
+    "occurredAt": "2026-01-01T00:00:00Z"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("platformStatus = 200", function () {
+    expect(res.body.platformStatus).to.equal(200);
+  });
+}
+
+docs {
+  An old release event arrives after the order was paid (out of order): accepted by the integration.
+}

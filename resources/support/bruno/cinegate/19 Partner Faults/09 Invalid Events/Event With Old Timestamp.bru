@@ -1,0 +1,40 @@
+meta {
+  name: Event With Old Timestamp
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "type": "SEATS_CHANGED",
+    "showtimeId": {{faultShowtimeId}},
+    "seats": ["A6"],
+    "timestampSkewSeconds": -900
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("delivered = False", function () {
+    expect(res.body.delivered).to.equal(false);
+  });
+  test("platformStatus = 401", function () {
+    expect(res.body.platformStatus).to.equal(401);
+  });
+}
+
+docs {
+  X-Timestamp 15 min old (window of 300 s): refused as a possible replay (401; errorCode 8011 in the platform log).
+}

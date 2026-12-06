@@ -1,0 +1,32 @@
+meta {
+  name: My Orders (UC1b)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("no orders", function () {
+    expect(res.body.length).to.equal(0);
+  });
+}
+
+docs {
+  UC1b: the account exists and is active, without any order.
+}

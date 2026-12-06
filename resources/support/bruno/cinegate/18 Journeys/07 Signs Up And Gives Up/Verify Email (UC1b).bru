@@ -1,0 +1,34 @@
+meta {
+  name: Verify Email (UC1b)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "token": "{{journeyVerificationToken}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = ACTIVE", function () {
+    expect(res.body.status).to.equal("ACTIVE");
+  });
+}

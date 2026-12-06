@@ -1,0 +1,31 @@
+meta {
+  name: Cancel Order (UC2b)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{journeyOrder3}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CANCELED", function () {
+    expect(res.body.status).to.equal("CANCELED");
+  });
+  test("cancelReason = CUSTOMER", function () {
+    expect(res.body.cancelReason).to.equal("CUSTOMER");
+  });
+}

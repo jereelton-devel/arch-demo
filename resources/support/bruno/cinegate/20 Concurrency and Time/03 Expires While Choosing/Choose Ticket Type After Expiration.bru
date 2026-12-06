@@ -1,0 +1,43 @@
+meta {
+  name: Choose Ticket Type After Expiration
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{expireChooseOrder}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [{"seat": "D1", "ticketType": "INTEIRA"}]
+  }
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("5013 or 5019", function () {
+    expect([5013, 5019].includes(res.body.errorCode)).to.equal(true);
+  });
+}
+
+docs {
+  The reservation ended while the customer chose (4 s pre-request): 409 5013 (the order expires now) or 5019 (the partner expiration job already notified the platform and the order was canceled).
+}

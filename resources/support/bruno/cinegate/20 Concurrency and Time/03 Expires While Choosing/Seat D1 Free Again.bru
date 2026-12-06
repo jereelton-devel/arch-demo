@@ -1,0 +1,28 @@
+meta {
+  name: Seat D1 Free Again
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{raceShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("D1 AVAILABLE", function () {
+    expect(res.body.seats.filter(s => s.code === "D1")[0].status).to.equal("AVAILABLE");
+  });
+}
+
+docs {
+  The platform released the reservation when it expired the order.
+}

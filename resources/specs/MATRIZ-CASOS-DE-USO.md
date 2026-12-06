@@ -9,27 +9,29 @@ Camadas de teste:
 - **Bruno:** collection `resources/support/bruno/cinegate`, pastas `NN`, com a plataforma no ar. A verificação ponta a
   ponta é manual, ou feita pelo agente quando pedido (a execução automatizada espera o portão; ver BACKLOG).
 
-Atores: **visitante** (app sem login), **cliente** (logado no app, `APP-WEB`), **operador** (client
-`cinegate_client_1`), **parceiro** (sistema do cinema, `PTN-*`), **plataforma** (jobs e callbacks internos,
+Atores (terminologia do `resources/business/cinegate.md`, ver §0 da análise 0001): **visitante** (usuário no app sem
+login), **usuário** (pessoa que compra ingressos, logada no app `APP-WEB`; no código e nas specs técnicas aparece como
+"cliente final", `customer`), **parceiro** (o cinema, que o documento de negócio chama de "cliente"), **operador** (client
+`cinegate_client_1`), **sistema do parceiro** (integração do cinema, `PTN-*`), **plataforma** (jobs e callbacks internos,
 `SYS-INTERNAL`).
 
 Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — não se aplica.
 
-## Cliente final (casos de uso do `resources/business/cinegate.md`)
+## Usuário (casos de uso do `resources/business/cinegate.md`)
 
 | ID | Caso de uso | Serviços | Fluxo | Bruno | Lacuna |
 |---|---|---|---|---|---|
-| UC1 | Visitante navega (parceiros, sessões, mapa de assentos), cria a conta, valida o e-mail, entra, compra e recebe os ingressos | ROUTER, AUTHORIZATOR, USERS, MAILER, ORDER, PARTNER-INTEGRATION, PAYMENT, INVOICE | ✅ `AccountFlowTest`, `TermsFlowTest`, `OrderFlowTest` (cliente), `AccessControlRouterFilterFlowTest` | ✅ 18 (UC1), 16 | — |
+| UC1 | Visitante navega (parceiros, sessões, mapa de assentos), cria a conta, valida o e-mail, entra, compra e recebe os ingressos | ROUTER, AUTHORIZATOR, USERS, MAILER, ORDER, PARTNER-INTEGRATION, PAYMENT, INVOICE | ✅ `AccountFlowTest`, `TermsFlowTest`, `OrderFlowTest` (usuário), `AccessControlRouterFilterFlowTest` | ✅ 18 (UC1), 16 | — |
 | UC1b | Visitante cria a conta e desiste antes de comprar | USERS, AUTHORIZATOR | ✅ `AccountFlowTest` | ✅ 18 (UC1b) | — |
-| UC2 | Cliente logado (sessão renovada) compra | AUTHORIZATOR, ORDER e seguintes | ✅ `OrderFlowTest` | ✅ 18 (UC2), 16 | — |
-| UC2b | Cliente reserva e desiste (cancela); o assento volta a ficar livre | ORDER, PARTNER-INTEGRATION | ✅ `OrderFlowTest` | ✅ 18 (UC2b), 08 | — |
-| UC2c | Cliente reserva e abandona; a reserva expira e o pedido é cancelado sem ação dele | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 18 (UC2c), 20 | — |
+| UC2 | Usuário logado (sessão renovada) compra | AUTHORIZATOR, ORDER e seguintes | ✅ `OrderFlowTest` | ✅ 18 (UC2), 16 | — |
+| UC2b | Usuário reserva e desiste (cancela); o assento volta a ficar livre | ORDER, PARTNER-INTEGRATION | ✅ `OrderFlowTest` | ✅ 18 (UC2b), 08 | — |
+| UC2c | Usuário reserva e abandona; a reserva expira e o pedido é cancelado sem ação dele | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 18 (UC2c), 20 | — |
 | UC3 | Visitante tenta comprar sem login | ROUTER | ✅ `AccessControlRouterFilterChecksFlowTest` (`50013`) | ✅ 18, 16 | — |
-| UC4 | Cliente vê e atualiza a conta, aceita o termo vigente e exclui a conta | USERS, AUTHORIZATOR | ✅ `AccountFlowTest`, `TermsAcceptanceFlowTest`, `InternalCustomerFlowTest` | ✅ 16, 17 | troca de senha, recuperação e exportação → spec 017 |
-| UC5 | Cliente pede CPF na nota (LGPD) | ORDER, USERS, INVOICE, PARTNER-INTEGRATION | ✅ `OrderFlowTest`, `InvoiceIdentityFlowTest`, `InvoiceFlowTest`, `PartnerInvoiceFlowTest` | ✅ 17 | — |
-| UC6 | Cliente só vê os próprios pedidos (pedido alheio → 404) | ROUTER, ORDER | ✅ `OrderFlowTest`, `AccessControlRouterFilterFlowTest` (`50012`) | ✅ 16 | — |
+| UC4 | Usuário vê e atualiza a conta, aceita o termo vigente e exclui a conta | USERS, AUTHORIZATOR | ✅ `AccountFlowTest`, `TermsAcceptanceFlowTest`, `InternalCustomerFlowTest` | ✅ 16, 17 | troca de senha, recuperação e exportação → spec 017 |
+| UC5 | Usuário pede CPF na nota (LGPD) | ORDER, USERS, INVOICE, PARTNER-INTEGRATION | ✅ `OrderFlowTest`, `InvoiceIdentityFlowTest`, `InvoiceFlowTest`, `PartnerInvoiceFlowTest` | ✅ 17 | — |
+| UC6 | Usuário só vê os próprios pedidos (pedido alheio → 404) | ROUTER, ORDER | ✅ `OrderFlowTest`, `AccessControlRouterFilterFlowTest` (`50012`) | ✅ 16 | — |
 
-## Compra (operador ou cliente)
+## Compra (operador ou usuário)
 
 | ID | Caso de uso | Serviços | Fluxo | Bruno | Lacuna |
 |---|---|---|---|---|---|
@@ -39,7 +41,7 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 | CP4 | Cartão recusado: pedido cancelado e assentos liberados | ORDER, PAYMENT | ✅ `OrderFlowTest`, `PaymentFlowTest` | ✅ 10 | — |
 | CP5 | PIX: pendente, pago pelo callback, recusado, cancelado | ORDER, PAYMENT | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `PaymentFlowTest` | ✅ 13 | — |
 | CP6 | Reserva expira durante a escolha ou antes do pagamento (nada é cobrado) | ORDER | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`) | ✅ 20 | — |
-| CP7 | Disputa de assento entre dois clientes (nunca venda dupla) | simulador, ORDER | ✅ `SimulatorFlowTest` (lock otimista → 9003) | ✅ 20 | requisições simultâneas de verdade → BACKLOG (carga) |
+| CP7 | Disputa de assento entre dois usuários (nunca venda dupla) | simulador, ORDER | ✅ `SimulatorFlowTest` (lock otimista → 9003) | ✅ 20 | requisições simultâneas de verdade → BACKLOG (carga) |
 
 ## Parceiro e integração
 
