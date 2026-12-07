@@ -1,7 +1,8 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-06 (spec 033 concluída: venda com a sessão em andamento e cancelamento pelo cliente; próxima spec: 014, frontend do cliente final em Flutter; ROADMAP reorganizado em 2026-12-06: frontends
-  funcionais 014 → 034 → 035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir da 024, técnica por último)
+- **Atualizado em:** 2026-12-07 (spec 014 concluída: app do cliente final em Flutter web; próxima spec: 034, frontend do
+  parceiro simulado com o checkout do cartão e a página do PIX; ROADMAP de 2026-12-06: frontends funcionais 014 → 034 →
+  035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir da 024, técnica por último)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -38,6 +39,14 @@
   termo, CEP e CPF (compensação entre USERS, USER-ADDRESSES, AUTHORIZATOR e MAILER), validação por e-mail, login com
   bloqueio por tentativas, perfil (`/accounts/me`) e compra no nome do cliente do token (ROUTER injeta `X-Customer-Id`;
   pedidos de outro cliente → 404).
+- App do cliente final (spec 014): `frontend/cinegate-app`, Flutter **web** na porta 4200 (`start-app.sh`), com a
+  identidade "Sala escura". Fala só com o ROUTER (`APP-WEB`): sessões com os selos da janela de venda, mapa de
+  assentos, reserva (login antes, os assentos voltam depois dele), aceite da entrada com o filme começado, tipos,
+  confirmação, pagamento no parceiro (abre o checkout ou mostra o PIX com QR e acompanha o pedido), ingressos e nota,
+  cancelamento antes de pagar e da compra paga em 15 min, meus pedidos, cadastro com o endereço pelo CEP (rota anônima
+  do `APP-WEB`), validação do e-mail pelo link, login/refresh e perfil com termo novo. Textos no ARB pt; 31 testes
+  (`flutter test`). O ROUTER responde o preflight CORS das origens de `router.cors.allowed-origins` e é o único dono
+  dos headers CORS.
 - Dados do comprador e LGPD (specs 016 e 026): nenhum dado pessoal vai ao parceiro; o que o cliente digita no
   checkout/PIX do parceiro (cartão, CPF da nota) vai direto a ele (ressalva D4 no `AGENTS.md`). O `documentOnInvoice`
   do `confirm` é ignorado desde a 026 (a identidade fiscal do USERS e o INVOICE ficam sem chamador no fluxo). CPF
@@ -47,10 +56,11 @@
 - Infraestrutura local: `resources/support/docker/docker-compose.yml` (MySQL 8 :3708 com um banco por serviço + seeds,
   Mailpit :1025/:8025).
 - Scripts locais: `resources/support/scripts/` (`env.sh`, `build-all.sh`, `start-all.sh`, `stop-all.sh`, `status.sh`,
-  `generate-collections.py`).
-- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 276 requisições; pastas 18–20 = cenários da spec 022, matriz em `MATRIZ-CASOS-DE-USO.md`) e
+  `start-app.sh` + `serve-web.py` (app do cliente), `generate-collections.py`).
+- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 295 requisições; pastas 18–20 = cenários da spec 022, matriz em `MATRIZ-CASOS-DE-USO.md`) e
   Postman gerada em `resources/support/postman/cinegate.postman_collection.json`.
-- CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8).
+- CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8; job `frontend-app` com `flutter analyze` e
+  `flutter test`).
 - Idioma (spec 021, 2026-12-06): comentários, configuração, SQL, scripts, testes e collection em inglês; continuam em
   pt-BR só o conteúdo do cliente final (e-mails, termo, descrição da nota), os dados brasileiros de exemplo e os
   identificadores de contrato herdados (campos do ViaCEP, códigos `INTEIRA`/`MEIA_*` do parceiro; BACKLOG).
@@ -60,9 +70,10 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 715 testes, sem banco/rede (2026-12-06, spec 033 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 722 testes, sem banco/rede (2026-12-06, spec 014 concluída) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 31 testes (2026-12-06, spec 014) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 033: 292 requisições / 622 asserts, 0 falhas, sem `down -v` e de novo após `down -v`; uma corrida `5020` em 20/04 na 1ª rodada, no BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-07, spec 014: 295 requisições / 628 asserts, 0 falhas após `down -v`; sem `down -v`, só a corrida intermitente `5020` conhecida, em 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
@@ -77,7 +88,9 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   (INVOICE) são simulados; PAYMENT e INVOICE estão fora do fluxo de compra desde a spec 026.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
 - Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
-- Sem frontends (o app, o checkout do parceiro e a operação são simulados pela collection) → specs 014, 034 e 035, urgentes (bloco 1). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem
+- O checkout do parceiro e a operação ainda não têm tela (o pagamento de demonstração é aprovado pela collection ou
+  por `curl` no simulador) → specs 034 e 035, urgentes (bloco 1). App do cliente só web (mobile no BACKLOG), com o
+  token no `localStorage` e o segredo do client no app (spec 014, D4; PKCE/cookies no BACKLOG). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,
   `APP-WEB`) (README, "Como rodar localmente").

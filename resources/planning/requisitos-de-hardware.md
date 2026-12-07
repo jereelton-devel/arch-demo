@@ -85,6 +85,17 @@ Cuidados:
 - Disco **SSD** importa mais que núcleos para a subida (13 JVMs lendo jars ao mesmo tempo).
 - Com 8 GB, dá para reduzir para `-Xmx192m` (o maior heap usado foi 87 MB), mas meça antes de mudar o padrão.
 
+### App do cliente (spec 014, medido em 2026-12-07)
+
+| Processo | RAM | Outros |
+|---|---|---|
+| Servidor do app (`serve-web.py`, Python stdlib, porta 4200) | ~20 MB | `build/web` com 24 MB (o `main.dart.js` tem 3 MB) |
+| Build web (`flutter build web --release`, sem cache) | pico ~1,1 GB | ~37 s; com cache, ~2 s. SDK do Flutter em `~/flutter` (~2–3 GB de disco) |
+| Navegador com o app aberto | ~150–300 MB por aba (Chrome) | — |
+
+O servidor do app quase não pesa; o que conta é o **build** (1,1 GB de pico): com 8 GB, compile o app com a plataforma
+parada ou use `start-app.sh --no-build`.
+
 ### Regra de bolso para crescer
 
 - **Cada serviço novo:** +0,4 GB de RAM, +60 MB de jar, +1 banco no MySQL (+~15 MB) e ~+15 s na subida.
@@ -131,3 +142,4 @@ Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 | Data | O que mudou | RAM da plataforma (JVMs + infra) | Recomendado local |
 |---|---|---|---|
 | 2026-12-04 | Primeira medição: 13 JVMs (12 serviços + simulador), Java 8, `-Xmx256m`, MySQL + Mailpit; depois da spec 002 | 4,8 GB + 0,46 GB (pico 5,0 + 0,46) | 16 GB |
+| 2026-12-07 | Spec 014: app do cliente (Flutter web) servido por `serve-web.py`; JVMs sem mudança (não medidas de novo) | + ~20 MB do servidor; build do app com pico de ~1,1 GB | 16 GB (sem mudança) |

@@ -33,7 +33,7 @@ DESCRIPTION = (
 POSTMAN_ID = "1dc2e286-2531-5322-857f-95f13deab93d"
 
 BLOCK_RE = re.compile(r"^([a-z][a-z:-]*) \{\n(.*?)^\}", re.S | re.M)
-METHODS = ("get", "post", "put", "patch", "delete")
+METHODS = ("get", "post", "put", "patch", "delete", "options")
 
 
 def parse_bru(path):
@@ -75,8 +75,8 @@ def translate_tests(lines, path):
                        % (m_body.group(1), translate_expression(m_body.group(2))))
         elif code in ("});", "}"):
             out.append(line)
-        elif code.startswith("expect(") and code.endswith(");") and not re.search(r"\bbru\.(?!getVar\()", code):
-            # generic assert: res.body/res.status, bru.getVar and .to.equal/.to.not.equal
+        elif code.startswith("expect(") and code.endswith(");") and not re.search(r"\bbru\.(?!getVar\(|getEnvVar\()", code):
+            # generic assert: res.body/res.status/res.headers, bru.getVar/getEnvVar and .to.equal/.to.not.equal
             out.append(indent + "pm." + translate_expression(code)
                        .replace(".to.not.equal(", ".to.not.eql(").replace(".to.equal(", ".to.eql("))
         else:
@@ -85,8 +85,9 @@ def translate_tests(lines, path):
 
 
 def translate_expression(code):
+    code = re.sub(r'res\.headers\["([^"]+)"\]', r'pm.response.headers.get("\1")', code)
     return (code.replace("res.body", "pm.response.json()").replace("res.status", "pm.response.code")
-            .replace("bru.getVar(", "pm.collectionVariables.get("))
+            .replace("bru.getVar(", "pm.collectionVariables.get(").replace("bru.getEnvVar(", "pm.variables.get("))
 
 
 SLEEP_RE = re.compile(r"^(\s*)await bru\.sleep\((\d+)\);$")

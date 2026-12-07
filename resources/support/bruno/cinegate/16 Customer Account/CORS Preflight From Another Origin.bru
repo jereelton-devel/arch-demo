@@ -1,0 +1,29 @@
+meta {
+  name: CORS Preflight From Another Origin
+  type: http
+  seq: 33
+}
+
+options {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: http://unknown-site.example
+  Access-Control-Request-Method: POST
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("no CORS header", function () {
+    expect(res.headers["access-control-allow-origin"]).to.equal(undefined);
+  });
+}
+
+docs {
+  Spec 014: an origin out of router.cors.allowed-origins gets 403 in the preflight and no CORS header.
+}

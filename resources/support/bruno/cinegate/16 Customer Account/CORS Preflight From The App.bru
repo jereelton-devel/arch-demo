@@ -1,0 +1,32 @@
+meta {
+  name: CORS Preflight From The App
+  type: http
+  seq: 32
+}
+
+options {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: {{appOrigin}}
+  Access-Control-Request-Method: POST
+  Access-Control-Request-Headers: authorization,access-code,content-type,idempotency-key
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("origin and headers of the app allowed", function () {
+    expect(res.headers["access-control-allow-origin"]).to.equal(bru.getEnvVar("appOrigin"));
+    expect(res.headers["access-control-allow-headers"]).to.contain("Access-Code");
+  });
+}
+
+docs {
+  Spec 014: the ROUTER answers the browser preflight of the allowed origins (router.cors.allowed-origins) before the
+  access control (a preflight has no Access-Code).
+}

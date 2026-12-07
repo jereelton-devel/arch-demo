@@ -21,3 +21,28 @@ jobs:
       # Build of all microservices + unit tests (no database, no network)
       - name: Build e testes
         run: ./mvnw -B clean package
+
+  # Customer app (spec 014): static analysis + unit and widget tests (no backend, no network)
+  frontend-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/cinegate-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flutter 3.24.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test

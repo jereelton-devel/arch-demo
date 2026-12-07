@@ -206,10 +206,23 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   parceiro (consulta da sessão), anotar "fim da sessão (`endsAt`)"; no ORDER, legenda "venda até 40 min antes do fim;
   depois do início, com aceite e sala ≥ 60% livre; cancelamento pago em 15 min → estorno pedido ao parceiro". Opcional.
 
+### App do cliente final (spec 014)
+
+- [ ] **F1 — Ator "App web do cliente (Flutter)"** no lugar do ator abstrato "cliente final" de A2: navegador em
+  `localhost:4200` (`frontend/cinegate-app`) → ROUTER, com `APP-WEB`. Rótulo da seta: "HTTPS + CORS (origens de
+  `router.cors.allowed-origins`)". O pagamento sai do app para o ambiente do parceiro (nova aba: checkout do cartão ou
+  PIX), seta pontilhada app → simulador "checkout/PIX do parceiro" (a tela do parceiro vem na spec 034).
+- [ ] **F2 — Passo 0 do ROUTER: CORS** (antes dos passos de R1). Um filtro de servlet responde o preflight (`OPTIONS` com
+  `Origin`) sem Access-Code e descarta os headers CORS vindos dos serviços. Sugestão: nota "0. CORS/preflight" na caixa
+  do ROUTER.
+- [ ] **F3 — Rota anônima de CEP do `APP-WEB`:** o app consulta `/address` (e o POSTAL-CODE, `/check-rules`) sem login,
+  para mostrar o endereço no cadastro. Opcional (nota na caixa do POSTAL-CODE ou na tabela de A1).
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-07 | Spec 014: itens F1–F3 (app web do cliente, CORS no ROUTER, CEP anônimo do app); diagrama não alterado |
 | 2026-12-06 | Spec 033: item V12 (fim da sessão, venda com o filme começado, cancelamento pelo cliente); diagrama não alterado |
 | 2026-12-06 | Spec 018: itens V9–V11 (evento `INVOICE_CANCELED`, reconciliação do pós-venda, bloqueio dos jobs); diagrama não alterado |
 | 2026-12-06 | Spec 026: itens V5–V8 (cobrança pelo parceiro; ORDER sem PAYMENT/INVOICE); diagrama não alterado |

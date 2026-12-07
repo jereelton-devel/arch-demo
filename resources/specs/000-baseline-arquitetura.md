@@ -57,6 +57,10 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
   (`RouterClient` nos serviços novos; `rules/RulesService` no POSTAL-CODE). Sem usuário (callbacks, jobs), a conta de
   serviço interna (`cinegate_internal` + `SYS-INTERNAL`). Não há mensageria: os eventos são callbacks HTTP internos
   idempotentes, com retentativa e reconciliação.
+- CORS (spec 014): antes do Zuul, o `CorsFilter` responde o preflight (`OPTIONS` com `Origin` e
+  `Access-Control-Request-Method`) das origens de `router.cors.allowed-origins` (padrão `http://localhost:4200`, o app
+  do cliente) sem Access-Code; origem fora da lista → 403 no preflight e nenhum header CORS. Nas demais requisições,
+  o ROUTER põe os headers CORS e descarta os `Access-Control-*` que os serviços mandam (um só `Allow-Origin`).
 - O `AccessControlRouterFilter` executa, nesta ordem:
   1. Path suspeito (`;`, `%2F`, `..`) → 400 (`50008`); `X-Partner-Code` (`50010`) ou `X-Customer-Id` (`50012`)
      enviados pelo cliente → 400.
@@ -72,9 +76,13 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
   `client_credentials`, restrito a `/huntercodexs/api/v1/cinegate/partners`; o ROUTER injeta
   `X-Partner-Code: CINE-DEMO`) e `SYS-INTERNAL` (conta de serviço `cinegate_internal`, `client_credentials`,
   `internalAccess=1`: único aceito em rotas `/internal/`; spec 003) e `APP-WEB` (app do cliente final,
-  `cinegate_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015).
+  `cinegate_customer_app`, `customerAccess=1`: contas, catálogo do parceiro e pedidos; spec 015; com a consulta de CEP
+  `/address$` + `/check-rules$` anônima desde a spec 014).
 
 ## Conta do cliente final (spec 015)
+
+O app que usa esse fluxo é o `frontend/cinegate-app` (Flutter web, porta 4200, spec 014); a collection Bruno (pastas
+16 e 18) continua cobrindo o mesmo contrato sem o navegador.
 
 1. Sem login, o app usa token `client_credentials` do `cinegate_customer_app` com `APP-WEB`: termo
    (`GET /accounts/terms`), cadastro, validação e catálogo.
@@ -151,5 +159,7 @@ Transições (`OrderStatus.canChangeTo`): `RESERVED → CONFIRMED | CANCELED`; `
 
 Java 1.8, Spring Boot 2.0.1.RELEASE, Spring Cloud Finchley.RC1 (ROUTER: Finchley.M9), Eureka, Zuul, Ribbon, Hystrix,
 Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + MySQL 8 (driver 5.1.46), Lombok, springdoc-openapi 1.6.4,
-JUnit 4 + Mockito. Divergências com o planning (Java 11, JWT, API-first, observabilidade, K8s, frontend) estão no
+JUnit 4 + Mockito. Frontend (spec 014): Flutter 3.24.5 / Dart 3.5.4, só web por enquanto (`frontend/cinegate-app`;
+pacotes `http`, `go_router`, `provider`, `shared_preferences`, `qr_flutter`, `intl`, `flutter_markdown`, `url_launcher`).
+Divergências com o planning (Java 11, JWT, API-first, observabilidade, K8s, frontend mobile) estão no
 [`ROADMAP.md`](ROADMAP.md).

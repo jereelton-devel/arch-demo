@@ -1,0 +1,268 @@
+{
+  "@@locale": "pt",
+  "appTitle": "CineGate",
+  "navShowtimes": "Sessões",
+  "navOrders": "Meus pedidos",
+  "navProfile": "Perfil",
+  "navLogin": "Entrar",
+  "navLogout": "Sair",
+  "retry": "Tentar de novo",
+  "back": "Voltar",
+  "close": "Fechar",
+  "cancel": "Cancelar",
+  "confirm": "Confirmar",
+  "continueLabel": "Continuar",
+  "loading": "Carregando…",
+  "save": "Salvar",
+  "homeTitle": "Em cartaz",
+  "homeSubtitle": "Escolha o cinema e a sessão. Os lugares são reservados na hora.",
+  "noPartners": "Nenhum cinema disponível no momento.",
+  "noShowtimes": "Nenhuma sessão disponível neste cinema.",
+  "fromPrice": "a partir de {price}",
+  "@fromPrice": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "badgeStarted": "Começou há {minutes} min",
+  "@badgeStarted": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "badgeClosed": "Vendas encerradas",
+  "screen": "TELA",
+  "seatLegendFree": "Livre",
+  "seatLegendSelected": "Selecionado",
+  "seatLegendTaken": "Reservado",
+  "seatLegendSold": "Vendido",
+  "seatLegendAccessible": "Acessível",
+  "seatsSelected": "{count, plural, =0{Nenhum lugar selecionado} =1{1 lugar selecionado} other{{count} lugares selecionados}}",
+  "@seatsSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "seatLimit": "Você pode escolher até {max} lugares por pedido.",
+  "@seatLimit": {
+    "placeholders": {
+      "max": {}
+    }
+  },
+  "reserveSeats": "Reservar lugares",
+  "loginToReserve": "Entre para reservar",
+  "lateTitle": "O filme já começou",
+  "lateBody": "Esta sessão começou há {minutes} min. Você pode comprar mesmo assim: a entrada com o filme em andamento é por sua conta e o tempo já passado não dá direito a desconto nem a estorno.",
+  "@lateBody": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "lateAccept": "Estou ciente de que o filme já começou e aceito entrar atrasado.",
+  "lateConfirm": "Aceitar e continuar",
+  "lateRoomTooFull": "Agora só é possível comprar com a sala com pelo menos 60% dos lugares livres.",
+  "reservationTimer": "Reserva garantida por {time}",
+  "@reservationTimer": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "paymentTimer": "Pague em até {time}",
+  "@paymentTimer": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "reservationExpired": "O tempo da reserva acabou.",
+  "stepTickets": "Tipos de ingresso",
+  "stepTicketsHint": "Escolha o tipo de ingresso de cada lugar. Meia-entrada exige documento na entrada.",
+  "seatLabel": "Lugar {seat}",
+  "@seatLabel": {
+    "placeholders": {
+      "seat": {}
+    }
+  },
+  "total": "Total",
+  "confirmOrder": "Confirmar pedido",
+  "stepPayment": "Pagamento",
+  "paymentHint": "O pagamento é feito no ambiente do cinema parceiro, que vende e cobra o ingresso.",
+  "payPix": "PIX",
+  "payCard": "Cartão de crédito",
+  "payNow": "Ir para o pagamento",
+  "pixTitle": "Pague com PIX",
+  "pixHint": "Escaneie o QR code no app do seu banco ou copie o código.",
+  "pixCopy": "Copiar código PIX",
+  "pixCopied": "Código PIX copiado.",
+  "cardTitle": "Pague com cartão",
+  "cardHint": "O checkout do cinema abre numa nova aba. Os dados do cartão são informados direto ao cinema; a plataforma não os recebe.",
+  "cardOpen": "Abrir o checkout do cinema",
+  "waitingPayment": "Aguardando a confirmação do cinema…",
+  "paidTitle": "Compra confirmada!",
+  "paidBody": "Seus ingressos também foram enviados por e-mail.",
+  "ticketsTitle": "Ingressos",
+  "ticketCode": "Código {code}",
+  "@ticketCode": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "invoice": "Nota fiscal do cinema: {number}",
+  "@invoice": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "invoicePending": "A nota fiscal do cinema ainda vai chegar.",
+  "invoiceOverdue": "A nota fiscal do cinema está atrasada.",
+  "cancelOrder": "Cancelar pedido",
+  "cancelOrderBody": "Os lugares serão liberados.",
+  "cancelPaid": "Cancelar compra",
+  "cancelPaidLeft": "Você pode cancelar por mais {time}",
+  "@cancelPaidLeft": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "cancelPaidTitle": "Cancelar a compra",
+  "cancelPaidBody": "O valor será estornado pelo cinema e a nota fiscal, cancelada. Conte o motivo (fica só na plataforma).",
+  "cancelReasonLabel": "Motivo",
+  "cancelCommentLabel": "Comentário (opcional, sem dados pessoais)",
+  "cancelCommentRequired": "Conte o motivo no comentário.",
+  "cancelPaidConfirm": "Cancelar e pedir estorno",
+  "reason_CHANGE_OF_PLANS": "Mudei de planos",
+  "reason_WRONG_SHOWTIME": "Escolhi a sessão errada",
+  "reason_WRONG_SEATS": "Escolhi os lugares errados",
+  "reason_LATE_FOR_THE_SHOWTIME": "Não vou chegar a tempo",
+  "reason_OTHER": "Outro",
+  "status_RESERVED": "Reservado",
+  "status_CONFIRMED": "Confirmado",
+  "status_PAYMENT_PENDING": "Aguardando pagamento",
+  "status_PAID": "Pago",
+  "status_CANCELED": "Cancelado",
+  "status_REFUNDED": "Estornado",
+  "status_unknown": "{status}",
+  "@status_unknown": {
+    "placeholders": {
+      "status": {}
+    }
+  },
+  "cancel_CUSTOMER": "Cancelado por você",
+  "cancel_PAYMENT_REFUSED": "Pagamento recusado",
+  "cancel_EXPIRED": "Reserva expirada",
+  "cancel_PARTNER_RELEASED": "Lugares liberados pelo cinema",
+  "cancel_SHOWTIME_CANCELED": "Sessão cancelada pelo cinema",
+  "cancel_RESERVATION_LOST": "Reserva perdida no cinema",
+  "refundPending": "Estorno pedido ao cinema; aguardando a confirmação.",
+  "refundDone": "Valor estornado pelo cinema em {date}.",
+  "@refundDone": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "lateCharge": "O pagamento chegou depois do prazo e será estornado.",
+  "invoiceCanceled": "Nota fiscal cancelada pelo cinema.",
+  "ordersTitle": "Meus pedidos",
+  "noOrders": "Você ainda não tem pedidos.",
+  "orderSeats": "Lugares: {seats}",
+  "@orderSeats": {
+    "placeholders": {
+      "seats": {}
+    }
+  },
+  "loginTitle": "Entrar",
+  "emailLabel": "E-mail",
+  "passwordLabel": "Senha",
+  "loginButton": "Entrar",
+  "noAccount": "Ainda não tem conta? Cadastre-se",
+  "loginInvalid": "E-mail ou senha incorretos.",
+  "loginNotVerified": "Confirme seu e-mail antes de entrar. Procure a mensagem que enviamos.",
+  "loginLocked": "Muitas tentativas. Tente de novo em alguns minutos.",
+  "resendVerification": "Reenviar o e-mail de confirmação",
+  "signUpTitle": "Criar conta",
+  "signUpSubtitle": "Com a conta CineGate você compra em qualquer cinema parceiro.",
+  "nameLabel": "Nome completo",
+  "cpfLabel": "CPF",
+  "phoneLabel": "Celular (opcional, só números com DDD)",
+  "birthLabel": "Nascimento (opcional, dd/mm/aaaa)",
+  "postalCodeLabel": "CEP",
+  "numberLabel": "Número",
+  "complementLabel": "Complemento (opcional)",
+  "passwordHint": "Mínimo de 8 caracteres, com letras e números.",
+  "termsTitle": "Termos de uso (versão {version})",
+  "@termsTitle": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "termsAccept": "Li e aceito os termos de uso.",
+  "termsRead": "Ler os termos",
+  "signUpButton": "Criar conta",
+  "fieldRequired": "Preencha este campo.",
+  "invalidEmail": "E-mail inválido.",
+  "invalidCpf": "CPF inválido.",
+  "invalidPassword": "Use 8 ou mais caracteres, com letras e números.",
+  "invalidPhone": "Use de 10 a 15 números.",
+  "invalidDate": "Data inválida.",
+  "invalidPostalCode": "CEP inválido.",
+  "termsRequired": "Aceite os termos para continuar.",
+  "checkEmailTitle": "Confira seu e-mail",
+  "checkEmailBody": "Enviamos um link de confirmação para {email}. Abra o link para ativar sua conta.",
+  "@checkEmailBody": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "verificationResent": "E-mail de confirmação reenviado.",
+  "verifyTitle": "Confirmação do e-mail",
+  "verifying": "Confirmando seu e-mail…",
+  "verified": "E-mail confirmado! Agora é só entrar.",
+  "verifyFailed": "Não foi possível confirmar o e-mail.",
+  "profileTitle": "Meu perfil",
+  "profileSaved": "Perfil atualizado.",
+  "termsUpdateTitle": "Temos termos de uso novos",
+  "termsUpdateBody": "Há uma versão nova em vigor. Leia e aceite para continuar comprando.",
+  "termsAccepted": "Termos aceitos.",
+  "error_network": "Não foi possível falar com a plataforma. Verifique sua conexão.",
+  "error_generic": "Algo deu errado (código {code}). Tente de novo.",
+  "@error_generic": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "error_login": "Sua sessão terminou. Entre de novo.",
+  "error_2000": "Confira os dados informados.",
+  "error_2002": "Este e-mail já está cadastrado.",
+  "error_2003": "Aceite a versão atual dos termos de uso.",
+  "error_2004": "Este CPF já está cadastrado.",
+  "error_2005": "Link de confirmação inválido, expirado ou já usado.",
+  "error_2006": "Esta conta já está confirmada. É só entrar.",
+  "error_2007": "Endereço não encontrado. Confira o CEP.",
+  "error_2008": "Um serviço da plataforma falhou. Tente de novo em instantes.",
+  "error_2010": "Seu e-mail ainda não foi confirmado.",
+  "error_5000": "Confira os dados informados.",
+  "error_5001": "Pedido não encontrado.",
+  "error_5002": "Cliente não encontrado.",
+  "error_5004": "Sessão não encontrada.",
+  "error_5005": "Lugar não encontrado nesta sala.",
+  "error_5006": "Um ou mais lugares não estão mais livres. Escolha outros.",
+  "error_5007": "Este pedido não pode ser cancelado.",
+  "error_5009": "O cinema não respondeu. Tente de novo em instantes.",
+  "error_5010": "Este pedido não pode ser pago agora.",
+  "error_5013": "O tempo da reserva acabou e os lugares foram liberados.",
+  "error_5014": "Escolha um tipo de ingresso para cada lugar.",
+  "error_5015": "Escolha um tipo de ingresso válido para cada lugar.",
+  "error_5016": "Escolha um tipo de ingresso para cada lugar.",
+  "error_5020": "O pedido mudou ao mesmo tempo. Tente de novo.",
+  "error_5021": "Você só pode comprar para a sua conta.",
+  "error_5025": "As vendas desta sessão estão encerradas.",
+  "error_5026": "O filme já começou: aceite a entrada atrasada para comprar.",
+  "error_5027": "O filme já começou e a sala não tem lugares livres suficientes para novas vendas.",
+  "error_5028": "O prazo de 15 minutos para cancelar esta compra acabou.",
+  "error_50009": "Esta ação não está disponível no app.",
+  "error_50013": "Entre na sua conta para continuar.",
+  "error_50014": "Sua sessão não vale para este app. Entre de novo.",
+  "error_5003": "Cinema não encontrado.",
+  "error_5008": "Um serviço da plataforma falhou. Tente de novo em instantes.",
+  "error_5019": "Este pedido não pode mais ser alterado.",
+  "postalCodeNotFound": "CEP não encontrado. Confira os números."
+}

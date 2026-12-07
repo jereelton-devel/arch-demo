@@ -8,7 +8,7 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Item | Origem | Observação |
 |---|---|---|
 | Integração com redes sociais (compartilhar filmes, horários, promoções) | RF009 / IMPL013 | depende de 008/010 |
-| Aplicativos móveis | RF014 / IMPL018 / IMPL037 | depois do frontend (014) e do API-first (005) |
+| Aplicativos móveis | RF014 / IMPL018 / IMPL037 | o app web da spec 014 (`frontend/cinegate-app`) já é Flutter: falta o empacotamento Android/iOS (`flutter create --platforms android,ios`), o armazenamento seguro do token (Keychain/Keystore) e o link de validação abrindo o app (deep link) |
 | Recomendação de filmes | RF015 / IMPL019 / IMPL038 | depende do catálogo (008) e de histórico de compras |
 | Análise de dados de comportamento | RF016 / IMPL020 / IMPL039 | depois dos relatórios (011) |
 | Inteligência artificial (recomendação personalizada) | RF017 / IMPL021 / IMPL040 | depois da recomendação |
@@ -28,7 +28,7 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 |---|---|
 | Restrição por método HTTP nas rotas do Access-Code (`allowedRoutes`/`anonymousRoutes`) | spec 015 resolveu o caso do app com padrões `*`/`$`; métodos tornariam as regras mais finas (ex.: app só com `GET` no PARTNER-INTEGRATION) |
 | Remover os endereços (USER-ADDRESSES) quando o usuário é removido no USERS | hoje ficam órfãos; achado na spec 015 (o `DELETE /users/{id}` já remove a credencial do cliente) — **reservado na spec 017** (ROADMAP, 2026-12-04) |
-| Corrida `pay` × `RESERVATION_EXPIRED` do parceiro devolve `409 5020` | spec 033 (verificação): o `pay` que encontra a reserva vencida e o evento de expiração cancelam o mesmo pedido ao mesmo tempo (`@Version`); o cliente recebe "tente de novo" em vez de `5013`/`5010`. Reler o pedido e responder `5010` quando o conflito já o deixou `CANCELED` |
+| Corrida `pay` × `RESERVATION_EXPIRED` do parceiro devolve `409 5020` | spec 033 (verificação): o `pay` que encontra a reserva vencida e o evento de expiração cancelam o mesmo pedido ao mesmo tempo (`@Version`); o cliente recebe "tente de novo" em vez de `5013`/`5010`. Reler o pedido e responder `5010` quando o conflito já o deixou `CANCELED`. Também no `PUT /orders/{id}/tickets` (spec 014, verificação: pasta 20, `Choose Ticket Type After Expiration` recebeu `5020` em vez de `5013`/`5019` uma vez; ao repetir, passou) |
 | Janela de venda também no parceiro/simulador | spec 033: a regra (40 min antes do fim, 60% livre) é da plataforma; o simulador aceita reserva de sessão encerrada se chamado diretamente |
 | Cancelamento de compra paga depois de 15 min por exceção (atendimento/operador) | spec 033: hoje só o cliente, dentro da janela; reembolso parcial, taxa de cancelamento ou crédito também ficam fora |
 | Check-in (spec 028): ingresso de pedido `REFUNDED` não entra; ingresso já usado não pode ser cancelado | spec 033: sem check-in hoje, o cliente pode cancelar em 15 min mesmo depois de entrar |
@@ -62,3 +62,9 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Bloqueio por tentativas no login do operador (`password` do `operator_authorizator`), como o do cliente final (`failedAttempts`/`lockedUntil`), e fim do caminho de senha em texto puro legado (`isValidCredentials`) | análise de 2026-12-04 (após a spec 016): hoje o operador, que alcança todas as rotas, não tem bloqueio, e o código ainda aceita senha sem hash |
 | Papéis do operador aplicados nas rotas (`ROLE_ADMIN`/`ROLE_USER`/`ROLE_CLIENT` existem no `operator_authorizator`, mas nenhum serviço nem o ROUTER os confere) | análise de 2026-12-04: `OAUTH2DEMO_USER` pode o mesmo que o `ADMIN`; o `XYZ-123` tem `allowedRoutes` vazio (todas). Definir a matriz papel × rota (ex.: no ROUTER, a partir das authorities do `check_token`) |
 | Secrets dos clients OAuth2 com hash (hoje em base64, reversível, comparados com `NoOpPasswordEncoder`), rotação e limite de tentativas no `client_credentials` (parceiro e conta interna) | análise de 2026-12-04: ligado à spec 013 (segredos/cifra) e à 006 (troca do OAuth2 legado); também o basic do Access-Code na tabela do ROUTER |
+| App do cliente: PKCE (ou BFF) no lugar do segredo do client no app e tokens em cookie `HttpOnly` em vez do `localStorage` | spec 014, D4 e risco de XSS: aceitos para a demonstração; depende da troca do OAuth2 legado (006) e da segurança da borda (013) |
+| Tirar os `@CrossOrigin`/filtros CORS legados dos serviços (POSTAL-CODE `AddressController`, `CorsFilter` do AUTHORIZATOR, `RulesController`) | spec 014: o ROUTER é o único dono do CORS e já descarta esses headers; nos serviços eles só confundem (o `*` do POSTAL-CODE quebrava o navegador) |
+| `chargeId` na resposta do pedido (`charge`) | spec 014: a demonstração tira o id da cobrança do código PIX ou da `checkoutUrl`; com a tela do parceiro (034) talvez nem precise |
+| Trocar o `flutter_markdown` (descontinuado no pub.dev) por outro renderizador do termo de uso | spec 014: funciona no Flutter 3.24; trocar quando subir o Flutter |
+| Limitação de taxa na consulta de CEP anônima do app (`/address` no `APP-WEB`) | spec 014, D3: rota pública que consulta o ViaCEP; tratar com a segurança da borda (013) |
+| Testes ponta a ponta do app no navegador no CI (integration_test + chromedriver) | spec 014: a verificação no Chrome foi feita pelo agente com o DevTools Protocol e registrada com capturas; automatizar depende do portão de ferramentas |

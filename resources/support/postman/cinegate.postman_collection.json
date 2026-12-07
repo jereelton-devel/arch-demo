@@ -7537,6 +7537,179 @@
       }
      },
      "response": []
+    },
+    {
+     "name": "App Postal Code Lookup",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"address of the postal code\", function () {",
+         "  pm.expect(pm.response.json().logradouro).to.be.a(\"string\");",
+         "  pm.expect(pm.response.json().localidade).to.be.a(\"string\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/address",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "address"
+       ]
+      },
+      "description": "Spec 014 (D3): the postal code lookup (and the check-rules it calls with the same token) is an anonymous route of\nAPP-WEB, so the sign-up form of the customer app shows the address before the account exists.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rulesCode\": \"{{rulesCode}}\",\n  \"postalCode\": \"01001000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "CORS Preflight From The App",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"origin and headers of the app allowed\", function () {",
+         "  pm.expect(pm.response.headers.get(\"access-control-allow-origin\")).to.eql(pm.variables.get(\"appOrigin\"));",
+         "  pm.expect(pm.response.headers.get(\"access-control-allow-headers\")).to.contain(\"Access-Code\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "OPTIONS",
+      "header": [
+       {
+        "key": "Origin",
+        "value": "{{appOrigin}}",
+        "type": "text"
+       },
+       {
+        "key": "Access-Control-Request-Method",
+        "value": "POST",
+        "type": "text"
+       },
+       {
+        "key": "Access-Control-Request-Headers",
+        "value": "authorization,access-code,content-type,idempotency-key",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "Spec 014: the ROUTER answers the browser preflight of the allowed origins (router.cors.allowed-origins) before the\naccess control (a preflight has no Access-Code)."
+     },
+     "response": []
+    },
+    {
+     "name": "CORS Preflight From Another Origin",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"no CORS header\", function () {",
+         "  pm.expect(pm.response.headers.get(\"access-control-allow-origin\")).to.eql(undefined);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "OPTIONS",
+      "header": [
+       {
+        "key": "Origin",
+        "value": "http://unknown-site.example",
+        "type": "text"
+       },
+       {
+        "key": "Access-Control-Request-Method",
+        "value": "POST",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "orders"
+       ]
+      },
+      "description": "Spec 014: an origin out of router.cors.allowed-origins gets 403 in the preflight and no CORS header."
+     },
+     "response": []
     }
    ]
   },
@@ -18802,6 +18975,10 @@
   {
    "key": "appAccessCode",
    "value": "APP-WEB"
+  },
+  {
+   "key": "appOrigin",
+   "value": "http://localhost:4200"
   },
   {
    "key": "appClientId",

@@ -8,6 +8,10 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
 
 ## Funcionalidades
 - Zuul em `:33001`, uma rota por recurso sob `/huntercodexs/api/v1/cinegate/<recurso>` (spec 020), `strip-prefix=false`.
+- `CorsFilter` (spec 014), antes do Zuul: responde o preflight CORS (`OPTIONS` com `Origin` e
+  `Access-Control-Request-Method`) das origens de `router.cors.allowed-origins` (env `ROUTER_CORS_ALLOWED_ORIGINS`,
+  padrão `http://localhost:4200`, o app do cliente) sem Access-Code; outra origem → 403 e nenhum header CORS. Nas
+  demais requisições põe `Access-Control-Allow-Origin` + `Vary: Origin` e descarta os `Access-Control-*` dos serviços.
 - `AccessControlRouterFilter`, em ordem:
   1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs`;
   2. busca o Access-Code na tabela `access_control_router` e confere o status do serviço de destino
@@ -21,7 +25,8 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
 
 ## Access-Codes (seed)
 `XYZ-123`/`XYZ-456` (operador, todas as rotas), `PTN-CINE-DEMO` (parceiro, só `/partners`), `SYS-INTERNAL` (conta
-interna, único em `/internal/`), `APP-WEB` (app do cliente final).
+interna, único em `/internal/`), `APP-WEB` (app do cliente final; anônimo também na consulta de CEP `/address` e no
+`/check-rules` que ela chama, spec 014).
 
 ## Dados e dependências
 - Banco `cinegate_router` (`access_control_router`).
@@ -33,11 +38,14 @@ Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do servi
 `50008`–`50014` (regras acima).
 
 ## Testes
-70 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados.
+77 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados; o `CorsFilter`
+(`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços descartados).
 
 ## Pontos de atenção
 - Zuul e Spring Cloud Finchley.M9 estão fora de suporte; a spec 004 (caminho A) mantém o Zuul (Hoxton).
 - Cada requisição faz duas chamadas extras (status check + `check_token`): custo de latência; a spec 006 (JWT) troca
   o `check_token` por validação local.
 - Papéis do operador (`ROLE_ADMIN` etc.) não são conferidos nas rotas (BACKLOG).
+- Frontend novo: a origem dele entra em `router.cors.allowed-origins`; header novo do navegador, nos
+  `Access-Control-Allow-Headers` do `CorsFilter`.
 - Um gateway dedicado a parceiros (`cinegate-partner-edge`) está previsto para isolar o tráfego B2B.

@@ -1,6 +1,7 @@
 # Identidade visual dos frontends (proposta)
 
-- **Status:** proposta (2026-12-06), a aprovar na spec 014. Ainda não há design do usuário: esta é a sugestão inicial,
+- **Status:** em uso desde a spec 014 (proposta de 2026-12-06, aprovada com a spec; implementada em
+  `frontend/cinegate-app/lib/theme/`). Ainda não há design do usuário: esta é a sugestão inicial,
   pensada para ser trocada sem reescrever as telas (tudo vem de um tema central do Flutter, `ThemeData` + tokens).
 - **Frontends:** app do cliente final (014), parceiro simulado "Cine Demo" (034) e console de operação (035).
 

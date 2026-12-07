@@ -26,6 +26,9 @@ Formato legado `CodexsResponserException` / `CodexsResponserSettings` (sem a fai
 29 testes (consulta, cache, RULES, campo `webhook` ignorado, validação, status check).
 
 ## Pontos de atenção
+- Chamado também pelo navegador, sem login: o app do cliente consulta o CEP no cadastro com o token anônimo do
+  `APP-WEB` (spec 014, D3), e o RULES é chamado com esse mesmo token e Access-Code. O `@CrossOrigin` do
+  `AddressController` é legado: o CORS é do ROUTER, que descarta esse header (remoção no BACKLOG).
 - Formato de resposta legado e campos em português do ViaCEP (`logradouro`, `bairro`...) no contrato: renomear é
   item do BACKLOG ("Renomear identificadores de contrato em português").
 - O nome da tabela (`address_service_demo`) é herança da demonstração original.

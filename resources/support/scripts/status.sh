@@ -11,6 +11,11 @@ for service in "${ALL_SERVICES[@]}"; do
     printf '  %-30s stopped\n' "${service}"
   fi
 done
+if is_running cinegate-app; then
+  printf '  %-30s RUNNING (pid %s) http://localhost:%s\n' "cinegate-app" "$(cat "$(pid_file cinegate-app)")" "${APP_PORT:-4200}"
+else
+  printf '  %-30s stopped (start-app.sh)\n' "cinegate-app"
+fi
 
 echo "==> Eureka (${EUREKA_URL})"
 up="$(eureka_apps_up)"

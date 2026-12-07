@@ -39,6 +39,11 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
 | CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
+Frontends (Flutter, fora do reactor Maven) em `frontend/`: `cinegate-app` (app do cliente final, web na porta **4200**,
+spec 014; `README.md` próprio). Falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
+`config/cors/CorsFilter`, que também descarta os headers CORS dos serviços). Frontend novo: origem nessa propriedade;
+header novo enviado pelo navegador: nos `Access-Control-Allow-Headers` do filtro.
+
 Regra de comunicação: cliente → ROUTER → serviço. Chamadas **entre** serviços também passam pelo ROUTER, repassando
 `Authorization: Bearer` e `Access-Code` (ver `RouterClient` nos serviços novos e `rules/RulesService` no POSTAL-CODE).
 Entre serviços, a troca de informações se dá **unicamente por API (via ROUTER) ou por eventos** (decisão do usuário,
@@ -89,8 +94,9 @@ Ribbon, Hystrix, Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + My
 springdoc-openapi 1.6.4, JUnit 4 + Mockito.
 
 O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
-frontend em Flutter (web e mobile; decisão do usuário, 2026-12-06; **urgente**, bloco 1 do ROADMAP, identidade visual
-proposta em `resources/planning/identidade-visual-frontend.md`). Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
+frontend em Flutter (web e mobile; decisão do usuário, 2026-12-06; **urgente**, bloco 1 do ROADMAP; o app do cliente
+web já existe pela spec 014, com Flutter 3.24.5 em `~/flutter` e a identidade visual de
+`resources/planning/identidade-visual-frontend.md`). Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
 ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 004 (caminho A, mantendo Eureka e Zuul).
 
 ## Build Maven: o POM agregador da raiz
@@ -124,6 +130,8 @@ docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3
 resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
 resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
 resources/support/scripts/status.sh | stop-all.sh
+resources/support/scripts/start-app.sh [--no-build|--stop]  # app do cliente (Flutter web) em http://localhost:4200
+(cd frontend/cinegate-app && ~/flutter/bin/flutter analyze && ~/flutter/bin/flutter test)   # testes do app
 python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
 ```
 
@@ -145,6 +153,10 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   `eureka.security.login`, corpo vazio sem ele) com todos os controllers carregados (`StatusCheckFlowTest` ou dentro do
   fluxo), para que nenhuma rota capture o path do status. ROUTER: `run()` completo com `RestTemplate` e tabela de
   Access-Code mockados. DISCOVERY: contexto real do Eureka em porta aleatória (basic auth).
+- **Frontends** (spec 014): `flutter analyze` sem avisos e `flutter test` (unitários de domínio e do cliente HTTP com
+  `MockClient`; widget das telas com um `FakeApi`, sem rede), também no CI (job `frontend-app`). Textos do cliente só
+  no ARB (`lib/l10n/app_pt.arb`), nunca fixos em Dart. Mudança visível no app → verificação no navegador com a
+  plataforma no ar, registrada na spec (capturas em `resources/specs/evidencias/<spec>/`).
 - **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
   testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
@@ -266,6 +278,7 @@ inteiro no diff indica que o CRLF foi perdido.
 
 ```
 platform/                 # um projeto Maven por serviço
+frontend/                 # frontends Flutter (cinegate-app = app do cliente final, spec 014)
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
 resources/diagrams/       # diagramas atuais (old/ = histórico; old/midias/ = imagens da documentação original)

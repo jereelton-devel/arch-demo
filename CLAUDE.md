@@ -11,6 +11,8 @@
   - `run-local`: subir, verificar e diagnosticar a plataforma local (scripts de `resources/support/scripts/`).
   - `new-service`: checklist para adicionar um microsserviço ou uma rota atrás do CINEGATE-ROUTER.
 - JDK 8 desta máquina: `~/.jdk/jdk1.8.0_212`. Maven: use `./mvnw` (há também `~/maven/bin/mvn`).
+- Flutter desta máquina: `~/flutter` (3.24.5, fora do PATH; use `~/flutter/bin/flutter`). App do cliente em
+  `frontend/cinegate-app` (`start-app.sh`, porta 4200).
 - Antes de editar um serviço, leia seu `application.properties` e, se envolver roteamento, o do `cinegate-router`.
 - Ao concluir uma tarefa, liste os serviços afetados e o que foi verificado (testes unitários e de fluxo via
   `./mvnw clean package`, e a collection Bruno quando o contrato HTTP mudar). Registre a execução na spec.
