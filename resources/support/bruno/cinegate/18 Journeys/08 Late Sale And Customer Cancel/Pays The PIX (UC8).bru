@@ -1,0 +1,30 @@
+meta {
+  name: Pays The PIX (UC8)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{lateCharge}}/pay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "outcome": "APPROVED"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("charge PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}

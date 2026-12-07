@@ -23,6 +23,69 @@ public class OrderEntityTest {
     private static final LocalDateTime EXPIRES = NOW.plusMinutes(10);
     private static final SeatSelection SEATS = SeatSelection.of(Arrays.asList("F7", "F8"));
 
+
+    /* ---------- after-sale (spec 018) ---------- */
+
+    @Test
+    public void invoiceCancellationOnlyForTheOrderInvoiceAndOnce() {
+        OrderEntity order = paid(3L);
+        LocalDateTime at = LocalDateTime.of(2026, 12, 3, 13, 0);
+        assertFalse("not refunded: nothing pending", order.isInvoicePending());
+        order.refundForCanceledShowtime(at);
+        order.refunded(at);
+        assertTrue(order.isInvoicePending());
+        assertEquals(at, order.invoiceWaitSince());
+
+        assertFalse(order.cancelInvoice(InvoiceNumber.of("NFP-OTHER001"), at, at));
+        assertFalse(order.cancelInvoice(null, at, at));
+        assertTrue(order.cancelInvoice(order.getInvoiceNumber(), null, at));
+        assertEquals("no time told: now", at, order.getInvoiceCanceledAt());
+        assertFalse(order.cancelInvoice(order.getInvoiceNumber(), at.plusHours(1), at.plusHours(1)));
+        assertFalse(order.isInvoicePending());
+    }
+
+    @Test
+    public void invoiceOverdueOnlyWhilePendingAndClearedByTheInvoice() {
+        OrderEntity order = pending(3L);
+        order.markPaid(charge(PartnerCharge.Status.PAID), LocalDateTime.of(2026, 12, 3, 12, 1));
+        LocalDateTime at = LocalDateTime.of(2026, 12, 4, 12, 1);
+        assertTrue(order.isInvoicePending());
+        assertEquals(order.getPaidAt(), order.invoiceWaitSince());
+
+        order.invoiceChecked(at);
+        assertEquals(at, order.getInvoiceCheckedAt());
+        assertTrue(order.markInvoiceOverdue(at));
+        assertFalse("once", order.markInvoiceOverdue(at.plusHours(1)));
+        assertTrue(order.isInvoiceOverdue());
+
+        assertTrue(order.attachInvoice(InvoiceNumber.of("NFP-LATE0001"), at.plusHours(2)));
+        assertFalse(order.isInvoiceOverdue());
+        assertFalse(order.markInvoiceOverdue(at.plusHours(3)));
+    }
+
+    @Test
+    public void ticketsMailFailureOnlyForAPaidOrderNotEmailed() {
+        OrderEntity order = pending(3L);
+        LocalDateTime at = LocalDateTime.of(2026, 12, 3, 12, 1);
+        try {
+            order.ticketsMailFailed(at);
+            fail("not paid");
+        } catch (IllegalStateException expected) {
+            // only for a PAID order
+        }
+        order.markPaid(charge(PartnerCharge.Status.PAID), at);
+        assertEquals(1, order.ticketsMailFailed(at));
+        assertEquals(2, order.ticketsMailFailed(at.plusMinutes(1)));
+        assertEquals(at.plusMinutes(1), order.getUpdatedAt());
+        order.markTicketsSent(at.plusMinutes(2));
+        try {
+            order.ticketsMailFailed(at.plusMinutes(3));
+            fail("already e-mailed");
+        } catch (IllegalStateException expected) {
+            // nothing to retry
+        }
+    }
+
     private OrderEntity order;
 
     static Showtime showtime() {
@@ -248,5 +311,45 @@ public class OrderEntityTest {
         } catch (ApiException e) {
             assertEquals(errorCode, e.getErrorCode());
         }
+    }
+
+    /*spec 033*/
+    @Test
+    public void paidOrderCanceledByTheCustomer() {
+        OrderEntity order = com.huntercodexs.cinegate.order.OrderFixtures.paid(3);
+        LocalDateTime now = com.huntercodexs.cinegate.order.OrderFixtures.NOW;
+        assertEquals(now, order.getPaidConfirmedAt());
+        assertEquals(now, order.cancelWindowStart());
+        try {
+            order.cancelPaidByCustomer(CustomerCancelReason.OTHER, "  ", now);
+            fail();
+        } catch (IllegalArgumentException expected) {
+            assertEquals(OrderStatus.PAID, order.getStatus());
+        }
+        order.cancelPaidByCustomer(CustomerCancelReason.WRONG_SHOWTIME, "", now.plusMinutes(1));
+        assertEquals(OrderStatus.REFUNDED, order.getStatus());
+        assertEquals(CancelReason.CUSTOMER, order.getCancelReason());
+        assertEquals(CustomerCancelReason.WRONG_SHOWTIME, order.getCustomerCancelReason());
+        assertNull(order.getCustomerCancelComment());
+        assertTrue(order.isRefundPending());
+    }
+
+    @Test
+    public void onlyAPaidOrderIsCanceledWithAReason() {
+        OrderEntity order = com.huntercodexs.cinegate.order.OrderFixtures.pending(3);
+        try {
+            order.cancelPaidByCustomer(CustomerCancelReason.CHANGE_OF_PLANS, null,
+                    com.huntercodexs.cinegate.order.OrderFixtures.NOW);
+            fail();
+        } catch (com.huntercodexs.cinegate.order.config.error.ApiException e) {
+            assertEquals(5007, e.getErrorCode());
+        }
+    }
+
+    @Test
+    public void ordersPaidBeforeSpec033CountTheWindowFromThePartnerPayment() {
+        OrderEntity order = com.huntercodexs.cinegate.order.OrderFixtures.paid(3);
+        org.springframework.test.util.ReflectionTestUtils.setField(order, "paidConfirmedAt", null);
+        assertEquals(order.getPaidAt(), order.cancelWindowStart());
     }
 }

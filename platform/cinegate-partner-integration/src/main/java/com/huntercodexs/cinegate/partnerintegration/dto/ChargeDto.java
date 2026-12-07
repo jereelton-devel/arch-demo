@@ -43,4 +43,7 @@ public class ChargeDto {
 
     @Schema(description = "Invoice issued by the partner")
     private String invoiceNumber;
+
+    @Schema(description = "When the partner canceled the invoice (refunded charge, spec 018)")
+    private LocalDateTime invoiceCanceledAt;
 }

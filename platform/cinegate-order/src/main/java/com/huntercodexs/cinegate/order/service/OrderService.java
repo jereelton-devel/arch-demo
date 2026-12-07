@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.*;
+import com.huntercodexs.cinegate.order.dto.OrderCancelRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
@@ -55,6 +56,9 @@ public class OrderService {
     @Autowired
     OrderSettlement settlement;
 
+    @Autowired
+    SalesRules rules;
+
     /** idempotencyKey (optional): a repeated request with the same key returns the order already created. */
     public OrderResponseDto create(OrderRequestDto request, String idempotencyKey) {
         return create(request, idempotencyKey, null);
@@ -76,8 +80,13 @@ public class OrderService {
         }
         usersClient.ensureUserExists(userId);
         Showtime showtime = partnerClient.showtime(partnerId, showtimeId);
+        /*spec 033: sales window, late entry accepted and room free enough, before holding seats in the partner*/
+        boolean lateSale = rules.checkReservation(showtime, Boolean.TRUE.equals(request.getLateEntryAccepted()), now());
         Reservation reservation = partnerClient.reserve(partnerId, showtimeId, seats, key);
         OrderEntity order = OrderEntity.reserve(userId, partnerId, showtime, reservation, key, now());
+        if (lateSale) {
+            order.acceptLateEntry(now());
+        }
         try {
             return OrderMapper.toResponse(repository.save(order));
         } catch (DataIntegrityViolationException e) {
@@ -149,11 +158,22 @@ public class OrderService {
     }
 
     public OrderResponseDto cancel(String id) {
-        return cancel(id, null);
+        return cancel(id, null, null);
     }
 
     public OrderResponseDto cancel(String id, UserId customer) {
+        return cancel(id, null, customer);
+    }
+
+    /**
+     * Before paying: releases the seats (no body needed). A PAID order (spec 033): only within the cancellation
+     * window and with a reason; REFUNDED and the refund asked to the partner.
+     */
+    public OrderResponseDto cancel(String id, OrderCancelRequestDto request, UserId customer) {
         OrderEntity order = find(id, customer);
+        if (order.getStatus() == OrderStatus.PAID) {
+            return OrderMapper.toResponse(cancelPaid(order, request));
+        }
         order.cancel(now());
         partnerClient.release(order.getPartnerId(), order.getReservationCode());
         return OrderMapper.toResponse(repository.save(order));
@@ -175,10 +195,12 @@ public class OrderService {
         }
         order.ensurePayable();
         ensureAlive(order);
+        /*spec 033: payment window before the end of the showtime and late entry accepted (D5)*/
+        rules.checkPayment(order, Boolean.TRUE.equals(payment.getLateEntryAccepted()), now());
         PartnerCharge charge;
         try {
             charge = partnerClient.requestCharge(order.getPartnerId(), order.getReservationCode(), order.getTotal(),
-                    ChargeMethod.valueOf(payment.getMethod()), order.getExpiresAt());
+                    ChargeMethod.valueOf(payment.getMethod()), rules.chargeDeadline(order));
         } catch (ApiException e) {
             if (e.getErrorCode() == ApiError.RESERVATION_EXPIRED.getErrorCode()) {
                 throw expire(order);
@@ -193,6 +215,21 @@ public class OrderService {
             order = events.applyCharge(order, charge);
         }
         return OrderMapper.toResponse(order);
+    }
+
+    private OrderEntity cancelPaid(OrderEntity order, OrderCancelRequestDto request) {
+        if (request == null || request.getReason() == null) {
+            throw new ApiException(ApiError.INVALID_DATA, ApiError.INVALID_DATA.getMessage() + " [reason]");
+        }
+        rules.checkCustomerCancel(order, now());
+        try {
+            order.cancelPaidByCustomer(CustomerCancelReason.valueOf(request.getReason()), request.getComment(), now());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(ApiError.INVALID_DATA, ApiError.INVALID_DATA.getMessage() + " [" + e.getMessage() + "]");
+        }
+        log.info("Order " + order.getPublicId() + " canceled by the customer after the payment ("
+                + order.getCustomerCancelReason() + "); refund asked to the partner");
+        return settlement.canceledByTheCustomer(repository.save(order));
     }
 
     /** An open order whose reservation is over is canceled (EXPIRED) and the seats released: 409 5013. */

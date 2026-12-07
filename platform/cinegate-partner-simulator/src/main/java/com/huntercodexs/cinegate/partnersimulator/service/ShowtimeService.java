@@ -54,9 +54,10 @@ public class ShowtimeService {
     /** Sale made at the partner box office (outside the platform): the platform is notified (SEATS_CHANGED). */
     /** Demo controls (spec 022): a new showtime with a rectangular room and the default ticket types. */
     @Transactional
-    public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, Money price,
-                                    RoomLayout layout) {
-        ShowtimeEntity showtime = repository.save(ShowtimeEntity.create(movieTitle, room, startsAt, price, layout));
+    public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
+                                    Money price, RoomLayout layout) {
+        ShowtimeEntity showtime = repository.save(ShowtimeEntity.create(movieTitle, room, startsAt, durationMinutes,
+                price, layout));
         return SimulatorMapper.toShowtimeDetail(showtime);
     }
 

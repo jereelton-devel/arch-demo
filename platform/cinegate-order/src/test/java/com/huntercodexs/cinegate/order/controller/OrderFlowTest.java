@@ -12,6 +12,7 @@ import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.*;
 import com.huntercodexs.cinegate.order.service.OrderService;
 import com.huntercodexs.cinegate.order.service.OrderSettlement;
+import com.huntercodexs.cinegate.order.service.SalesRules;
 import org.junit.Before;
 import org.junit.Test;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -100,6 +101,7 @@ public class OrderFlowTest {
         ReflectionTestUtils.setField(service, "usersClient", usersClient);
         ReflectionTestUtils.setField(service, "partnerClient", partnerClient);
         ReflectionTestUtils.setField(service, "settlement", settlement);
+        ReflectionTestUtils.setField(service, "rules", new SalesRules());
         OrderEventService events = new OrderEventService();
         ReflectionTestUtils.setField(events, "repository", repository);
         ReflectionTestUtils.setField(events, "processedEvents", mock(ProcessedPartnerEventRepository.class));
@@ -197,6 +199,8 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.payment.paidAt").value("2026-12-03T12:01:00"))
                 .andExpect(jsonPath("$.payment.amount").value(48))
                 .andExpect(jsonPath("$.invoiceNumber").value("NFP-1A2B3C4D"))
+                .andExpect(jsonPath("$.invoiceOverdue").value(false))
+                .andExpect(jsonPath("$.invoiceCanceledAt").doesNotExist())
                 .andExpect(jsonPath("$.tickets.length()").value(2))
                 .andExpect(jsonPath("$.ticketsSent").value(true));
         /*D7: the partner sold the seats with the payment*/
@@ -455,6 +459,19 @@ public class OrderFlowTest {
                 .andExpect(jsonPath("$.orders").value(1));
         mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
                 .andExpect(jsonPath("$.invoiceNumber").value("NFP-LATER001"));
+
+        /*spec 018, R4: the showtime is canceled, the partner refunds and cancels its invoice*/
+        when(partnerClient.refundCharge(any(), any())).thenReturn(new PartnerCharge(ChargeId.of("c-1"),
+                PartnerCharge.Status.REFUNDED, null, null, null, null, "TX-1", null, null));
+        when(repository.findByPartnerIdAndShowtimeId(any(), any()))
+                .thenAnswer(invocation -> Collections.singletonList(stored.get()));
+        chargeEvent("e3", "SHOWTIME_CANCELED", "").andExpect(status().isOk());
+        chargeEvent("e4", "INVOICE_CANCELED", ",\"invoiceNumber\":\"NFP-LATER001\"")
+                .andExpect(jsonPath("$.orders").value(1));
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
+                .andExpect(jsonPath("$.status").value("REFUNDED"))
+                .andExpect(jsonPath("$.invoiceCanceledAt").exists())
+                .andExpect(jsonPath("$.invoiceOverdue").value(false));
     }
 
     @Test
@@ -466,5 +483,163 @@ public class OrderFlowTest {
         mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/confirm")).andExpect(status().isOk());
         String email = payInThePartner();
         org.junit.Assert.assertFalse(email.contains("Titular"));
+    }
+
+    /*spec 033: showtime with the end told by the partner and the seats of the room (total / AVAILABLE)*/
+    private void showtimeAt(LocalDateTime startsAt, LocalDateTime endsAt, int total, int available) {
+        when(partnerClient.showtime(PARTNER, SHOWTIME)).thenReturn(new Showtime(SHOWTIME, "Filme", startsAt, endsAt,
+                total, available, Money.of("32"),
+                Arrays.asList(new TicketType(TicketTypeCode.of("INTEIRA"), "Inteira", Money.of("32")),
+                        new TicketType(TicketTypeCode.of("MEIA_ESTUDANTE"), "Meia-entrada estudante", Money.of("16"))),
+                new HashSet<>(SEATS.seats())));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions reserveWith(String extra) throws Exception {
+        return mvc.perform(post(API + "/orders").header("Idempotency-Key", "key-1").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"" + uuid(7) + "\",\"partnerId\":\"" + uuid(1)
+                        + "\",\"showtimeId\":\"1\",\"seats\":[\"F7\",\"F8\"]" + extra + "}"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions cancelWith(String body) throws Exception {
+        return mvc.perform(post(API + "/orders/" + uuid(3) + "/cancel").contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    /*bug fixed by spec 033: a showtime already over (or about to end) was still sold*/
+    @Test
+    public void showtimeAboutToEndOrOverIsNotSold() throws Exception {
+        showtimeAt(NOW.minusMinutes(100), NOW.plusMinutes(40), 10, 10);
+        reserveWith(",\"lateEntryAccepted\":true")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5025));
+        showtimeAt(NOW.minusHours(3), NOW.minusHours(1), 10, 10);
+        reserveWith(",\"lateEntryAccepted\":true").andExpect(jsonPath("$.errorCode").value(5025));
+        /*D6: a partner that does not tell the end only sells until the start*/
+        showtimeAt(NOW.minusMinutes(5), null, 10, 10);
+        reserveWith(",\"lateEntryAccepted\":true").andExpect(jsonPath("$.errorCode").value(5025));
+        verify(partnerClient, never()).reserve(any(), any(), any(), any());
+    }
+
+    @Test
+    public void lateSaleNeedsTheCustomerAcceptance() throws Exception {
+        showtimeAt(NOW.minusMinutes(30), NOW.plusMinutes(41), 10, 8);
+        reserveWith("")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5026));
+        reserveWith(",\"lateEntryAccepted\":false").andExpect(jsonPath("$.errorCode").value(5026));
+        verify(partnerClient, never()).reserve(any(), any(), any(), any());
+
+        reserveWith(",\"lateEntryAccepted\":true")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RESERVED"))
+                .andExpect(jsonPath("$.endsAt").value("2026-12-03T12:41:00"))
+                .andExpect(jsonPath("$.lateEntryAcceptedAt").value("2026-12-03T12:00:00"));
+    }
+
+    @Test
+    public void lateSaleOnlyWithTheRoomFreeEnough() throws Exception {
+        showtimeAt(NOW.minusMinutes(30), NOW.plusMinutes(90), 10, 5);
+        reserveWith(",\"lateEntryAccepted\":true")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5027));
+        verify(partnerClient, never()).reserve(any(), any(), any(), any());
+        /*60% free is enough*/
+        showtimeAt(NOW.minusMinutes(30), NOW.plusMinutes(90), 10, 6);
+        reserveWith(",\"lateEntryAccepted\":true").andExpect(status().isCreated());
+    }
+
+    @Test
+    public void saleBeforeTheStartNeedsNoAcceptanceNorFreeRoom() throws Exception {
+        showtimeAt(NOW.plusMinutes(5), NOW.plusMinutes(125), 10, 2);
+        reserveWith("")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lateEntryAcceptedAt").doesNotExist());
+    }
+
+    @Test
+    public void payingAfterTheStartNeedsTheAcceptance() throws Exception {
+        showtimeAt(NOW.plusMinutes(5), NOW.plusMinutes(125), 10, 2);
+        chooseAndConfirm();
+        when(partnerClient.requestCharge(any(), any(), any(), any(), any())).thenReturn(pendingCharge(ChargeMethod.PIX));
+        at(NOW.plusMinutes(6));
+
+        mvc.perform(post(API + "/orders/" + uuid(3) + "/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"PIX\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5026));
+        verify(partnerClient, never()).requestCharge(any(), any(), any(), any(), any());
+
+        mvc.perform(post(API + "/orders/" + uuid(3) + "/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"PIX\",\"lateEntryAccepted\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAYMENT_PENDING"))
+                .andExpect(jsonPath("$.lateEntryAcceptedAt").value("2026-12-03T12:06:00"));
+        verify(partnerClient).requestCharge(PARTNER, ReservationCode.of("abc"), Money.of("48"), ChargeMethod.PIX,
+                EXPIRES);
+    }
+
+    private void paidOrder() throws Exception {
+        chooseAndConfirm();
+        when(partnerClient.requestCharge(any(), any(), any(), any(), any()))
+                .thenReturn(pendingCharge(ChargeMethod.CREDIT_CARD));
+        when(mailerClient.send(any(), any(), any())).thenReturn(true);
+        mvc.perform(post(API + "/orders/" + uuid(3) + "/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"CREDIT_CARD\"}")).andExpect(status().isOk());
+        chargeEvent("e1", "CHARGE_PAID", PAID_DATA + ",\"invoiceNumber\":\"NFP-1A2B3C4D\"").andExpect(status().isOk());
+        mvc.perform(get(API + "/orders/" + uuid(3)))
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.paidConfirmedAt").value("2026-12-03T12:00:00"));
+    }
+
+    @Test
+    public void customerCancelsAPaidOrderWithinTheWindow() throws Exception {
+        paidOrder();
+        when(partnerClient.refundCharge(PARTNER, ReservationCode.of("abc")))
+                .thenReturn(new PartnerCharge(ChargeId.of("c-1"), PartnerCharge.Status.REFUNDED, ChargeMethod.CREDIT_CARD,
+                        null, null, null, "TX-1", NOW, null));
+        at(NOW.plusMinutes(14));
+
+        mvc.perform(post(API + "/orders/" + uuid(3) + "/cancel"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(5000));
+        cancelWith("{\"reason\":\"OTHER\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value(5000));
+        cancelWith("{\"reason\":\"BORED\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value(5000));
+        verify(partnerClient, never()).refundCharge(any(), any());
+
+        cancelWith("{\"reason\":\"CHANGE_OF_PLANS\",\"comment\":\" Plans changed \"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUNDED"))
+                .andExpect(jsonPath("$.cancelReason").value("CUSTOMER"))
+                .andExpect(jsonPath("$.customerCancelReason").value("CHANGE_OF_PLANS"))
+                .andExpect(jsonPath("$.customerCancelComment").value("Plans changed"))
+                .andExpect(jsonPath("$.refundRequestedAt").value("2026-12-03T12:14:00"))
+                .andExpect(jsonPath("$.refundedAt").value("2026-12-03T12:14:00"));
+        verify(partnerClient).refundCharge(PARTNER, ReservationCode.of("abc"));
+        verify(mailerClient).send(any(), eq("Compra cancelada - pedido " + uuid(3)), anyString());
+        /*canceling again: the order is no longer PAID*/
+        cancelWith("{\"reason\":\"CHANGE_OF_PLANS\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5007));
+    }
+
+    @Test
+    public void paidOrderCannotBeCanceledAfterTheWindow() throws Exception {
+        paidOrder();
+        at(NOW.plusMinutes(15));
+        cancelWith("{\"reason\":\"WRONG_SEATS\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(5028));
+        verify(partnerClient, never()).refundCharge(any(), any());
+    }
+
+    /*D3: the partner fails to refund: REFUNDED with the refund pending (retried by the reconciliation)*/
+    @Test
+    public void refundFailureLeavesTheRefundPending() throws Exception {
+        paidOrder();
+        when(partnerClient.refundCharge(any(), any())).thenThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL));
+        cancelWith("{\"reason\":\"OTHER\",\"comment\":\"Cannot go\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUNDED"))
+                .andExpect(jsonPath("$.refundRequestedAt").exists())
+                .andExpect(jsonPath("$.refundedAt").doesNotExist());
     }
 }

@@ -41,7 +41,10 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 | CP4 | Cartão recusado no checkout do parceiro (`CHARGE_REFUSED`): pedido cancelado e assentos liberados | ORDER, simulador | ✅ `OrderFlowTest` (`pixCheckoutInThePartnerRefused`), `OrderEventServiceTest` | ✅ 10 | — |
 | CP5 | PIX do parceiro: pendente (`pixQrCode`), não cancelável pelo usuário, pago, recusado, nota emitida depois (`INVOICE_ISSUED`) | ORDER, simulador | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest` | ✅ 13, 18 | — |
 | CP6 | Reserva expira durante a escolha ou antes do pagamento (nenhuma cobrança é pedida); cobrança expira com a reserva (`CHARGE_EXPIRED`) | ORDER, simulador | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`), `InternalOrderFlowTest`, `ChargeServiceTest` | ✅ 20 | — |
-| CP8 | Pagamento tardio (depois do prazo ou com o pedido já cancelado): assentos não vendidos, pedido `CANCELED(EXPIRED)` com `lateChargeAt`, estorno pedido ao parceiro | ORDER, simulador | ✅ `OrderEventServiceTest` (`chargePaidAfterTheOrderEndedIsRefundedOnce`, `chargePaidAfterTheDeadlineExpiresTheOrderAndIsRefunded`), `OrderFlowTest` (`lateChargeIsRefundedByThePartner`), `ChargeServiceTest` | ✅ 20 (`06 Late Payment Refunded`) | — |
+| CP8 | Pagamento tardio (depois do prazo ou com o pedido já cancelado): assentos não vendidos, pedido `CANCELED(EXPIRED)` com `lateChargeAt`, estorno pedido ao parceiro; a nota da cobrança tardia é cancelada pelo parceiro (`INVOICE_CANCELED`, spec 018) | ORDER, simulador | ✅ `OrderEventServiceTest` (`chargePaidAfterTheOrderEndedIsRefundedOnce`, `chargePaidAfterTheDeadlineExpiresTheOrderAndIsRefunded`), `OrderFlowTest` (`lateChargeIsRefundedByThePartner`), `ChargeServiceTest` | ✅ 20 (`06 Late Payment Refunded`) | — |
+| CP9 | Pós-venda (spec 018): e-mail de ingressos que falhou reenviado pela reconciliação (até 10 tentativas); nota do parceiro que não chegou buscada na cobrança, `invoiceOverdue` depois de 1 dia; cancelamento da nota de pedido estornado recuperado da cobrança | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `OrderReconciliationJobTest`, `OrderEntityTest`, `SimulatorConnectorTest` | ⚠️ 09 só confere `invoiceOverdue=false` | queda do MAILER e evento perdido não simulados na Bruno (exigem derrubar o Mailpit ou esperar o job) |
+| CP10 | Venda com a sessão em andamento (spec 033): vendas encerradas 40 min antes do fim (`5025`; sem `endsAt`, no início), aceite da entrada atrasada (`5026`, também no `pay` de reserva feita antes do início), sala ≥ 60% livre (`5027`), cobrança até 30 min antes do fim | ORDER, PARTNER-INTEGRATION, simulador | ✅ `SalesRulesTest`, `OrderFlowTest`, `SimulatorConnectorTest` | ✅ 18/08 | aceite no `pay` só nos testes (exige reservar minutos antes do início) |
+| CP11 | Cliente cancela a compra paga em até 15 min com motivo (spec 033): `REFUNDED` (`CUSTOMER`), estorno pedido ao parceiro (pendente se ele falhar), nota cancelada (`INVOICE_CANCELED`), e-mail; sem motivo `5000`; fora da janela `5028` | ORDER, simulador, MAILER | ✅ `OrderFlowTest`, `SalesRulesTest`, `OrderEntityTest` | ✅ 18/08 | janela vencida só nos testes (exige esperar 15 min) |
 | CP7 | Disputa de assento entre dois usuários (nunca venda dupla) | simulador, ORDER | ✅ `SimulatorFlowTest` (lock otimista → 9003) | ✅ 20 | requisições simultâneas de verdade → BACKLOG (carga) |
 
 ## Parceiro e integração
@@ -50,7 +53,7 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 |---|---|---|---|---|---|
 | PA1 | Parceiro consulta os próprios dados e sessões; não alcança outro parceiro nem rotas fora do escopo | ROUTER, PARTNER-INTEGRATION | ✅ `AccessControlRouterFilterFlowTest` (`50009`, `50010`) | ✅ 11 | — |
 | PA2 | Parceiro envia eventos assinados (liberação, expiração, sessão cancelada, venda na bilheteria) | simulador, PARTNER-INTEGRATION, ORDER | ✅ `PartnerEventFlowTest`, `InternalOrderFlowTest` | ✅ 14 | — |
-| PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno pedido ao parceiro (`refundCharge`, reenviado pela reconciliação até o `REFUNDED`) e e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `InternalOrderFlowTest`, `OrderReconciliationJobTest` | ✅ 14 | — |
+| PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno pedido ao parceiro (`refundCharge`, reenviado pela reconciliação até o `REFUNDED`), nota cancelada pelo parceiro (`INVOICE_CANCELED` → `invoiceCanceledAt`, spec 018) e e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `InternalOrderFlowTest`, `OrderFlowTest`, `OrderReconciliationJobTest`, `ChargeServiceTest` | ✅ 14 | — |
 | PA4 | Parceiro consulta as notas emitidas pelo INVOICE em nome dele (até a spec 026), com o comprador mascarado | PARTNER-INTEGRATION, INVOICE | ✅ `PartnerInvoiceFlowTest` | ✅ 17 (nota desconhecida → `8012`) | desde a 026 a nota do ingresso é do parceiro; o INVOICE não recebe notas novas |
 | PA5 | Venda na bilheteria de assento reservado pela plataforma é recusada | simulador | ✅ `SimulatorFlowTest` | ✅ 20 | — |
 
@@ -79,7 +82,8 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 | NU3 | Consulta de CEP, sempre síncrona (spec 023; campo `webhook` antigo ignorado) | ✅ `AddressFlowTest`, `AddressValidationFlowTest` | ✅ 02 |
 | NU4 | Regras (`/check-rules`) | ✅ `RulesFlowTest` | ✅ 03 |
 | NU5 | Cadastro de usuários e endereços pelo operador | ✅ `UserFlowTest`, `UserAddressFlowTest` | ✅ 04, 05, 15 |
-| NU6 | Envio e histórico de e-mails | ✅ `MessageFlowTest` | ✅ 06 |
+| NU6 | Envio e histórico de e-mails; toda falha de envio fica no histórico como `FAILED` (spec 018) | ✅ `MessageFlowTest` | ✅ 06 |
+| NU7 | Jobs numa réplica por vez (`JobLock`, spec 018): ORDER e PARTNER-INTEGRATION | ✅ `JobLockTest`, `OrderReconciliationJobTest`, `PartnerEventForwardJobTest` | ⚠️ uma réplica local; tabela `scheduled_locks` conferida no banco |
 
 ## Próximas specs
 

@@ -161,8 +161,10 @@ public class ChargeFlowTest {
         mvc.perform(get(chargePath()).header("X-Api-Key", KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REFUNDED"))
-                .andExpect(jsonPath("$.refundedAt").exists());
-        verify(events, times(2)).publishAfterCommit(any());
+                .andExpect(jsonPath("$.refundedAt").exists())
+                .andExpect(jsonPath("$.invoiceCanceledAt").exists());
+        /*CHARGE_PAID, CHARGE_REFUNDED and INVOICE_CANCELED (spec 018, R4)*/
+        verify(events, times(3)).publishAfterCommit(any());
     }
 
     @Test

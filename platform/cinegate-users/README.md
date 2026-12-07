@@ -10,8 +10,8 @@ Ser o dono dos dados pessoais dos usuários da plataforma (nome, e-mail, CPF, te
 - **Operador** (`/users`): CRUD de usuários; respostas com CPF mascarado (`***.982.247-**`); o `DELETE` remove
   também a credencial do cliente no AUTHORIZATOR.
 - **Conta do cliente final** (`/accounts`, spec 015; usa o `X-Customer-Id` injetado pelo ROUTER):
-  - `GET /accounts/terms` (anônimo): termo vigente (`terms-1.2.md`, spec 026: pagamento no ambiente do parceiro e
-    nota do parceiro; contas em versões anteriores só recebem o aviso `termsUpdateAvailable`);
+  - `GET /accounts/terms` (anônimo): termo vigente (`terms-1.3.md`, spec 033: venda com a sessão em andamento e
+    cancelamento da compra paga em 15 min; spec 026: pagamento no ambiente do parceiro e nota do parceiro; contas em versões anteriores só recebem o aviso `termsUpdateAvailable`);
   - `POST /accounts/sign-up` (anônimo): cria a conta pendente + endereço (USER-ADDRESSES) + credencial
     (AUTHORIZATOR) + e-mail com o token de validação (MAILER), com compensação se um passo falhar;
   - `POST /accounts/verification` e `/verification/resend`: valida o e-mail (token SHA-256, uso único) e ativa a

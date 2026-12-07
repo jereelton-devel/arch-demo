@@ -50,8 +50,16 @@ public class OrderSettlement {
     @Value("${order.charge-grace-seconds:30}")
     long chargeGraceSeconds = 30;
 
+    /*tickets e-mail attempts before the reconciliation gives up (spec 018, R2)*/
+    @Value("${order.tickets-mail.max-attempts:10}")
+    int ticketsMailMaxAttempts = 10;
+
     public long chargeGraceSeconds() {
         return chargeGraceSeconds;
+    }
+
+    public int ticketsMailMaxAttempts() {
+        return ticketsMailMaxAttempts;
     }
 
     public LocalDateTime now() {
@@ -88,15 +96,22 @@ public class OrderSettlement {
         return completePaid(repository.save(order));
     }
 
-    /** Tickets e-mail of a PAID order, only once (a repeated event completes what is missing). */
+    /**
+     * Tickets e-mail of a PAID order, only once (a repeated event or the reconciliation completes what is missing).
+     * A failure counts an attempt (spec 018, R2); at the limit the reconciliation stops and the error is logged.
+     */
     public OrderEntity completePaid(OrderEntity order) {
-        if (!order.isTicketsSent()
-                && mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getPublicId(),
+        if (order.isTicketsSent()) {
+            return order;
+        }
+        if (mailerClient.send(order.getUserId(), "Seus ingressos - pedido " + order.getPublicId(),
                 ticketsMessage(order, holder(order)))) {
             order.markTicketsSent(now());
-            order = repository.save(order);
+        } else if (order.ticketsMailFailed(now()) == ticketsMailMaxAttempts) {
+            log.error("Order " + order.getPublicId() + ": tickets e-mail failed " + ticketsMailMaxAttempts
+                    + " times; not retried anymore");
         }
-        return order;
+        return repository.save(order);
     }
 
     /** Showtime canceled by the partner: PAID -> REFUNDED, refund and e-mail. */
@@ -106,6 +121,14 @@ public class OrderSettlement {
         mailerClient.send(order.getUserId(), "Sessão cancelada - pedido " + order.getPublicId(),
                 "A sessão de " + order.getMovieTitle() + " em " + order.getStartsAt() + " (UTC) foi cancelada pelo cinema.\n"
                         + "O valor pago será estornado.\n");
+        return refund(order);
+    }
+
+    /** Paid order canceled by the customer (spec 033): e-mail and the refund asked to the partner. */
+    public OrderEntity canceledByTheCustomer(OrderEntity order) {
+        mailerClient.send(order.getUserId(), "Compra cancelada - pedido " + order.getPublicId(),
+                "Sua compra para " + order.getMovieTitle() + " em " + order.getStartsAt() + " (UTC) foi cancelada.\n"
+                        + "O valor pago será estornado pelo cinema.\n");
         return refund(order);
     }
 

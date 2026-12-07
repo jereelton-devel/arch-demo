@@ -78,6 +78,7 @@ public class SimulatorConnectorTest {
     public void ticketTypesAndSeatKindsAreTranslated() {
         server.expect(requestTo(URL + "/showtimes/1")).andRespond(withSuccess(
                 "{\"id\":1,\"movieTitle\":\"Filme\",\"room\":\"Sala 1\",\"startsAt\":\"2026-12-03T19:00:00\","
+                        + "\"endsAt\":\"2026-12-03T21:00:00\","
                         + "\"price\":32,\"status\":\"SCHEDULED\",\"ticketTypes\":["
                         + "{\"code\":\"INTEIRA\",\"label\":\"Inteira\",\"price\":32},"
                         + "{\"code\":\"MEIA_ESTUDANTE\",\"label\":\"Meia-entrada estudante\",\"price\":16}],"
@@ -90,6 +91,23 @@ public class SimulatorConnectorTest {
         assertEquals(new TicketType(TicketTypeCode.of("MEIA_ESTUDANTE"), "Meia-entrada estudante", Money.of("16")),
                 showtime.getTicketTypes().get(1));
         assertEquals(SeatKind.WHEELCHAIR, showtime.getSeats().get(0).getKind());
+        /*spec 033: the end of the showtime*/
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 3, 21, 0), showtime.getEndsAt());
+    }
+
+    @Test
+    public void showtimeWithoutEndOrEndingBeforeTheStart() {
+        server.expect(requestTo(URL + "/showtimes/1")).andRespond(withSuccess(
+                "{\"id\":1,\"movieTitle\":\"F\",\"room\":\"S\",\"startsAt\":\"2026-12-03T19:00:00\",\"price\":32}",
+                MediaType.APPLICATION_JSON));
+        org.junit.Assert.assertNull(connector.showtime(partner, ShowtimeId.of("1")).getEndsAt());
+        server.verify();
+        server.reset();
+        server.expect(requestTo(URL + "/showtimes/1")).andRespond(withSuccess(
+                "{\"id\":1,\"movieTitle\":\"F\",\"room\":\"S\",\"startsAt\":\"2026-12-03T19:00:00\","
+                        + "\"endsAt\":\"2026-12-03T18:00:00\",\"price\":32}",
+                MediaType.APPLICATION_JSON));
+        assertCode(8007, () -> connector.showtime(partner, ShowtimeId.of("1")));
     }
 
     @Test
@@ -173,6 +191,24 @@ public class SimulatorConnectorTest {
         assertEquals(ChargeStatus.PENDING, charge.getStatus());
         assertEquals(Money.of("50"), charge.getAmount());
         assertEquals("PIX-PARTNER-SIM|c-1|50.00", charge.getPixQrCode());
+        server.verify();
+    }
+
+    /*spec 018, R4: a refunded charge tells when the partner canceled its invoice*/
+    @Test
+    public void refundedChargeCarriesTheCanceledInvoice() {
+        server.expect(requestTo(URL + "/reservations/abc-1/charge"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"chargeId\":\"c-1\",\"reservationCode\":\"abc-1\",\"method\":\"PIX\",\"amount\":50.0,"
+                                + "\"status\":\"REFUNDED\",\"invoiceNumber\":\"NFP-1\","
+                                + "\"refundedAt\":\"2026-12-06T12:20:00\",\"invoiceCanceledAt\":\"2026-12-06T12:20:00\"}"));
+
+        Charge charge = connector.charge(partner, ReservationCode.of("abc-1"));
+
+        assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
+        assertEquals("NFP-1", charge.getInvoiceNumber());
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 6, 12, 20), charge.getInvoiceCanceledAt());
         server.verify();
     }
 

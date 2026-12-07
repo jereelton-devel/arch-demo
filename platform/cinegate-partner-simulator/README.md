@@ -14,17 +14,20 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
   reserva, repetir devolve a mesma; prazo = menor entre o pedido e o fim da reserva), `GET .../charge` e
   `POST .../charge/refund`. O cartão é pago no checkout simulado (`checkoutUrl`) e o PIX pelo payload
   `PIX-PARTNER-SIM|chargeId|valor`. Pagar **vende os assentos** junto (atômico); recusar libera a reserva; a cobrança
-  expira com a reserva (`CHARGE_EXPIRED` no lugar do `RESERVATION_EXPIRED`); nota emitida pelo parceiro (`NFP-...`).
+  expira com a reserva (`CHARGE_EXPIRED` no lugar do `RESERVATION_EXPIRED`); nota emitida pelo parceiro (`NFP-...`),
+  cancelada no estorno (`invoiceCanceledAt`, evento `INVOICE_CANCELED`, spec 018).
 - Ações de bilheteria (demonstração): `POST /showtimes/{id}/box-office-sales`, `POST /showtimes/{id}/cancel`,
   `POST /reservations/{code}/box-office-release`.
 - Eventos para a plataforma: webhook pelo ROUTER, com a credencial do parceiro (`client_credentials` +
   `PTN-CINE-DEMO`) e assinatura HMAC (`RESERVATION_EXPIRED`, `RESERVATION_RELEASED`, `SHOWTIME_CANCELED`,
   `SEATS_CHANGED` e, na spec 026, `CHARGE_PAID`, `CHARGE_REFUSED`, `CHARGE_EXPIRED`, `CHARGE_REFUNDED`,
-  `INVOICE_ISSUED`, com o bloco `charge`: id, meio, valor, transação, pagamento e nota; nenhum dado pessoal).
+  `INVOICE_ISSUED`, com o bloco `charge`: id, meio, valor, transação, pagamento e nota; nenhum dado pessoal; na spec
+  018, `INVOICE_CANCELED`).
 - Dados de demonstração criados na subida (`DemoDataLoader`) quando não há sessões.
 - **Controles de demonstração** (spec 022), em `/partner-simulator/api/demo` (mesmo `X-Api-Key`; desligáveis com
   `partner.demo.controls-enabled=false` → 403 `9010`; estado em memória, só nesta instância):
-  - `POST /demo/showtimes`: cria uma sessão (padrão: amanhã 20:00, 30,00, 5 × 8 assentos);
+  - `POST /demo/showtimes`: cria uma sessão (padrão: amanhã 20:00, 120 min, 30,00, 5 × 8 assentos; `startsAt` e
+    `durationMinutes` aceitos; a sessão informa o fim, `endsAt`, spec 033);
   - `PUT|GET|DELETE /demo/faults` e `DELETE /demo/faults/{operation}`: injeta uma falha por operação chamada pela
     plataforma (`SHOWTIMES`, `SHOWTIME`, `RESERVE`, `CONFIRM`, `RELEASE`, `CHARGE`, `CHARGE_STATUS`,
     `CHARGE_REFUND`) no modo `DELAY` (`delayMs`), `ERROR` (`status`, `errorCode` `9012`) ou `REJECT` (recusa de
@@ -32,7 +35,8 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
   - `POST /demo/charges/{chargeId}/pay` (`{outcome: APPROVED | REFUSED, issueInvoice, late}`): o cliente paga (ou é
     recusado) no checkout/PIX do parceiro; `issueInvoice=false` deixa a nota para depois; `late=true` aprova depois
     do prazo, inclusive uma cobrança já expirada, **sem vender os assentos** (a plataforma pede o estorno);
-  - `POST /demo/charges/{chargeId}/invoice`: o parceiro emite a nota de uma cobrança paga (`INVOICE_ISSUED`);
+  - `POST /demo/charges/{chargeId}/invoice`: o parceiro emite a nota de uma cobrança paga (`INVOICE_ISSUED`); numa
+    cobrança já estornada, a nota nasce cancelada (`INVOICE_ISSUED` + `INVOICE_CANCELED`, spec 018);
   - `PUT|GET /demo/settings`: `holdSeconds` = tempo de reserva em segundos (`null` = `partner.hold-minutes`);
   - `POST /demo/expirations`: roda a expiração agora (mesmo efeito do job);
   - `GET /demo/events`, `POST /demo/events/{eventId}/replay` e `POST /demo/events`: eventos recentes, reenvio com o

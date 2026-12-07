@@ -33,6 +33,12 @@ public enum ApiError {
     /*spec 026 (5011, 5012, 5018 and 5022 are no longer used: payment, invoice and CPF are with the partner)*/
     CHARGE_NOT_FOUND(HttpStatus.NOT_FOUND, 5023, "Charge not found in the partner"),
     CHARGE_NOT_REFUNDABLE(HttpStatus.CONFLICT, 5024, "The partner charge is not paid; it cannot be refunded"),
+    SALES_CLOSED(HttpStatus.CONFLICT, 5025, "Sales are closed for this showtime"),
+    LATE_ENTRY_NOT_ACCEPTED(HttpStatus.CONFLICT, 5026,
+            "The showtime has already started: accept the late entry (lateEntryAccepted) to buy"),
+    ROOM_TOO_FULL_FOR_LATE_SALE(HttpStatus.CONFLICT, 5027,
+            "The showtime has already started and the room is not free enough for a late sale"),
+    CANCEL_WINDOW_OVER(HttpStatus.CONFLICT, 5028, "The cancellation window of the paid order is over"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 5099, "Unknown error");
 
     private final HttpStatus httpStatus;

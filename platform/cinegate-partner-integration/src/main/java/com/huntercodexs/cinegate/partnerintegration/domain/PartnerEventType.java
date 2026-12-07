@@ -21,7 +21,9 @@ public enum PartnerEventType {
     /** Spec 026: the charge was refunded. */
     CHARGE_REFUNDED(true, false, true),
     /** Spec 026: the partner issued the invoice of a paid charge. Requires charge.invoiceNumber. */
-    INVOICE_ISSUED(true, false, true);
+    INVOICE_ISSUED(true, false, true),
+    /** Spec 018: the partner canceled the invoice of a refunded charge. Requires charge.invoiceNumber. */
+    INVOICE_CANCELED(true, false, true);
 
     private final boolean requiresReservation;
     private final boolean requiresSeats;

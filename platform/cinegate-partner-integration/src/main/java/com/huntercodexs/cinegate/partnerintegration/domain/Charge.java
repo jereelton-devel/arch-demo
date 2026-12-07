@@ -22,4 +22,6 @@ public class Charge {
     LocalDateTime paidAt;
     LocalDateTime refundedAt;
     String invoiceNumber;
+    /*the partner canceled the invoice of the refunded charge (spec 018, R4)*/
+    LocalDateTime invoiceCanceledAt;
 }

@@ -32,6 +32,7 @@ import java.util.Optional;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -133,7 +134,7 @@ public class DemoFlowTest {
     public void createShowtimeWithDefaults() throws Exception {
         ShowtimeDetailDto created = new ShowtimeDetailDto();
         created.setId(7L);
-        when(showtimes.create(any(), any(), any(), any(), any())).thenReturn(created);
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any())).thenReturn(created);
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{}"))
                 .andExpect(status().isCreated())
@@ -141,7 +142,7 @@ public class DemoFlowTest {
 
         ArgumentCaptor<Money> price = ArgumentCaptor.forClass(Money.class);
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
-        verify(showtimes).create(eq("Demo Movie"), eq("Demo Room"), eq(LocalDateTime.of(2026, 12, 7, 20, 0)),
+        verify(showtimes).create(eq("Demo Movie"), eq("Demo Room"), eq(LocalDateTime.of(2026, 12, 7, 20, 0)), eq(120),
                 price.capture(), layout.capture());
         assertEquals(Money.of("30.00"), price.getValue());
         assertEquals(40, layout.getValue().seatCodes().size());
@@ -149,14 +150,15 @@ public class DemoFlowTest {
 
     @Test
     public void createShowtimeWithChosenValues() throws Exception {
-        when(showtimes.create(any(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any())).thenReturn(new ShowtimeDetailDto());
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{\"movieTitle\":\"Scenario\",\"room\":\"Room 9\","
-                + "\"startsAt\":\"2026-12-24T19:30:00\",\"price\":\"20.00\",\"rows\":2,\"seatsPerRow\":3}"))
+                + "\"startsAt\":\"2026-12-24T19:30:00\",\"durationMinutes\":95,\"price\":\"20.00\",\"rows\":2,"
+                + "\"seatsPerRow\":3}"))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
-        verify(showtimes).create(eq("Scenario"), eq("Room 9"), eq(LocalDateTime.of(2026, 12, 24, 19, 30)),
+        verify(showtimes).create(eq("Scenario"), eq("Room 9"), eq(LocalDateTime.of(2026, 12, 24, 19, 30)), eq(95),
                 eq(Money.of("20.00")), layout.capture());
         assertEquals(6, layout.getValue().seatCodes().size());
     }

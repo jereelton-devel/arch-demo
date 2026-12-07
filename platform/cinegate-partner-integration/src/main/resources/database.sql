@@ -39,3 +39,12 @@ CREATE TABLE IF NOT EXISTS `partner_events` (
   UNIQUE KEY `uk_partner_events_partner_event` (`partnerId`, `eventId`),
   KEY `idx_partner_events_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Lock of the scheduled jobs among the replicas (spec 018, R5): one row per job; the time is the database clock
+CREATE TABLE IF NOT EXISTS `scheduled_locks` (
+  `name` varchar(64) NOT NULL,
+  `lockedUntil` datetime(3) NOT NULL,
+  `lockedAt` datetime(3) NOT NULL,
+  `lockedBy` varchar(255) NOT NULL,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

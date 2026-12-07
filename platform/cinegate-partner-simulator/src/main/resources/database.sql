@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `showtimes` (
   `movieTitle` varchar(160) NOT NULL,
   `room` varchar(40) NOT NULL,
   `startsAt` datetime NOT NULL,
+  `durationMinutes` int NOT NULL DEFAULT 120,
   `price` decimal(10,2) NOT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'SCHEDULED',
   PRIMARY KEY (`id`)
@@ -65,6 +66,7 @@ CREATE TABLE IF NOT EXISTS `charges` (
   `paidAt` datetime DEFAULT NULL,
   `refundedAt` datetime DEFAULT NULL,
   `invoiceNumber` varchar(30) DEFAULT NULL,
+  `invoiceCanceledAt` datetime DEFAULT NULL,
   `version` bigint NOT NULL DEFAULT 0,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,

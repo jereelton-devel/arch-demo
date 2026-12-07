@@ -29,7 +29,7 @@ import java.util.UUID;
 /**
  * Charges of the reservations (spec 026). The platform asks the charge, reads it and asks the refund; the customer
  * pays in the partner environment (simulated by the demo controls). Every outcome is announced to the platform
- * (CHARGE_* / INVOICE_ISSUED) after the commit.
+ * (CHARGE_* / INVOICE_ISSUED / INVOICE_CANCELED) after the commit.
  */
 @Slf4j
 @Service
@@ -76,6 +76,7 @@ public class ChargeService {
         if (charge.refund(now())) {
             log.info("Charge " + charge.getChargeId() + " refunded");
             publish(PartnerEventType.CHARGE_REFUNDED, charge);
+            publishInvoiceCanceled(charge);
         }
         return toDto(charge);
     }
@@ -103,6 +104,7 @@ public class ChargeService {
         ChargeEntity charge = byChargeId(chargeId);
         if (charge.issueInvoice(invoiceNumber(), now())) {
             publish(PartnerEventType.INVOICE_ISSUED, charge);
+            publishInvoiceCanceled(charge);
         }
         return toDto(charge);
     }
@@ -115,6 +117,14 @@ public class ChargeService {
         }
         publish(PartnerEventType.CHARGE_EXPIRED, charge.get());
         return true;
+    }
+
+    /*spec 018, R4: the invoice of a refunded charge is canceled by the partner and announced*/
+    private void publishInvoiceCanceled(ChargeEntity charge) {
+        if (charge.getInvoiceCanceledAt() != null) {
+            log.info("Invoice " + charge.getInvoiceNumber() + " of charge " + charge.getChargeId() + " canceled");
+            publish(PartnerEventType.INVOICE_CANCELED, charge);
+        }
     }
 
     private void publish(PartnerEventType type, ChargeEntity charge) {

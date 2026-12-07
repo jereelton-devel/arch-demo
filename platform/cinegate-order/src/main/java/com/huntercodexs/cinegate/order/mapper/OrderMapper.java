@@ -46,6 +46,14 @@ public final class OrderMapper {
         response.setRefundRequestedAt(entity.getRefundRequestedAt());
         response.setRefundedAt(entity.getRefundedAt());
         response.setInvoiceNumber(entity.getInvoiceNumber() == null ? null : entity.getInvoiceNumber().value());
+        response.setInvoiceOverdue(entity.isInvoiceOverdue());
+        response.setEndsAt(entity.getEndsAt());
+        response.setLateEntryAcceptedAt(entity.getLateEntryAcceptedAt());
+        response.setPaidConfirmedAt(entity.getPaidConfirmedAt());
+        response.setCustomerCancelReason(entity.getCustomerCancelReason() == null ? null
+                : entity.getCustomerCancelReason().name());
+        response.setCustomerCancelComment(entity.getCustomerCancelComment());
+        response.setInvoiceCanceledAt(entity.getInvoiceCanceledAt());
         response.setTickets(entity.getTickets().stream()
                 .map(ticket -> new TicketDto(ticket.getSeat().value(), ticket.getCode().value()))
                 .collect(Collectors.toList()));

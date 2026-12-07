@@ -53,6 +53,7 @@ public final class SimulatorMapper {
         dto.setPaidAt(entity.getPaidAt());
         dto.setRefundedAt(entity.getRefundedAt());
         dto.setInvoiceNumber(entity.getInvoiceNumber());
+        dto.setInvoiceCanceledAt(entity.getInvoiceCanceledAt());
         return dto;
     }
 
@@ -66,6 +67,7 @@ public final class SimulatorMapper {
         dto.setMovieTitle(entity.getMovieTitle());
         dto.setRoom(entity.getRoom());
         dto.setStartsAt(entity.getStartsAt());
+        dto.setEndsAt(entity.getEndsAt());
         dto.setPrice(entity.getPrice().amount());
         dto.setStatus(entity.getStatus().name());
         dto.setTicketTypes(entity.getTicketTypes().stream()

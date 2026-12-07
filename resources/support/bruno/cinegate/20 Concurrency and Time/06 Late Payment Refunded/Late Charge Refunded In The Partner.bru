@@ -21,8 +21,11 @@ tests {
   test("CHARGE_REFUNDED sent", function () {
     expect(res.body.filter(e => e.type === "CHARGE_REFUNDED").length > 0).to.equal(true);
   });
+  test("INVOICE_CANCELED of the late charge (spec 018)", function () {
+    expect(res.body.filter(e => e.type === "INVOICE_CANCELED" && e.charge && e.charge.chargeId === bru.getVar("latePayChargeId")).length).to.equal(1);
+  });
 }
 
 docs {
-  The partner refunded the late charge and announced it (CHARGE_REFUNDED).
+  The partner refunded the late charge and announced it (CHARGE_REFUNDED). The invoice issued for the late charge is canceled with the refund and announced once (INVOICE_CANCELED, spec 018). The order has no invoice (a late charge does not complete it), so ORDER accepts the event and changes nothing.
 }

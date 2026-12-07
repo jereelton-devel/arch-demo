@@ -1,0 +1,53 @@
+meta {
+  name: Reserve Accepting Late Entry (UC8)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "partnerId": "{{partnerId}}",
+    "showtimeId": "{{lateShowtimeId}}",
+    "seats": ["A5"],
+    "lateEntryAccepted": true
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("lateOrder", res.body.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("status = RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+  test("lateEntryAcceptedAt", function () {
+    expect(res.body.lateEntryAcceptedAt).to.not.equal(null);
+  });
+  test("endsAt of the partner", function () {
+    expect(res.body.endsAt).to.not.equal(null);
+  });
+}
+
+docs {
+  Late entry accepted and 6 of 10 seats free (60%): the late sale is allowed.
+}

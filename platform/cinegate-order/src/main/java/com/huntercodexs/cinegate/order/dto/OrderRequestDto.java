@@ -39,4 +39,8 @@ public class OrderRequestDto {
     @NotEmpty
     @Size(max = 10)
     private List<String> seats;
+
+    @Schema(description = "Spec 033: the customer knows the showtime has already started and accepts the late entry "
+            + "(required after the start)")
+    private Boolean lateEntryAccepted;
 }

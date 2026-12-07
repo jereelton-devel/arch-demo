@@ -37,5 +37,5 @@ Faixa `6000`–`6099` (ex.: `6003` cartão sem token).
   das faturas ao parceiro (specs 030/031).
 - Usado diretamente, o aviso de liquidação do PIX ao ORDER recebe 404 (rota `payment-events` removida) e é
   descartado após `payment.order-callback.max-attempts` (3) tentativas. Religar exige o modo `PLATFORM`.
-- O estorno não tem idempotency key junto à adquirente (spec 018, que deve ser revista à luz da decisão acima).
-- Jobs sem bloqueio entre réplicas (spec 018).
+- O estorno não tem idempotency key junto à adquirente; ficou fora da spec 018 (vale para o modo `PLATFORM`, BACKLOG).
+- Jobs sem bloqueio entre réplicas: ficaram fora da spec 018 (D5) por o PAYMENT estar fora do fluxo (BACKLOG).

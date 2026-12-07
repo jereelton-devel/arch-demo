@@ -73,6 +73,7 @@ public class OrderServiceTest {
         service.usersClient = usersClient;
         service.partnerClient = partnerClient;
         service.settlement = settlement;
+        service.rules = new SalesRules();
         service.events = new OrderEventService();
         service.events.repository = repository;
         service.events.settlement = settlement;

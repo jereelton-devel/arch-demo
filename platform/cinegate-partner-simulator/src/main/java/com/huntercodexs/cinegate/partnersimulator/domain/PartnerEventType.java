@@ -21,5 +21,7 @@ public enum PartnerEventType {
     /** The charge was refunded (asked by the platform). */
     CHARGE_REFUNDED,
     /** The partner issued the invoice of a paid charge (spec 026, D1). */
-    INVOICE_ISSUED
+    INVOICE_ISSUED,
+    /** The partner canceled the invoice of a refunded charge (spec 018, R4). */
+    INVOICE_CANCELED
 }

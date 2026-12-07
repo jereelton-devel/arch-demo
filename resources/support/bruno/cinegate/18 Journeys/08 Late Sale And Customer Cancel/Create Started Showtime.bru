@@ -1,0 +1,52 @@
+meta {
+  name: Create Started Showtime
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Late Sale Scenario",
+    "room": "Small Room",
+    "startsAt": "{{lateStartsAt}}",
+    "durationMinutes": 120,
+    "rows": 2,
+    "seatsPerRow": 5
+  }
+}
+
+script:pre-request {
+  bru.setVar("lateStartsAt", new Date(Date.now() - 30 * 60000).toISOString().slice(0, 19));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("lateShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("10 free seats", function () {
+    expect(res.body.seats.filter(s => s.status === "AVAILABLE").length).to.equal(10);
+  });
+  test("endsAt = startsAt + 120 min", function () {
+    expect(new Date(res.body.endsAt + "Z").getTime() - new Date(res.body.startsAt + "Z").getTime()).to.equal(7200000);
+  });
+}
+
+docs {
+  Demo (simulator): a small room (10 seats) whose film started 30 min ago and ends in 90 min.
+}

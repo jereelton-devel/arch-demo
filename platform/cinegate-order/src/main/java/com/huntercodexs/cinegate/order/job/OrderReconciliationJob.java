@@ -11,6 +11,7 @@ import com.huntercodexs.cinegate.order.service.OrderEventService;
 import com.huntercodexs.cinegate.order.service.OrderSettlement;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,9 +27,13 @@ import java.util.function.Function;
  *   <li>PAYMENT_PENDING orders quiet for longer than the charge tolerance: reads the charge in the partner (recovers a
  *   lost event); still pending after the reservation end + tolerance: CANCELED(EXPIRED) (a late payment is
  *   refunded);</li>
- *   <li>refunds requested and not done: asks the partner again (idempotent).</li>
+ *   <li>refunds requested and not done: asks the partner again (idempotent);</li>
+ *   <li>PAID orders whose tickets e-mail failed: sends it again, up to the attempt limit (spec 018, R2);</li>
+ *   <li>paid orders without the partner invoice, and refunded ones whose invoice was not canceled: reads the charge
+ *   in the partner; past the maximum wait, marks the invoice overdue (spec 018, R3/R4).</li>
  * </ol>
- * One failing order does not stop the others; it is tried again in the next run.
+ * One failing order does not stop the others; it is tried again in the next run. Only one replica runs a round
+ * ({@link JobLock}, spec 018, R5).
  */
 @Slf4j
 @Component
@@ -47,12 +52,36 @@ public class OrderReconciliationJob {
     @Autowired
     PartnerIntegrationClient partnerClient;
 
+    @Autowired
+    JobLock jobLock;
+
+    static final String LOCK = "order-reconciliation";
+
+    @Value("${order.tickets-mail.retry-after-seconds:60}")
+    long ticketsMailRetryAfterSeconds = 60;
+
+    @Value("${order.invoice.check-after-seconds:300}")
+    long invoiceCheckAfterSeconds = 300;
+
+    @Value("${order.invoice.check-interval-seconds:600}")
+    long invoiceCheckIntervalSeconds = 600;
+
+    @Value("${order.invoice.max-wait-seconds:86400}")
+    long invoiceMaxWaitSeconds = 86400;
+
     @Scheduled(initialDelayString = "${order.reconcile-interval-ms:60000}",
             fixedDelayString = "${order.reconcile-interval-ms:60000}")
     public void run() {
-        int changed = reconcile();
-        if (changed > 0) {
-            log.info("Reconciliation: " + changed + " order(s) changed");
+        if (!jobLock.tryLock(LOCK)) {
+            return;
+        }
+        try {
+            int changed = reconcile();
+            if (changed > 0) {
+                log.info("Reconciliation: " + changed + " order(s) changed");
+            }
+        } finally {
+            jobLock.unlock(LOCK);
         }
     }
 
@@ -70,6 +99,49 @@ public class OrderReconciliationJob {
         for (OrderEntity order : repository.findByRefundRequestedAtIsNotNullAndRefundedAtIsNull()) {
             changed += safely(order, settlement::refund);
         }
+        for (OrderEntity order : repository
+                .findByStatusAndTicketsSentFalseAndTicketsMailAttemptsLessThanAndUpdatedAtLessThanEqual(
+                        OrderStatus.PAID, settlement.ticketsMailMaxAttempts(),
+                        now.minusSeconds(ticketsMailRetryAfterSeconds))) {
+            changed += safelyCount(order, () -> settlement.completePaid(order).isTicketsSent());
+        }
+        for (OrderEntity order : repository.findInvoicePending(OrderStatus.PAID,
+                now.minusSeconds(invoiceCheckAfterSeconds), now.minusSeconds(invoiceCheckIntervalSeconds))) {
+            changed += safelyCount(order, () -> invoice(order, now));
+        }
+        return changed;
+    }
+
+    /*spec 018 (R3/R4): the invoice (or its cancellation) told by the partner when the event was lost*/
+    private boolean invoice(OrderEntity order, LocalDateTime now) {
+        boolean changed = false;
+        order.invoiceChecked(now);
+        try {
+            PartnerCharge charge = partnerClient.charge(order.getPartnerId(), order.getReservationCode());
+            if (order.isCharge(charge.getChargeId())) {
+                if (order.attachInvoice(charge.getInvoiceNumber(), now)) {
+                    log.info("Order " + order.getPublicId() + ": invoice " + charge.getInvoiceNumber()
+                            + " recovered by reconciliation");
+                    changed = true;
+                }
+                if (charge.getInvoiceCanceledAt() != null
+                        && order.cancelInvoice(charge.getInvoiceNumber(), charge.getInvoiceCanceledAt(), now)) {
+                    log.info("Order " + order.getPublicId() + ": invoice cancellation recovered by reconciliation");
+                    changed = true;
+                }
+            }
+        } catch (ApiException e) {
+            log.warn("Order " + order.getPublicId() + ": charge not read for the invoice (" + e.getMessage() + ")");
+        }
+        LocalDateTime since = order.invoiceWaitSince();
+        if (order.isInvoicePending() && since != null && !now.isBefore(since.plusSeconds(invoiceMaxWaitSeconds))
+                && order.markInvoiceOverdue(now)) {
+            log.warn("Order " + order.getPublicId() + ": " + (order.getInvoiceNumber() == null
+                    ? "invoice of the partner" : "cancellation of the invoice " + order.getInvoiceNumber())
+                    + " overdue; not looked up anymore");
+            changed = true;
+        }
+        repository.save(order);
         return changed;
     }
 
@@ -89,6 +161,15 @@ public class OrderReconciliationJob {
         }
         log.info("Order " + order.getPublicId() + ": charge " + charge.getStatus() + " recovered by reconciliation");
         return events.applyCharge(order, charge);
+    }
+
+    private static int safelyCount(OrderEntity order, java.util.function.BooleanSupplier step) {
+        try {
+            return step.getAsBoolean() ? 1 : 0;
+        } catch (RuntimeException e) {
+            log.warn("Reconciliation of order " + order.getPublicId() + " failed: " + e.getMessage());
+            return 0;
+        }
     }
 
     private static int safely(OrderEntity order, Function<OrderEntity, OrderEntity> step) {

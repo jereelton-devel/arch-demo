@@ -32,8 +32,13 @@ tests {
   test("refundedAt", function () {
     expect(res.body.refundedAt).to.not.equal(null);
   });
+  test("invoice of the partner canceled with the refund (spec 018)", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+    expect(res.body.invoiceCanceledAt).to.not.equal(null);
+    expect(res.body.invoiceOverdue).to.equal(false);
+  });
 }
 
 docs {
-  Paid order of a canceled showtime: the platform asks the refund to the partner (spec 026), REFUNDED and e-mail to the customer (8 s pre-request). Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).
+  Paid order of a canceled showtime: the platform asks the refund to the partner (spec 026), REFUNDED and e-mail to the customer (8 s pre-request). The partner cancels its invoice with the refund and announces INVOICE_CANCELED (spec 018): the order shows invoiceCanceledAt. Orders of the showtime still open become CANCELED (SHOWTIME_CANCELED).
 }

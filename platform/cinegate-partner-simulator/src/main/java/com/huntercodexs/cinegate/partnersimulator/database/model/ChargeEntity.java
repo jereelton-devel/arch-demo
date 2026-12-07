@@ -62,6 +62,9 @@ public class ChargeEntity {
     @Column(length = 30)
     private String invoiceNumber;
 
+    /*the partner cancels its invoice when the charge is refunded (spec 018, R4)*/
+    private LocalDateTime invoiceCanceledAt;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -155,6 +158,20 @@ public class ChargeEntity {
         }
         changeTo(ChargeStatus.REFUNDED, now);
         refundedAt = now;
+        cancelInvoice(now);
+        return true;
+    }
+
+    /**
+     * Cancels the invoice of a refunded charge (spec 018, R4). Only once; returns whether it changed (false without
+     * invoice, already canceled or not refunded).
+     */
+    public boolean cancelInvoice(LocalDateTime now) {
+        if (invoiceNumber == null || invoiceCanceledAt != null || status != ChargeStatus.REFUNDED) {
+            return false;
+        }
+        invoiceCanceledAt = now;
+        updatedAt = now;
         return true;
     }
 
@@ -168,6 +185,8 @@ public class ChargeEntity {
         }
         invoiceNumber = number;
         updatedAt = now;
+        /*an invoice issued for an already refunded charge is born canceled (spec 018, R4)*/
+        cancelInvoice(now);
         return true;
     }
 

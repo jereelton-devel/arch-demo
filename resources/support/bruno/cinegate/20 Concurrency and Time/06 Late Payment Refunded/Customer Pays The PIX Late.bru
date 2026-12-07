@@ -17,7 +17,7 @@ headers {
 body:json {
   {
     "outcome": "APPROVED",
-    "issueInvoice": false,
+    "issueInvoice": true,
     "late": true
   }
 }
@@ -32,5 +32,5 @@ tests {
 }
 
 docs {
-  Demo (simulator): the PIX money arrives after the charge expired. The partner approves it as a late payment (seats not sold) and sends CHARGE_PAID.
+  Demo (simulator): the PIX money arrives after the charge expired. The partner approves it as a late payment (seats not sold), issues its invoice and sends CHARGE_PAID; the refund asked by the platform cancels that invoice (spec 018).
 }

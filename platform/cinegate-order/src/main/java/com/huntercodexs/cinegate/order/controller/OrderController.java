@@ -5,6 +5,7 @@ import com.huntercodexs.cinegate.order.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.order.config.router.RouterClient;
 import com.huntercodexs.cinegate.order.domain.OrderKey;
 import com.huntercodexs.cinegate.order.domain.UserId;
+import com.huntercodexs.cinegate.order.dto.OrderCancelRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderPaymentRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderRequestDto;
 import com.huntercodexs.cinegate.order.dto.OrderResponseDto;
@@ -133,14 +134,19 @@ public class OrderController {
         return service.pay(id, payment, customerOf(customer));
     }
 
-    @Operation(summary = "Cancel an order before paying (RESERVED or CONFIRMED; releases the seats in the partner)")
+    @Operation(summary = "Cancel an order: before paying (RESERVED or CONFIRMED; releases the seats in the partner) or "
+            + "a PAID order within the cancellation window, with a reason (spec 033; REFUNDED, refund asked to the "
+            + "partner)")
+    @ApiResponse(responseCode = "400", description = "Reason missing or invalid for a PAID order (5000)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "404", description = "Order not found",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @ApiResponse(responseCode = "409", description = "The order cannot be canceled",
-            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "409", description = "The order cannot be canceled (5007) or the cancellation window "
+            + "is over (5028)", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @PostMapping("/{id:" + PublicId.PATTERN + "}/cancel")
     public OrderResponseDto cancel(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                   @PathVariable String id) {
-        return service.cancel(id, customerOf(customer));
+                                   @PathVariable String id,
+                                   @Valid @RequestBody(required = false) OrderCancelRequestDto request) {
+        return service.cancel(id, request, customerOf(customer));
     }
 }

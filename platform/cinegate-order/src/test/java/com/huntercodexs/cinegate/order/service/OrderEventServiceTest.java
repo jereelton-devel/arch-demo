@@ -220,6 +220,35 @@ public class OrderEventServiceTest {
         assertEquals("the first invoice stays", 0, service.onPartnerEvent(invoice).getOrders());
     }
 
+    /*spec 018, R4: the partner canceled the invoice of the refunded charge*/
+    @Test
+    public void invoiceCanceledByThePartnerIsKeptOnce() {
+        OrderEntity order = stored(paid(3L));
+        order.refundForCanceledShowtime(NOW);
+        order.refunded(NOW);
+        PartnerEventDto canceled = chargeEvent("INVOICE_CANCELED", "e1");
+        canceled.getCharge().setInvoiceNumber(PARTNER_INVOICE.value());
+        canceled.setOccurredAt(NOW.plusSeconds(5));
+
+        assertEquals(1, service.onPartnerEvent(canceled).getOrders());
+        assertEquals("when the partner canceled it", NOW.plusSeconds(5), order.getInvoiceCanceledAt());
+        assertEquals(OrderStatus.REFUNDED, order.getStatus());
+
+        canceled.setEventId("e2");
+        assertEquals("already canceled", 0, service.onPartnerEvent(canceled).getOrders());
+    }
+
+    @Test
+    public void cancellationOfAnotherInvoiceIsAcceptedAndIgnored() {
+        OrderEntity order = stored(paid(3L));
+        PartnerEventDto canceled = chargeEvent("INVOICE_CANCELED", "e1");
+        canceled.getCharge().setInvoiceNumber("NFP-OTHER001");
+
+        assertEquals(0, service.onPartnerEvent(canceled).getOrders());
+        assertNull(order.getInvoiceCanceledAt());
+        verify(processed).save(any());
+    }
+
     @Test
     public void chargeOfAnotherChargeIdIsIgnored() {
         OrderEntity order = pending(3L);
@@ -237,6 +266,7 @@ public class OrderEventServiceTest {
         badMethod.getCharge().setMethod("BOLETO");
         assertError(5017, () -> service.onPartnerEvent(badMethod));
         assertError(5017, () -> service.onPartnerEvent(chargeEvent("INVOICE_ISSUED", "e1")));
+        assertError(5017, () -> service.onPartnerEvent(chargeEvent("INVOICE_CANCELED", "e1")));
         verify(processed, never()).save(any());
     }
 

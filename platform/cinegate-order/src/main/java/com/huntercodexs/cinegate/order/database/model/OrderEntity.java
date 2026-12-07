@@ -60,6 +60,11 @@ public class OrderEntity {
     @Column(nullable = false)
     private LocalDateTime startsAt;
 
+    /*spec 033: end of the showtime (sales close before it) and the late entry accepted by the customer*/
+    private LocalDateTime endsAt;
+
+    private LocalDateTime lateEntryAcceptedAt;
+
     @Convert(converter = SeatSelectionConverter.class)
     @Column(nullable = false, length = 60)
     private SeatSelection seats;
@@ -88,6 +93,17 @@ public class OrderEntity {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private CancelReason cancelReason;
+
+    /*spec 033: paid order canceled by the customer within the window (kept only here, never sent to the partner)*/
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private CustomerCancelReason customerCancelReason;
+
+    @Column(length = 300)
+    private String customerCancelComment;
+
+    /*spec 033: when the order became PAID in the platform (start of the customer cancellation window)*/
+    private LocalDateTime paidConfirmedAt;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "order_ticket_types", joinColumns = @JoinColumn(name = "orderId"))
@@ -140,6 +156,18 @@ public class OrderEntity {
     @Column(nullable = false)
     private boolean ticketsSent;
 
+    /*tickets e-mail attempts while not sent (spec 018, R2): the reconciliation stops at the limit*/
+    @Column(nullable = false)
+    private int ticketsMailAttempts;
+
+    /*invoice follow-up (spec 018, R3/R4): last lookup in the partner, invoice (or its cancellation) overdue, and
+    when the partner canceled the invoice of the refunded charge*/
+    private LocalDateTime invoiceCheckedAt;
+
+    private LocalDateTime invoiceOverdueAt;
+
+    private LocalDateTime invoiceCanceledAt;
+
     /*refund asked to the partner (showtime canceled, late payment) and when the partner told it was done*/
     private LocalDateTime refundRequestedAt;
 
@@ -165,6 +193,7 @@ public class OrderEntity {
         order.showtimeId = showtime.getId();
         order.movieTitle = showtime.getMovieTitle();
         order.startsAt = showtime.getStartsAt();
+        order.endsAt = showtime.getEndsAt();
         order.seats = reservation.getSeats();
         order.unitPrice = showtime.getPrice();
         order.reservationCode = reservation.getCode();
@@ -250,6 +279,40 @@ public class OrderEntity {
         cancelReason = CancelReason.CUSTOMER;
     }
 
+    /** The customer accepted to buy with the showtime already started (spec 033). Kept once. */
+    public void acceptLateEntry(LocalDateTime now) {
+        if (lateEntryAcceptedAt == null) {
+            this.lateEntryAcceptedAt = now;
+            this.updatedAt = now;
+        }
+    }
+
+    /** Start of the customer cancellation window: the PAID confirmation (orders paid before spec 033: paidAt). */
+    public LocalDateTime cancelWindowStart() {
+        return paidConfirmedAt != null ? paidConfirmedAt : paidAt;
+    }
+
+    /**
+     * Paid order canceled by the customer within the window (spec 033): PAID -> REFUNDED, CUSTOMER, with the reason;
+     * the refund is asked to the partner (pending until the partner refunds it).
+     */
+    public void cancelPaidByCustomer(CustomerCancelReason reason, String comment, LocalDateTime now) {
+        if (reason == null) {
+            throw new IllegalArgumentException("reason");
+        }
+        if (reason == CustomerCancelReason.OTHER && (comment == null || comment.trim().isEmpty())) {
+            throw new IllegalArgumentException("comment required with OTHER");
+        }
+        if (status != OrderStatus.PAID) {
+            throw stateError(ApiError.ORDER_NOT_CANCELABLE);
+        }
+        changeTo(OrderStatus.REFUNDED, now);
+        this.cancelReason = CancelReason.CUSTOMER;
+        this.customerCancelReason = reason;
+        this.customerCancelComment = comment == null || comment.trim().isEmpty() ? null : comment.trim();
+        requestRefund(now);
+    }
+
     /** Cancellation decided by the platform (expiration, partner events, lost reservation). */
     public void cancelFor(CancelReason reason, LocalDateTime now) {
         if (!status.canChangeTo(OrderStatus.CANCELED)) {
@@ -272,6 +335,7 @@ public class OrderEntity {
     /** The partner tells the charge is paid (seats already sold by the partner, D7): one ticket per seat. */
     public void markPaid(PartnerCharge charge, LocalDateTime now) {
         changeTo(OrderStatus.PAID, now);
+        this.paidConfirmedAt = now;
         proofOfPayment(charge, now);
         this.tickets.clear();
         for (SeatCode seat : seats.seats()) {
@@ -342,8 +406,57 @@ public class OrderEntity {
             return false;
         }
         this.invoiceNumber = number;
+        this.invoiceOverdueAt = null;
         this.updatedAt = now;
         return true;
+    }
+
+    /**
+     * The partner canceled the invoice of the order (refunded charge, spec 018, R4). Only for the invoice the order
+     * has and only once; returns whether it changed.
+     */
+    public boolean cancelInvoice(InvoiceNumber number, LocalDateTime canceledAt, LocalDateTime now) {
+        if (number == null || invoiceNumber == null || !invoiceNumber.equals(number) || invoiceCanceledAt != null) {
+            return false;
+        }
+        this.invoiceCanceledAt = canceledAt == null ? now : canceledAt;
+        this.invoiceOverdueAt = null;
+        this.updatedAt = now;
+        return true;
+    }
+
+    /**
+     * Something about the invoice of the partner is still missing (spec 018): a paid order without invoice, or a
+     * refunded charge whose invoice was not canceled yet.
+     */
+    public boolean isInvoicePending() {
+        boolean paidWithoutInvoice = status == OrderStatus.PAID && invoiceNumber == null;
+        boolean refundedWithInvoice = invoiceNumber != null && refundedAt != null && invoiceCanceledAt == null;
+        return paidWithoutInvoice || refundedWithInvoice;
+    }
+
+    /** Start of the wait for the invoice (payment) or for its cancellation (refund). */
+    public LocalDateTime invoiceWaitSince() {
+        return invoiceNumber == null ? paidAt : refundedAt;
+    }
+
+    /** The reconciliation read the charge in the partner looking for the invoice (bookkeeping only). */
+    public void invoiceChecked(LocalDateTime now) {
+        this.invoiceCheckedAt = now;
+    }
+
+    /** The invoice (or its cancellation) did not come in time: marked once, not looked up anymore. */
+    public boolean markInvoiceOverdue(LocalDateTime now) {
+        if (invoiceOverdueAt != null || !isInvoicePending()) {
+            return false;
+        }
+        this.invoiceOverdueAt = now;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public boolean isInvoiceOverdue() {
+        return invoiceOverdueAt != null;
     }
 
     /**
@@ -375,6 +488,16 @@ public class OrderEntity {
         }
         this.ticketsSent = true;
         this.updatedAt = now;
+    }
+
+    /** The tickets e-mail failed (spec 018, R2): one more attempt; returns the attempts so far. */
+    public int ticketsMailFailed(LocalDateTime now) {
+        if (status != OrderStatus.PAID || ticketsSent) {
+            throw new IllegalStateException("tickets e-mail failure only for a PAID order not e-mailed");
+        }
+        this.ticketsMailAttempts++;
+        this.updatedAt = now;
+        return ticketsMailAttempts;
     }
 
     public Optional<OrderItem> item(SeatCode seat) {

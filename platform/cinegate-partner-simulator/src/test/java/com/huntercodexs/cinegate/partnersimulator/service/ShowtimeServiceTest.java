@@ -95,10 +95,12 @@ public class ShowtimeServiceTest {
     public void createSavesAShowtimeWithTheRoomAndDefaultTicketTypes() {
         when(service.repository.save(any(ShowtimeEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ShowtimeDetailDto dto = service.create("Scenario", "Room 9", LocalDateTime.of(2026, 12, 24, 20, 0),
+        ShowtimeDetailDto dto = service.create("Scenario", "Room 9", LocalDateTime.of(2026, 12, 24, 20, 0), 95,
                 Money.of("20.00"), RoomLayout.of(2, 3));
 
         assertEquals("Scenario", dto.getMovieTitle());
+        /*spec 033: the end of the showtime is told to the platform*/
+        assertEquals(LocalDateTime.of(2026, 12, 24, 21, 35), dto.getEndsAt());
         assertEquals("SCHEDULED", dto.getStatus());
         assertEquals(6, dto.getSeats().size());
         assertEquals(5, dto.getTicketTypes().size());

@@ -22,6 +22,7 @@ public class SimulatorShowtimeDto {
     private String movieTitle;
     private String room;
     private LocalDateTime startsAt;
+    private LocalDateTime endsAt;
     private BigDecimal price;
     private List<SimulatorTicketTypeDto> ticketTypes = new ArrayList<>();
     private List<SimulatorSeatDto> seats = new ArrayList<>();

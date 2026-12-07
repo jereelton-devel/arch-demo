@@ -1,0 +1,42 @@
+meta {
+  name: Get Paid Late Order (UC8)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAID", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+  test("paidConfirmedAt", function () {
+    expect(res.body.paidConfirmedAt).to.not.equal(null);
+  });
+  test("invoice of the partner", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+}
+
+docs {
+  CHARGE_PAID (5 s): the 15-min cancellation window starts at paidConfirmedAt.
+}

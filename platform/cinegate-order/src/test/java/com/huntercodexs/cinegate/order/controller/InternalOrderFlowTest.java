@@ -111,6 +111,25 @@ public class InternalOrderFlowTest {
         verifyZeroInteractions(partnerClient);
     }
 
+    /*spec 018, R4: INVOICE_CANCELED marks the invoice of the refunded order, shown in the order*/
+    @Test
+    public void invoiceCanceledIsShownInTheOrder() throws Exception {
+        OrderEntity order = stored(paid(3L));
+        order.refundForCanceledShowtime(NOW);
+        order.refunded(NOW);
+        partnerEvent("e1", "INVOICE_CANCELED", "{\"chargeId\":\"c-1\",\"invoiceNumber\":\"NFP-ABCDEF12\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PROCESSED"))
+                .andExpect(jsonPath("$.orders").value(1));
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 3, 12, 1), order.getInvoiceCanceledAt());
+        partnerEvent("e2", "INVOICE_CANCELED", "{\"chargeId\":\"c-1\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(5017));
+        when(processed.existsByPartnerIdAndEventId(PARTNER, "e1")).thenReturn(true);
+        partnerEvent("e1", "INVOICE_CANCELED", "{\"chargeId\":\"c-1\",\"invoiceNumber\":\"NFP-ABCDEF12\"}")
+                .andExpect(jsonPath("$.status").value("DUPLICATE"));
+    }
+
     @Test
     public void chargeExpiredCancelsAndReleases() throws Exception {
         OrderEntity order = stored(pending(3L));

@@ -1,0 +1,32 @@
+meta {
+  name: Choose Ticket Type (UC8)
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}/tickets
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "quantity": 1,
+    "items": [{"seat": "A5", "ticketType": "INTEIRA"}]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

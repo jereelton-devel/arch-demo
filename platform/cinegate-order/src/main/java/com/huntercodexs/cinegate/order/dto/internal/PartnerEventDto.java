@@ -34,7 +34,8 @@ public class PartnerEventDto {
     private String partnerId;
 
     @Schema(allowableValues = {"RESERVATION_EXPIRED", "RESERVATION_RELEASED", "SHOWTIME_CANCELED", "SEATS_CHANGED",
-            "CHARGE_PAID", "CHARGE_REFUSED", "CHARGE_EXPIRED", "CHARGE_REFUNDED", "INVOICE_ISSUED"},
+            "CHARGE_PAID", "CHARGE_REFUSED", "CHARGE_EXPIRED", "CHARGE_REFUNDED", "INVOICE_ISSUED",
+            "INVOICE_CANCELED"},
             required = true)
     @NotBlank
     private String type;
@@ -43,7 +44,7 @@ public class PartnerEventDto {
     private String reservationCode;
     private List<String> seats;
     private LocalDateTime occurredAt;
-    /*CHARGE_* and INVOICE_ISSUED (spec 026)*/
+    /*CHARGE_* and INVOICE_* (specs 026 and 018)*/
     private Charge charge;
 
     @Getter

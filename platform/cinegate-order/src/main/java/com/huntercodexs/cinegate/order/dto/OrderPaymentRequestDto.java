@@ -21,4 +21,8 @@ public class OrderPaymentRequestDto {
     @NotBlank
     @Pattern(regexp = "PIX|CREDIT_CARD")
     private String method;
+
+    @Schema(description = "Spec 033: required (true) when the showtime has already started and the late entry was "
+            + "not accepted at the reservation")
+    private Boolean lateEntryAccepted;
 }

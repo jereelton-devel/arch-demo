@@ -75,6 +75,7 @@ public class PartnerIntegrationClient {
         IntegrationShowtimeDto dto = call(() -> routerClient.exchange(HttpMethod.GET, SHOWTIME_PATH, null,
                 IntegrationShowtimeDto.class, partnerId.value(), showtimeId.value()).getBody());
         return translate(() -> new Showtime(ShowtimeId.of(dto.getId()), dto.getMovieTitle(), dto.getStartsAt(),
+                dto.getEndsAt(), dto.getSeats() == null ? 0 : dto.getSeats().size(), availableSeats(dto),
                 Money.of(dto.getPrice()), ticketTypes(dto), reservedSeats(dto)));
     }
 
@@ -96,6 +97,11 @@ public class PartnerIntegrationClient {
         return dto.getTicketTypes().stream()
                 .map(type -> new TicketType(TicketTypeCode.of(type.getCode()), type.getLabel(), Money.of(type.getPrice())))
                 .collect(Collectors.toList());
+    }
+
+    private static int availableSeats(IntegrationShowtimeDto dto) {
+        return dto.getSeats() == null ? 0
+                : (int) dto.getSeats().stream().filter(seat -> "AVAILABLE".equals(seat.getStatus())).count();
     }
 
     private static Set<SeatCode> reservedSeats(IntegrationShowtimeDto dto) {
@@ -138,7 +144,8 @@ public class PartnerIntegrationClient {
                 PartnerCharge.Status.valueOf(dto.getStatus()),
                 dto.getMethod() == null ? null : ChargeMethod.valueOf(dto.getMethod()),
                 dto.getCheckoutUrl(), dto.getPixQrCode(), dto.getExpiresAt(), dto.getTransactionId(), dto.getPaidAt(),
-                dto.getInvoiceNumber() == null ? null : InvoiceNumber.of(dto.getInvoiceNumber())));
+                dto.getInvoiceNumber() == null ? null : InvoiceNumber.of(dto.getInvoiceNumber()),
+                dto.getInvoiceCanceledAt()));
     }
 
     public void release(PartnerId partnerId, ReservationCode code) {

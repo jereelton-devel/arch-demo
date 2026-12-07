@@ -23,7 +23,7 @@ public class ForwardedPartnerEventDto {
     private String reservationCode;
     private List<String> seats;
     private LocalDateTime occurredAt;
-    /*CHARGE_* and INVOICE_ISSUED (spec 026)*/
+    /*CHARGE_* and INVOICE_* (specs 026 and 018)*/
     private Charge charge;
 
     @Getter

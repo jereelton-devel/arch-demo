@@ -1,0 +1,46 @@
+meta {
+  name: Create Ending Showtime
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Ending Scenario",
+    "room": "Small Room",
+    "startsAt": "{{endingStartsAt}}",
+    "durationMinutes": 120,
+    "rows": 1,
+    "seatsPerRow": 5
+  }
+}
+
+script:pre-request {
+  bru.setVar("endingStartsAt", new Date(Date.now() - 100 * 60000).toISOString().slice(0, 19));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("endingShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Demo (simulator): a showtime that ends in 20 min.
+}

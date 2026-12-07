@@ -33,8 +33,8 @@ public class InternalOrderController {
             description = "Reservation events cancel the open orders of the reservation; SHOWTIME_CANCELED cancels the "
                     + "open orders and refunds the paid ones (REFUNDED). Spec 026: CHARGE_PAID -> PAID, tickets and "
                     + "e-mail (paid after the order ended -> refund asked to the partner); CHARGE_REFUSED/EXPIRED -> "
-                    + "CANCELED; CHARGE_REFUNDED -> refund done; INVOICE_ISSUED -> invoice of the partner. Repeated "
-                    + "eventId -> DUPLICATE")
+                    + "CANCELED; CHARGE_REFUNDED -> refund done; INVOICE_ISSUED -> invoice of the partner; "
+                    + "INVOICE_CANCELED -> invoice canceled (spec 018). Repeated eventId -> DUPLICATE")
     @ApiResponse(responseCode = "502", description = "Partner unreachable; deliver again",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @ApiResponse(responseCode = "409", description = "Concurrent change (5020); deliver again",

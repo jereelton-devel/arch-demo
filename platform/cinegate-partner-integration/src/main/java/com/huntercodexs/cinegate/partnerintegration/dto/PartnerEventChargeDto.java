@@ -10,7 +10,7 @@ import lombok.ToString;
 import java.math.BigDecimal;
 
 /**
- * Charge data of a CHARGE_* / INVOICE_ISSUED event (spec 026). No personal data of the payer.
+ * Charge data of a CHARGE_* / INVOICE_* event (specs 026 and 018). No personal data of the payer.
  */
 @Getter
 @Setter
@@ -35,6 +35,6 @@ public class PartnerEventChargeDto {
     @Schema(description = "ISO-8601 UTC; required by CHARGE_PAID", example = "2026-12-06T12:00:00Z")
     private String paidAt;
 
-    @Schema(description = "Invoice issued by the partner; required by INVOICE_ISSUED, optional in CHARGE_PAID")
+    @Schema(description = "Invoice issued by the partner; required by INVOICE_ISSUED and INVOICE_CANCELED, optional in CHARGE_PAID")
     private String invoiceNumber;
 }

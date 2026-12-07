@@ -24,7 +24,8 @@ Faixa `4000`–`4099` (`4099` em falha de envio).
 13 testes (`JavaMailSender` mockado).
 
 ## Pontos de atenção
-- Falhas que não são `MailException` (ex.: endereço inválido) respondem `4099` sem gravar `FAILED` (spec 018).
+- Toda falha no envio (não só `MailException`) grava a mensagem `FAILED` com o motivo e responde `502`/`4004`
+  (spec 018). Não há reenvio pelo operador nem chave de idempotência (BACKLOG).
 - Só texto puro e envio síncrono; sem templates nem idioma do cliente (o texto vem pronto de quem chama; item
   "Idioma do cliente"). Um ingresso com QR/PDF (análise de negócio, L1) vai exigir anexo ou HTML.
 - Sem fila/reenvio: se o SMTP estiver fora, o chamador decide o que fazer (mensageria está no BACKLOG).

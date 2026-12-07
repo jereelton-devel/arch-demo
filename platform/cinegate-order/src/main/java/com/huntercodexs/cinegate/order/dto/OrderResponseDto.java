@@ -54,6 +54,21 @@ public class OrderResponseDto {
     private LocalDateTime refundedAt;
     @Schema(description = "Invoice issued by the partner (may arrive after the payment)", example = "NFP-7F3A9C21")
     private String invoiceNumber;
+    @Schema(description = "The invoice of the partner (or its cancellation after a refund) did not arrive in time "
+            + "(spec 018)")
+    private boolean invoiceOverdue;
+    @Schema(description = "When the partner canceled the invoice of the refunded charge (spec 018)")
+    private LocalDateTime invoiceCanceledAt;
+    @Schema(description = "Spec 033: end of the showtime told by the partner")
+    private LocalDateTime endsAt;
+    @Schema(description = "Spec 033: the customer accepted the late entry (bought after the showtime started)")
+    private LocalDateTime lateEntryAcceptedAt;
+    @Schema(description = "Spec 033: when the order became PAID in the platform (start of the cancellation window)")
+    private LocalDateTime paidConfirmedAt;
+    @Schema(description = "Spec 033: why the customer canceled the paid order", allowableValues = {"CHANGE_OF_PLANS",
+            "WRONG_SHOWTIME", "WRONG_SEATS", "LATE_FOR_THE_SHOWTIME", "OTHER"})
+    private String customerCancelReason;
+    private String customerCancelComment;
     @Schema(description = "One ticket per seat (PAID only)")
     private List<TicketDto> tickets;
     @Schema(description = "Tickets e-mailed to the buyer by CINEGATE-MAILER")

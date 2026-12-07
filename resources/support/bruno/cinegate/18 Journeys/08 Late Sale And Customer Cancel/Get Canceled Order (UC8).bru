@@ -1,0 +1,39 @@
+meta {
+  name: Get Canceled Order (UC8)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("refunded by the partner", function () {
+    expect(res.body.refundedAt).to.not.equal(null);
+  });
+  test("invoice canceled by the partner", function () {
+    expect(res.body.invoiceCanceledAt).to.not.equal(null);
+  });
+}
+
+docs {
+  The partner refunded the charge and canceled the invoice (INVOICE_CANCELED, spec 018; 5 s).
+}

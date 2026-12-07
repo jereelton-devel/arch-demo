@@ -36,6 +36,15 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `version` bigint NOT NULL DEFAULT 0,
   `invoiceNumber` varchar(30) DEFAULT NULL,
   `ticketsSent` bit(1) NOT NULL DEFAULT b'0',
+  `ticketsMailAttempts` int NOT NULL DEFAULT 0,
+  `invoiceCheckedAt` datetime DEFAULT NULL,
+  `invoiceOverdueAt` datetime DEFAULT NULL,
+  `invoiceCanceledAt` datetime DEFAULT NULL,
+  `endsAt` datetime DEFAULT NULL,
+  `lateEntryAcceptedAt` datetime DEFAULT NULL,
+  `paidConfirmedAt` datetime DEFAULT NULL,
+  `customerCancelReason` varchar(30) DEFAULT NULL,
+  `customerCancelComment` varchar(300) DEFAULT NULL,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -88,6 +97,15 @@ CREATE TABLE IF NOT EXISTS `order_partner_events` (
   `processedAt` datetime NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_partner_events` (`partnerId`, `eventId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Lock of the scheduled jobs among the replicas (spec 018, R5): one row per job; the time is the database clock
+CREATE TABLE IF NOT EXISTS `scheduled_locks` (
+  `name` varchar(64) NOT NULL,
+  `lockedUntil` datetime(3) NOT NULL,
+  `lockedAt` datetime(3) NOT NULL,
+  `lockedBy` varchar(255) NOT NULL,
+  PRIMARY KEY (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Database created before spec 003: ddl-auto=update creates the new tables and columns, but does NOT alter existing ones.

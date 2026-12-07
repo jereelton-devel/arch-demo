@@ -59,6 +59,7 @@ public final class IntegrationMapper {
         dto.setPaidAt(charge.getPaidAt());
         dto.setRefundedAt(charge.getRefundedAt());
         dto.setInvoiceNumber(charge.getInvoiceNumber());
+        dto.setInvoiceCanceledAt(charge.getInvoiceCanceledAt());
         return dto;
     }
 
@@ -67,6 +68,7 @@ public final class IntegrationMapper {
         dto.setMovieTitle(showtime.getMovieTitle());
         dto.setRoom(showtime.getRoom());
         dto.setStartsAt(showtime.getStartsAt());
+        dto.setEndsAt(showtime.getEndsAt());
         dto.setPrice(showtime.getPrice().amount());
         dto.setTicketTypes(showtime.getTicketTypes().stream()
                 .map(type -> new TicketTypeDto(type.getCode().value(), type.getLabel(), type.getPrice().amount()))

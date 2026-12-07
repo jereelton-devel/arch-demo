@@ -16,13 +16,24 @@ public class Showtime {
     String movieTitle;
     String room;
     LocalDateTime startsAt;
+    /*end of the showtime told by the partner (spec 033); null if the partner does not tell it*/
+    LocalDateTime endsAt;
     Money price;
     List<TicketType> ticketTypes;
     List<Seat> seats;
 
     public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, Money price,
                     List<TicketType> ticketTypes, List<Seat> seats) {
+        this(id, movieTitle, room, startsAt, null, price, ticketTypes, seats);
+    }
+
+    public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, LocalDateTime endsAt,
+                    Money price, List<TicketType> ticketTypes, List<Seat> seats) {
+        if (endsAt != null && startsAt != null && !endsAt.isAfter(startsAt)) {
+            throw new IllegalArgumentException("endsAt must be after startsAt");
+        }
         this.id = id;
+        this.endsAt = endsAt;
         this.movieTitle = movieTitle;
         this.room = room;
         this.startsAt = startsAt;

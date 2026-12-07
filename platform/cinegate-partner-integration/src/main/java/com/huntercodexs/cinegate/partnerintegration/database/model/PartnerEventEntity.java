@@ -52,7 +52,7 @@ public class PartnerEventEntity {
     @Column(length = 60)
     private String seats;
 
-    /*CHARGE_* and INVOICE_ISSUED (spec 026): charge data, never personal data of the payer*/
+    /*CHARGE_* and INVOICE_* (specs 026 and 018): charge data, never personal data of the payer*/
     @Column(length = 64)
     private String chargeId;
 
@@ -102,7 +102,7 @@ public class PartnerEventEntity {
         return event;
     }
 
-    /** Charge data of a CHARGE_* / INVOICE_ISSUED event (validated by the caller). */
+    /** Charge data of a CHARGE_* / INVOICE_* event (validated by the caller). */
     public PartnerEventEntity withCharge(String chargeId, ChargeMethod method, Money amount, String transactionId,
                                          LocalDateTime paidAt, String invoiceNumber) {
         this.chargeId = chargeId;

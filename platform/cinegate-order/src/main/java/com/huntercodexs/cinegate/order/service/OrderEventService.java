@@ -158,6 +158,9 @@ public class OrderEventService {
             case INVOICE_ISSUED:
                 changed = invoiceIssued(partnerId, reservationCode(event), charge(event, type));
                 break;
+            case INVOICE_CANCELED:
+                changed = invoiceCanceled(partnerId, reservationCode(event), charge(event, type));
+                break;
             default:
                 log.info("Partner " + partnerId + " event " + type + " (showtime " + event.getShowtimeId() + ", seats "
                         + event.getSeats() + "): nothing to change");
@@ -218,6 +221,29 @@ public class OrderEventService {
         return changed;
     }
 
+    /*spec 018 (R4): the partner canceled the invoice of a refunded charge; only the invoice the order has*/
+    private int invoiceCanceled(PartnerId partnerId, ReservationCode code, PartnerCharge charge) {
+        if (charge.getInvoiceNumber() == null) {
+            throw invalid("charge.invoiceNumber required for INVOICE_CANCELED");
+        }
+        int changed = 0;
+        for (OrderEntity order : repository.findByPartnerIdAndReservationCode(partnerId, code)) {
+            if (!order.isCharge(charge.getChargeId())) {
+                continue;
+            }
+            if (order.cancelInvoice(charge.getInvoiceNumber(), charge.getInvoiceCanceledAt(), settlement.now())) {
+                repository.save(order);
+                log.info("Order " + order.getPublicId() + ": invoice " + charge.getInvoiceNumber()
+                        + " canceled by the partner");
+                changed++;
+            } else if (order.getInvoiceCanceledAt() == null) {
+                log.warn("Order " + order.getPublicId() + ": invoice " + charge.getInvoiceNumber()
+                        + " canceled by the partner is not the order invoice (" + order.getInvoiceNumber() + "); ignored");
+            }
+        }
+        return changed;
+    }
+
     private static PartnerCharge charge(PartnerEventDto event, PartnerEventType type) {
         PartnerEventDto.Charge data = event.getCharge();
         if (data == null || data.getChargeId() == null) {
@@ -227,12 +253,14 @@ public class OrderEventService {
             throw invalid("charge.transactionId required for " + type);
         }
         PartnerCharge.Status status = type == PartnerEventType.INVOICE_ISSUED ? PartnerCharge.Status.PAID
+                : type == PartnerEventType.INVOICE_CANCELED ? PartnerCharge.Status.REFUNDED
                 : PartnerCharge.Status.valueOf(type.name().substring("CHARGE_".length()));
         try {
             return new PartnerCharge(ChargeId.of(data.getChargeId()), status,
                     data.getMethod() == null ? null : ChargeMethod.valueOf(data.getMethod()), null, null, null,
                     data.getTransactionId(), data.getPaidAt(),
-                    data.getInvoiceNumber() == null ? null : InvoiceNumber.of(data.getInvoiceNumber()));
+                    data.getInvoiceNumber() == null ? null : InvoiceNumber.of(data.getInvoiceNumber()),
+                    type == PartnerEventType.INVOICE_CANCELED ? event.getOccurredAt() : null);
         } catch (IllegalArgumentException e) {
             throw invalid(e.getMessage());
         }

@@ -1,0 +1,28 @@
+meta {
+  name: Confirm Order (UC8)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}/confirm
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = CONFIRMED", function () {
+    expect(res.body.status).to.equal("CONFIRMED");
+  });
+}

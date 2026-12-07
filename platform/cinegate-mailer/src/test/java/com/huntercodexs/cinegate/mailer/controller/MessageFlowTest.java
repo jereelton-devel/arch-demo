@@ -229,12 +229,16 @@ public class MessageFlowTest {
         assertEquals(500, table.get(1L).getErrorMessage().length());
     }
 
-    /*Current behavior (BACKLOG, spec 002 fase 0): a failure that is not a MailException is not recorded*/
+    /*spec 018, R1 (was 500/4099 without history): a failure that is not a MailException is recorded too*/
     @Test
-    public void nonMailFailureIsUnknownWithoutHistory() throws Exception {
+    public void nonMailFailureIsRecordedAndAnsweredAsBadGateway() throws Exception {
         doThrow(new IllegalStateException("unexpected")).when(mailSender).send(any(SimpleMailMessage.class));
-        error(send(BODY), 500, 4099).andExpect(jsonPath("$.message").value("Unknown error"));
-        assertTrue(table.isEmpty());
+        error(send(BODY), 502, 4004)
+                .andExpect(jsonPath("$.message").value("Email could not be sent (SMTP failure) - message id " + messageId(1)));
+        MessageEntity failed = table.get(1L);
+        assertEquals(MessageStatus.FAILED, failed.getStatus());
+        assertEquals("unexpected", failed.getErrorMessage());
+        assertNull(failed.getSentAt());
     }
 
     /* ---------- read ---------- */

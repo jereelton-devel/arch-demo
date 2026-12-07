@@ -25,4 +25,5 @@ public class SimulatorChargeDto {
     private LocalDateTime paidAt;
     private LocalDateTime refundedAt;
     private String invoiceNumber;
+    private LocalDateTime invoiceCanceledAt;
 }

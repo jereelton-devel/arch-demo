@@ -10,7 +10,8 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
 - **Cadastro de parceiros** (`/partners`, `/partners/{id}`): URL e credenciais nunca são expostas; o parceiro de
   demonstração `CINE-DEMO` (→ PARTNER-SIMULATOR) é criado na subida (`DemoPartnerLoader`).
 - **Saída (plataforma → parceiro)**, via conector (`connectorType`, hoje `SIMULATOR`, header `X-Api-Key`):
-  - `GET /partners/{id}/showtimes` e `/showtimes/{showtimeId}`: sessões, tipos de ingresso e mapa de assentos;
+  - `GET /partners/{id}/showtimes` e `/showtimes/{showtimeId}`: sessões (com o fim, `endsAt`, quando o parceiro o
+    informa; spec 033), tipos de ingresso e mapa de assentos;
   - `POST /partners/{id}/reservations` (com `Idempotency-Key`), `.../{code}/confirm`, `.../{code}/release`: usados
     pelo ORDER (o `confirm` deixou de ser usado pelo ORDER na spec 026: o parceiro vende os assentos ao cobrar);
   - cobrança (spec 026): `POST /partners/{id}/reservations/{code}/charge` (`{amount, method, expiresAt}`: só valor,
@@ -23,7 +24,8 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
     deduplicado por `partnerId` + `eventId` e repassado ao ORDER pela rota interna (com retentativa por job). Tipos:
     `RESERVATION_EXPIRED`, `RESERVATION_RELEASED`, `SHOWTIME_CANCELED`, `SEATS_CHANGED` e, na spec 026,
     `CHARGE_PAID`, `CHARGE_REFUSED`, `CHARGE_EXPIRED`, `CHARGE_REFUNDED`, `INVOICE_ISSUED` (bloco `charge`
-    obrigatório; `CHARGE_PAID` exige meio, valor, `transactionId` e `paidAt`; `INVOICE_ISSUED`, o número da nota);
+    obrigatório; `CHARGE_PAID` exige meio, valor, `transactionId` e `paidAt`; `INVOICE_ISSUED`, o número da nota) e,
+    na spec 018, `INVOICE_CANCELED` (nota cancelada pelo parceiro no estorno; também exige o número da nota);
   - `GET /partners/me/invoices[/{id}]` (spec 016): notas emitidas em nome do parceiro (lista mascarada, detalhe
     completo, via INVOICE). Desde a spec 026 a nota do ingresso é emitida pelo próprio parceiro, e o INVOICE não
     recebe notas novas do fluxo de compra.
@@ -37,7 +39,7 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
 - Ids públicos (spec 025): `{id}` e `id` do parceiro são o `publicId` (UUID); o evento repassado ao ORDER leva o id público do parceiro.
 
 ## Jobs
-`PartnerEventForwardJob`: reenvia ao ORDER os eventos ainda não entregues.
+`PartnerEventForwardJob`: reenvia ao ORDER os eventos ainda não entregues, numa réplica por vez (`JobLock`, spec 018).
 
 ## Erros
 Faixa `8000`–`8099` (ex.: `8008` sem credencial de parceiro, `8010`/`8011` assinatura/janela, `8012` nota não
@@ -52,4 +54,5 @@ das rotas de parceiro, de cobrança e de notas.
 - Só existe o conector `SIMULATOR`. A análise de negócio (L3) prevê um conector `PLATFORM` (parceiro sem sistema
   próprio, que usaria a cobrança da plataforma; BACKLOG).
 - Os segredos dos parceiros ficam em propriedades; o autocadastro do parceiro (L5) exigirá emissão e rotação de credenciais.
-- O job não tem bloqueio entre réplicas (spec 018).
+- O job roda numa réplica por vez (`JobLock`, tabela `scheduled_locks` com o relógio do banco; `partner.job-lock.*`,
+  spec 018).

@@ -1,0 +1,44 @@
+meta {
+  name: Pay Order (UC8)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}/pay
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "method": "PIX"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("lateCharge", (res.body.charge.pixQrCode || "||").split("|")[1]);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = PAYMENT_PENDING", function () {
+    expect(res.body.status).to.equal("PAYMENT_PENDING");
+  });
+}
+
+docs {
+  Late entry already accepted at the reservation: no need to accept it again in the payment.
+}

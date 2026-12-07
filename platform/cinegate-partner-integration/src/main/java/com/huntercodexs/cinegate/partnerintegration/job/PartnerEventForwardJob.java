@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 
 /**
  * Retries the delivery to CINEGATE-ORDER of partner events still PENDING. Only events received some time ago are
- * picked, so the immediate (background) delivery is not raced.
+ * picked, so the immediate (background) delivery is not raced. Only one replica runs a round ({@link JobLock},
+ * spec 018, R5).
  */
 @Slf4j
 @Component
@@ -32,12 +33,28 @@ public class PartnerEventForwardJob {
     @Autowired
     Clock clock;
 
+    @Autowired
+    JobLock jobLock;
+
+    static final String LOCK = "partner-event-forward";
+
     @Value("${partner.events.forward-job.min-age-seconds:30}")
     long minAgeSeconds;
 
     @Scheduled(fixedDelayString = "${partner.events.forward-job.interval-ms:60000}",
             initialDelayString = "${partner.events.forward-job.interval-ms:60000}")
     public void run() {
+        if (!jobLock.tryLock(LOCK)) {
+            return;
+        }
+        try {
+            retry();
+        } finally {
+            jobLock.unlock(LOCK);
+        }
+    }
+
+    void retry() {
         LocalDateTime receivedBefore = LocalDateTime.now(clock).minusSeconds(minAgeSeconds);
         for (PartnerEventEntity event
                 : repository.findTop50ByStatusAndReceivedAtBeforeOrderByIdAsc(PartnerEventStatus.PENDING, receivedBefore)) {

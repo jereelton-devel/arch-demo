@@ -211,6 +211,7 @@ public class PartnerEventFlowTest {
                 PAID.replace("\"method\":\"PIX\"", "\"method\":\"BOLETO\""),
                 PAID.replace("\"paidAt\":\"2026-12-03T11:59:58Z\"", "\"paidAt\":\"yesterday\""),
                 PAID.replace("CHARGE_PAID", "INVOICE_ISSUED").replace(",\"invoiceNumber\":\"NFP-1\"", ""),
+                PAID.replace("CHARGE_PAID", "INVOICE_CANCELED").replace(",\"invoiceNumber\":\"NFP-1\"", ""),
                 PAID.replace(",\"reservationCode\":\"r-1\"", "")};
         for (String body : invalid) {
             send("CINE-DEMO", TS, sign(TS, body), body)
@@ -225,6 +226,19 @@ public class PartnerEventFlowTest {
         String refused = "{\"eventId\":\"ev-11\",\"type\":\"CHARGE_REFUSED\",\"occurredAt\":\"2026-12-03T11:59:59Z\","
                 + "\"showtimeId\":\"1\",\"reservationCode\":\"r-1\",\"charge\":{\"chargeId\":\"c-1\"}}";
         send("CINE-DEMO", TS, sign(TS, refused), refused).andExpect(status().isAccepted());
+    }
+
+    /*spec 018, R4: the partner canceled the invoice of a refunded charge*/
+    @Test
+    public void invoiceCanceledIsAcceptedWithTheInvoiceNumber() throws Exception {
+        String canceled = "{\"eventId\":\"ev-12\",\"type\":\"INVOICE_CANCELED\",\"occurredAt\":\"2026-12-03T11:59:59Z\","
+                + "\"showtimeId\":\"1\",\"reservationCode\":\"r-1\",\"charge\":{\"chargeId\":\"c-1\",\"invoiceNumber\":\"NFP-1\"}}";
+        send("CINE-DEMO", TS, sign(TS, canceled), canceled).andExpect(status().isAccepted());
+        org.mockito.ArgumentCaptor<PartnerEventEntity> saved = org.mockito.ArgumentCaptor.forClass(PartnerEventEntity.class);
+        verify(eventRepository).save(saved.capture());
+        assertEquals(PartnerEventType.INVOICE_CANCELED, saved.getValue().getType());
+        assertEquals("c-1", saved.getValue().getChargeId());
+        assertEquals("NFP-1", saved.getValue().getInvoiceNumber());
     }
 
     @Test

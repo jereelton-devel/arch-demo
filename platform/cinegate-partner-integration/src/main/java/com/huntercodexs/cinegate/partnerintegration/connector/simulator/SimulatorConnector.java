@@ -118,7 +118,7 @@ public class SimulatorConnector implements PartnerConnector {
         return translate(() -> new Charge(dto.getChargeId(), ReservationCode.of(dto.getReservationCode()),
                 ChargeMethod.valueOf(dto.getMethod()), Money.of(dto.getAmount()), ChargeStatus.valueOf(dto.getStatus()),
                 dto.getCheckoutUrl(), dto.getPixQrCode(), dto.getExpiresAt(), dto.getTransactionId(), dto.getPaidAt(),
-                dto.getRefundedAt(), dto.getInvoiceNumber()));
+                dto.getRefundedAt(), dto.getInvoiceNumber(), dto.getInvoiceCanceledAt()));
     }
 
     /*the simulator uses numeric ids: any other id cannot exist there*/
@@ -179,7 +179,7 @@ public class SimulatorConnector implements PartnerConnector {
                 .map(type -> new TicketType(TicketTypeCode.of(type.getCode()), type.getLabel(), Money.of(type.getPrice())))
                 .collect(Collectors.toList());
         return new Showtime(ShowtimeId.of(dto.getId()), dto.getMovieTitle(), dto.getRoom(), dto.getStartsAt(),
-                Money.of(dto.getPrice()), ticketTypes, seats);
+                dto.getEndsAt(), Money.of(dto.getPrice()), ticketTypes, seats);
     }
 
     /*a response that does not fit the platform contract is a partner failure, not a client error*/

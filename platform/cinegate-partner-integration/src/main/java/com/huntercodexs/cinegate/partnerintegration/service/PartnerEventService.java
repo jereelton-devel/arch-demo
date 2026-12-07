@@ -169,7 +169,8 @@ public class PartnerEventService {
         }
     }
 
-    /*spec 026: CHARGE_PAID carries the proof of payment; INVOICE_ISSUED the invoice of the partner*/
+    /*spec 026: CHARGE_PAID carries the proof of payment; INVOICE_ISSUED the invoice of the partner;
+    spec 018: INVOICE_CANCELED the canceled invoice*/
     private static PartnerEventEntity withCharge(PartnerEventEntity received, PartnerEventType type,
                                                  PartnerEventChargeDto charge) {
         if (charge == null || charge.getChargeId() == null || !EVENT_ID.matcher(charge.getChargeId()).matches()) {
@@ -184,7 +185,8 @@ public class PartnerEventService {
                 && (method == null || amount == null || transactionId == null || paidAt == null)) {
             throw invalid("charge.method, amount, transactionId and paidAt required for " + type);
         }
-        if (type == PartnerEventType.INVOICE_ISSUED && invoiceNumber == null) {
+        if ((type == PartnerEventType.INVOICE_ISSUED || type == PartnerEventType.INVOICE_CANCELED)
+                && invoiceNumber == null) {
             throw invalid("charge.invoiceNumber");
         }
         return received.withCharge(charge.getChargeId(), method, amount, transactionId, paidAt, invoiceNumber);

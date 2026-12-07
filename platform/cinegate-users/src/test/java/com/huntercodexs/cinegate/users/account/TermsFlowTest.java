@@ -47,6 +47,16 @@ public class TermsFlowTest {
         assertFalse(terms.isCurrent(null));
     }
 
+    /*spec 033: terms 1.3 tell the late sale and the cancellation window of a paid order*/
+    @Test
+    public void terms13TellTheLateSaleAndTheCancellationWindow() {
+        String content = new TermsService("1.3").current().getContent();
+        assertTrue(content.contains("(versão 1.3)"));
+        assertTrue(content.contains("40 minutos antes do fim"));
+        assertTrue(content.contains("60% dos lugares livres"));
+        assertTrue(content.contains("15 minutos depois da confirmação"));
+    }
+
     @Test
     public void missingTermsStopTheService() {
         for (String version : new String[]{"9.9", "../x", "", null}) {

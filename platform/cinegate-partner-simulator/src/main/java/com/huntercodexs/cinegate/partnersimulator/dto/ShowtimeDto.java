@@ -20,6 +20,9 @@ public class ShowtimeDto {
     private String room;
     private LocalDateTime startsAt;
 
+    @Schema(description = "End of the showtime, UTC (spec 033)")
+    private LocalDateTime endsAt;
+
     @Schema(description = "Full price (INTEIRA) of one seat (BRL)", example = "32.00")
     private BigDecimal price;
 

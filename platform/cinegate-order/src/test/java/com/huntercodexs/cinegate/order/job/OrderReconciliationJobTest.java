@@ -6,6 +6,8 @@ import com.huntercodexs.cinegate.order.config.error.ApiException;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import com.huntercodexs.cinegate.order.database.repository.OrderRepository;
 import com.huntercodexs.cinegate.order.domain.CancelReason;
+import com.huntercodexs.cinegate.order.domain.ChargeMethod;
+import com.huntercodexs.cinegate.order.domain.InvoiceNumber;
 import com.huntercodexs.cinegate.order.domain.OrderStatus;
 import com.huntercodexs.cinegate.order.domain.PartnerCharge;
 import com.huntercodexs.cinegate.order.domain.ReservationCode;
@@ -36,12 +38,13 @@ public class OrderReconciliationJobTest {
     private OrderRepository repository;
     private PartnerIntegrationClient partnerClient;
     private OrderSettlement settlement;
+    private MailerClient mailerClient;
 
     @Before
     public void setUp() {
         repository = mock(OrderRepository.class);
         partnerClient = mock(PartnerIntegrationClient.class);
-        MailerClient mailerClient = mock(MailerClient.class);
+        mailerClient = mock(MailerClient.class);
         when(repository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mailerClient.send(any(), any(), any())).thenReturn(true);
         settlement = settlement(repository, partnerClient, mailerClient, LATER);
@@ -54,6 +57,25 @@ public class OrderReconciliationJobTest {
         job.settlement = settlement;
         job.events = events;
         job.partnerClient = partnerClient;
+        job.jobLock = mock(JobLock.class);
+        when(job.jobLock.tryLock(OrderReconciliationJob.LOCK)).thenReturn(true);
+    }
+
+    /*paid in the partner, tickets e-mail not sent (MAILER failed)*/
+    private static OrderEntity paidWithoutTickets(long id) {
+        OrderEntity order = pending(id);
+        order.markPaid(charge(PartnerCharge.Status.PAID), NOW);
+        return order;
+    }
+
+    private static PartnerCharge chargeWith(PartnerCharge.Status status, InvoiceNumber invoice, LocalDateTime canceledAt) {
+        return new PartnerCharge(CHARGE, status, ChargeMethod.PIX, null, null, EXPIRES, "TX-1", NOW.plusMinutes(1),
+                invoice, canceledAt);
+    }
+
+    private void invoicePending(LocalDateTime now, OrderEntity... orders) {
+        when(repository.findInvoicePending(OrderStatus.PAID, now.minusSeconds(300), now.minusSeconds(600)))
+                .thenReturn(Arrays.asList(orders));
     }
 
     private void pendingOrders(OrderEntity... orders) {
@@ -149,5 +171,144 @@ public class OrderReconciliationJobTest {
 
         assertEquals(OrderStatus.PAYMENT_PENDING, unreachable.getStatus());
         assertEquals(CancelReason.PAYMENT_REFUSED, refused.getCancelReason());
+    }
+
+    /* ---------------- spec 018: after-sale consistency ---------------- */
+
+    /*R2 (bug: the reconciliation never sent the tickets e-mail again after a MAILER failure)*/
+    @Test
+    public void ticketsEmailThatFailedIsSentAgain() {
+        OrderEntity order = paidWithoutTickets(3L);
+        when(repository.findByStatusAndTicketsSentFalseAndTicketsMailAttemptsLessThanAndUpdatedAtLessThanEqual(
+                OrderStatus.PAID, 10, LATER.minusSeconds(60))).thenReturn(Collections.singletonList(order));
+        when(mailerClient.send(any(), any(), any())).thenReturn(false).thenReturn(true);
+
+        assertEquals(0, job.reconcile());
+        assertFalse(order.isTicketsSent());
+        assertEquals(1, order.getTicketsMailAttempts());
+
+        assertEquals(1, job.reconcile());
+        assertTrue(order.isTicketsSent());
+        verify(mailerClient, times(2)).send(eq(order.getUserId()), any(), any());
+    }
+
+    @Test
+    public void ticketsEmailStopsAtTheAttemptLimit() {
+        ReflectionTestUtils.setField(settlement, "ticketsMailMaxAttempts", 2);
+        OrderEntity order = paidWithoutTickets(3L);
+        when(mailerClient.send(any(), any(), any())).thenReturn(false);
+
+        settlement.completePaid(order);
+        settlement.completePaid(order);
+
+        assertEquals(2, order.getTicketsMailAttempts());
+        assertFalse(order.isTicketsSent());
+        assertEquals(OrderStatus.PAID, order.getStatus());
+        job.reconcile();
+        verify(repository).findByStatusAndTicketsSentFalseAndTicketsMailAttemptsLessThanAndUpdatedAtLessThanEqual(
+                OrderStatus.PAID, 2, LATER.minusSeconds(60));
+    }
+
+    /*R3: the INVOICE_ISSUED event was lost; the charge in the partner tells the invoice*/
+    @Test
+    public void lostInvoiceIsRecoveredFromTheCharge() {
+        OrderEntity order = paidWithoutTickets(3L);
+        order.markTicketsSent(NOW);
+        invoicePending(LATER, order);
+        when(partnerClient.charge(PARTNER, CODE)).thenReturn(chargeWith(PartnerCharge.Status.PAID, PARTNER_INVOICE, null));
+
+        assertEquals(1, job.reconcile());
+
+        assertEquals(PARTNER_INVOICE, order.getInvoiceNumber());
+        assertEquals(LATER, order.getInvoiceCheckedAt());
+        assertFalse(order.isInvoiceOverdue());
+        verify(repository).save(order);
+    }
+
+    @Test
+    public void invoiceStillMissingIsOverdueAfterTheMaximumWait() {
+        OrderEntity order = paidWithoutTickets(3L);
+        when(partnerClient.charge(PARTNER, CODE)).thenReturn(chargeWith(PartnerCharge.Status.PAID, null, null));
+
+        LocalDateTime beforeTheEnd = NOW.plusMinutes(1).plusSeconds(86399);
+        at(settlement, beforeTheEnd);
+        invoicePending(beforeTheEnd, order);
+        assertEquals(0, job.reconcile());
+        assertEquals(beforeTheEnd, order.getInvoiceCheckedAt());
+        assertFalse(order.isInvoiceOverdue());
+
+        LocalDateTime end = NOW.plusMinutes(1).plusSeconds(86400);
+        at(settlement, end);
+        invoicePending(end, order);
+        assertEquals(1, job.reconcile());
+        assertTrue(order.isInvoiceOverdue());
+        assertEquals(end, order.getInvoiceOverdueAt());
+
+        /*a late INVOICE_ISSUED still attaches the invoice and clears the mark*/
+        assertTrue(order.attachInvoice(PARTNER_INVOICE, end));
+        assertFalse(order.isInvoiceOverdue());
+    }
+
+    @Test
+    public void partnerUnreachableOnlyRecordsTheLookup() {
+        OrderEntity order = paidWithoutTickets(3L);
+        invoicePending(LATER, order);
+        when(partnerClient.charge(PARTNER, CODE)).thenThrow(new ApiException(ApiError.PARTNER_INTEGRATION_FAIL));
+
+        assertEquals(0, job.reconcile());
+
+        assertEquals(LATER, order.getInvoiceCheckedAt());
+        assertNull(order.getInvoiceNumber());
+        assertFalse(order.isInvoiceOverdue());
+    }
+
+    /*R4: the INVOICE_CANCELED event was lost; the refunded charge tells the canceled invoice*/
+    @Test
+    public void lostInvoiceCancellationIsRecoveredFromTheCharge() {
+        OrderEntity order = paid(3L);
+        order.refundForCanceledShowtime(NOW);
+        order.refunded(NOW);
+        assertTrue(order.isInvoicePending());
+        invoicePending(LATER, order);
+        LocalDateTime canceledAt = NOW.plusSeconds(5);
+        when(partnerClient.charge(PARTNER, CODE))
+                .thenReturn(chargeWith(PartnerCharge.Status.REFUNDED, PARTNER_INVOICE, canceledAt));
+
+        assertEquals(1, job.reconcile());
+
+        assertEquals(canceledAt, order.getInvoiceCanceledAt());
+        assertFalse(order.isInvoicePending());
+    }
+
+    @Test
+    public void cancellationOfAnotherInvoiceIsIgnored() {
+        OrderEntity order = paid(3L);
+        order.refundForCanceledShowtime(NOW);
+        order.refunded(NOW);
+        invoicePending(LATER, order);
+        when(partnerClient.charge(PARTNER, CODE)).thenReturn(
+                chargeWith(PartnerCharge.Status.REFUNDED, InvoiceNumber.of("NFP-OTHER001"), NOW.plusSeconds(5)));
+
+        assertEquals(0, job.reconcile());
+        assertNull(order.getInvoiceCanceledAt());
+    }
+
+    /*R5: only the replica with the lock runs the round, and frees it even after a failure*/
+    @Test
+    public void runsOnlyWithTheLockAndFreesIt() {
+        when(job.jobLock.tryLock(OrderReconciliationJob.LOCK)).thenReturn(false);
+        job.run();
+        verifyZeroInteractions(repository);
+        verify(job.jobLock, never()).unlock(any());
+
+        when(job.jobLock.tryLock(OrderReconciliationJob.LOCK)).thenReturn(true);
+        when(repository.findByStatusInAndExpiresAtLessThanEqual(any(), any()))
+                .thenThrow(new IllegalStateException("database down"));
+        try {
+            job.run();
+        } catch (IllegalStateException expected) {
+            // the round fails; the lock is freed anyway
+        }
+        verify(job.jobLock).unlock(OrderReconciliationJob.LOCK);
     }
 }

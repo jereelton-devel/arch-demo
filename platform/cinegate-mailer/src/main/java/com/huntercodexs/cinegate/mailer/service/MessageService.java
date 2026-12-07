@@ -14,7 +14,6 @@ import com.huntercodexs.cinegate.mailer.mapper.MessageMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -63,7 +62,8 @@ public class MessageService {
             mailSender.send(mail);
             entity.setStatus(MessageStatus.SENT);
             entity.setSentAt(LocalDateTime.now(ZoneOffset.UTC).withNano(0));
-        } catch (MailException e) {
+        } catch (RuntimeException e) {
+            /*spec 018, R1: any send failure (not only MailException) is kept in the history*/
             log.error("Email to user " + user.getId() + " failed: " + e.getMessage());
             entity.setStatus(MessageStatus.FAILED);
             entity.setErrorMessage(truncate(e.getMessage(), 500));

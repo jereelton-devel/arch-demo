@@ -1,0 +1,48 @@
+meta {
+  name: Cancel Paid Order (UC8)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders/{{lateOrder}}/cancel
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "reason": "LATE_FOR_THE_SHOWTIME",
+    "comment": "Traffic"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("status = REFUNDED", function () {
+    expect(res.body.status).to.equal("REFUNDED");
+  });
+  test("cancelReason = CUSTOMER", function () {
+    expect(res.body.cancelReason).to.equal("CUSTOMER");
+  });
+  test("customerCancelReason", function () {
+    expect(res.body.customerCancelReason).to.equal("LATE_FOR_THE_SHOWTIME");
+  });
+  test("refund asked", function () {
+    expect(res.body.refundRequestedAt).to.not.equal(null);
+  });
+}
+
+docs {
+  Within 15 min of the payment: REFUNDED and the refund asked to the partner. The reason stays in the platform.
+}

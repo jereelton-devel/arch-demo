@@ -1,0 +1,31 @@
+meta {
+  name: Box Office Sells Four Seats
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/showtimes/{{lateShowtimeId}}/box-office-sales
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "seats": ["A1", "A2", "A3", "A4"]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Demo (simulator): 4 of 10 seats sold at the box office, 60% of the room still free.
+}

@@ -197,6 +197,42 @@ public class ChargeServiceTest {
         assertNotNull(stored.get().getRefundedAt());
     }
 
+    /*spec 018, R4: the partner cancels the invoice of a refunded charge and announces it once*/
+    @Test
+    public void refundCancelsTheInvoiceAndAnnouncesIt() {
+        String chargeId = service.request(code(), request("CREDIT_CARD")).getChargeId();
+        String invoice = service.pay(chargeId, true, true, false).getInvoiceNumber();
+
+        ChargeDto refunded = service.refund(code());
+        service.refund(code());
+
+        assertEquals(NOW_LOCAL, refunded.getInvoiceCanceledAt());
+        assertEquals(invoice, refunded.getInvoiceNumber());
+        ArgumentCaptor<PartnerEvent> events = ArgumentCaptor.forClass(PartnerEvent.class);
+        verify(service.events, times(3)).publishAfterCommit(events.capture());
+        assertEquals(PartnerEventType.CHARGE_REFUNDED, events.getAllValues().get(1).getType());
+        PartnerEvent canceled = events.getAllValues().get(2);
+        assertEquals(PartnerEventType.INVOICE_CANCELED, canceled.getType());
+        assertEquals(chargeId, canceled.getCharge().getChargeId());
+        assertEquals(invoice, canceled.getCharge().getInvoiceNumber());
+    }
+
+    @Test
+    public void invoiceIssuedAfterTheRefundIsBornCanceled() {
+        String chargeId = service.request(code(), request("PIX")).getChargeId();
+        service.pay(chargeId, true, false, false);
+        assertNull(service.refund(code()).getInvoiceCanceledAt());
+
+        ChargeDto issued = service.issueInvoice(chargeId);
+
+        assertNotNull(issued.getInvoiceNumber());
+        assertEquals(NOW_LOCAL, issued.getInvoiceCanceledAt());
+        ArgumentCaptor<PartnerEvent> events = ArgumentCaptor.forClass(PartnerEvent.class);
+        verify(service.events, times(4)).publishAfterCommit(events.capture());
+        assertEquals(PartnerEventType.INVOICE_ISSUED, events.getAllValues().get(2).getType());
+        assertEquals(PartnerEventType.INVOICE_CANCELED, events.getAllValues().get(3).getType());
+    }
+
     @Test
     public void pendingChargeExpiresWithTheReservation() {
         service.request(code(), request("PIX"));

@@ -194,10 +194,24 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **V8 — Nota do ingresso.** A nota fiscal do ingresso é emitida pelo parceiro; a caixa do INVOICE deixa de
   aparecer como passo da compra.
 
+### Consistência do pós-venda (spec 018)
+
+- [ ] **V9 — Evento `INVOICE_CANCELED`.** Na seta de eventos do parceiro (V7), acrescentar `INVOICE_CANCELED` (nota
+  cancelada pelo parceiro no estorno).
+- [ ] **V10 — Reconciliação do ORDER.** Na nota do job (V1), além de expirar e reenviar estorno: reenvia o e-mail de
+  ingressos que falhou e busca no parceiro a nota (ou o cancelamento dela) que não chegou.
+- [ ] **V11 — Bloqueio dos jobs.** ORDER e PARTNER-INTEGRATION: "job numa réplica por vez (tabela `scheduled_locks`
+  no próprio banco)". Opcional, como legenda geral dos jobs.
+- [ ] **V12 — Horário da sessão e cancelamento pelo cliente (spec 033).** Na seta ORDER → PARTNER-INTEGRATION →
+  parceiro (consulta da sessão), anotar "fim da sessão (`endsAt`)"; no ORDER, legenda "venda até 40 min antes do fim;
+  depois do início, com aceite e sala ≥ 60% livre; cancelamento pago em 15 min → estorno pedido ao parceiro". Opcional.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-06 | Spec 033: item V12 (fim da sessão, venda com o filme começado, cancelamento pelo cliente); diagrama não alterado |
+| 2026-12-06 | Spec 018: itens V9–V11 (evento `INVOICE_CANCELED`, reconciliação do pós-venda, bloqueio dos jobs); diagrama não alterado |
 | 2026-12-06 | Spec 026: itens V5–V8 (cobrança pelo parceiro; ORDER sem PAYMENT/INVOICE); diagrama não alterado |
 | 2026-12-06 | Spec 023: item C1 (CEP somente síncrono); diagrama não alterado |
 | 2026-12-04 | Spec 019: itens N3–N5 (renomeação para CineGate); diagrama e imagens não alterados |

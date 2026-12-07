@@ -1,0 +1,40 @@
+meta {
+  name: Reserve Without Accepting (UC8)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{journeyToken}}
+}
+
+body:json {
+  {
+    "partnerId": "{{partnerId}}",
+    "showtimeId": "{{lateShowtimeId}}",
+    "seats": ["A5"]
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode 5026", function () {
+    expect(res.body.errorCode).to.equal(5026);
+  });
+}
+
+docs {
+  The showtime already started: the customer must accept the late entry (5026).
+}

@@ -28,7 +28,8 @@ Faixa `7000`–`7099` (ex.: `7001` nota de outro parceiro, `7002` nota repetida)
 40 testes (cifra, máscara, domínio, fluxo e rotas internas).
 
 ## Pontos de atenção
-- Não há cancelamento de nota no estorno (spec 018).
+- Não há cancelamento de nota no estorno. Desde a spec 026 a nota do ingresso é do parceiro, que a cancela no estorno
+  (`INVOICE_CANCELED`, spec 018).
 - **Fora do fluxo de compra desde a spec 026 (D1):** a nota do ingresso é emitida pelo parceiro, que vende e cobra;
   o pedido guarda só o número (`INVOICE_ISSUED`). Este serviço fica (D9) como base da nota da **fatura da plataforma
   ao parceiro** (faturamento, specs 030/031) e do modo `PLATFORM`. As notas já emitidas continuam consultáveis.

@@ -107,13 +107,22 @@ Externos: ViaCEP (`viacep.com.br`, HTTPS) e Mailpit local (SMTP :1025, UI :8025)
      parceiro (`refundCharge`), confirmado pela resposta ou por `CHARGE_REFUNDED`.
 4. `POST /orders/{id}/cancel`: só `RESERVED`/`CONFIRMED`; libera os assentos → `CANCELED(CUSTOMER)`.
 5. Parceiro → plataforma: o simulador envia eventos (`RESERVATION_EXPIRED`, `RESERVATION_RELEASED`,
-   `SHOWTIME_CANCELED`, `SEATS_CHANGED` e os da cobrança, `CHARGE_*` e `INVOICE_ISSUED`) ao ROUTER com `client_credentials` + `PTN-CINE-DEMO` e assinatura HMAC; o
+   `SHOWTIME_CANCELED`, `SEATS_CHANGED` e os da cobrança, `CHARGE_*`, `INVOICE_ISSUED` e `INVOICE_CANCELED`) ao ROUTER com `client_credentials` + `PTN-CINE-DEMO` e assinatura HMAC; o
    PARTNER-INTEGRATION verifica, grava (`partner_events`) e repassa ao ORDER (`POST /internal/partner-events`), que
    aplica a cobrança, cancela os pedidos abertos e pede ao parceiro o estorno dos pagos de sessão cancelada
    (`REFUNDED`).
 6. Reconciliação do ORDER (60 s): reservas vencidas → `CANCELED(EXPIRED)`; cobrança sem evento → consulta a cobrança
-   no parceiro; estornos pendentes → pede de novo. O parceiro também consulta seus dados pela plataforma (`GET /partners/me`, sessões e
+   no parceiro; estornos pendentes → pede de novo; e-mail de ingressos que falhou → reenvia (até 10 vezes); nota do
+   parceiro (ou o cancelamento dela após um estorno) que não chegou → consulta a cobrança, `invoiceOverdue` depois de
+   1 dia (spec 018). Os jobs do ORDER e do PARTNER-INTEGRATION rodam numa réplica por vez (`JobLock`, tabela
+   `scheduled_locks` no próprio banco, relógio do banco). O parceiro também consulta seus dados pela plataforma (`GET /partners/me`, sessões e
    reservas) com `PTN-CINE-DEMO`.
+
+Horário da sessão (spec 033, `SalesRules`): o parceiro informa o fim da sessão (`endsAt`); a reserva fecha 40 min antes
+do fim (sem `endsAt`, no início; `5025`); depois do início exige o aceite do cliente (`lateEntryAccepted`, `5026`) e a
+sala com ≥ 60% dos assentos `AVAILABLE` (`5027`); o prazo da cobrança é o menor entre o fim da reserva e 30 min antes do
+fim. O cliente cancela um pedido `PAID` em até 15 min após `paidConfirmedAt`, com motivo (`PAID → REFUNDED`,
+`CUSTOMER`; estorno pedido ao parceiro; `5028` fora da janela).
 
 Transições (`OrderStatus.canChangeTo`): `RESERVED → CONFIRMED | CANCELED`; `CONFIRMED → PAYMENT_PENDING | CANCELED`
 (spec 026: sem `CONFIRMED → PAID` direto); `PAYMENT_PENDING → PAID | CANCELED`; `PAID → REFUNDED`.

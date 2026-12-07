@@ -37,6 +37,10 @@ public class ShowtimeEntity {
     @Column(nullable = false)
     private LocalDateTime startsAt;
 
+    /*length of the showtime (spec 033): the end is told to the platform (sales close before it)*/
+    @Column(nullable = false, columnDefinition = "int not null default 120")
+    private int durationMinutes;
+
     /*Full price (INTEIRA); the price of each ticket type is in ticketTypes*/
     @Convert(converter = MoneyConverter.class)
     @Column(nullable = false, precision = 10, scale = 2)
@@ -55,9 +59,20 @@ public class ShowtimeEntity {
     @OrderColumn(name = "position")
     private List<TicketType> ticketTypes = new ArrayList<>();
 
+    public static final int DEFAULT_DURATION_MINUTES = 120;
+
     public static ShowtimeEntity create(String movieTitle, String room, LocalDateTime startsAt, Money price,
                                         RoomLayout layout) {
+        return create(movieTitle, room, startsAt, DEFAULT_DURATION_MINUTES, price, layout);
+    }
+
+    public static ShowtimeEntity create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
+                                        Money price, RoomLayout layout) {
+        if (durationMinutes < 1) {
+            throw new IllegalArgumentException("durationMinutes");
+        }
         ShowtimeEntity showtime = new ShowtimeEntity();
+        showtime.durationMinutes = durationMinutes;
         showtime.movieTitle = movieTitle;
         showtime.room = room;
         showtime.startsAt = startsAt;
@@ -66,6 +81,11 @@ public class ShowtimeEntity {
         layout.seatCodes().forEach(code -> showtime.seats.add(new SeatEntity(showtime, code, layout.kindOf(code))));
         showtime.ticketTypes.addAll(TicketType.defaults(price));
         return showtime;
+    }
+
+    /** End of the showtime (spec 033); rows created before it have the default length. */
+    public LocalDateTime getEndsAt() {
+        return startsAt.plusMinutes(durationMinutes > 0 ? durationMinutes : DEFAULT_DURATION_MINUTES);
     }
 
     public List<SeatEntity> getSeats() {

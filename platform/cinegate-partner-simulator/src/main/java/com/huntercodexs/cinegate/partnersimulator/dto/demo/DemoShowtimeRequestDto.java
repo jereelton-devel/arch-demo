@@ -29,6 +29,11 @@ public class DemoShowtimeRequestDto {
     @Schema(description = "Start, UTC (tomorrow at 20:00)", example = "2026-12-24T20:00:00")
     private LocalDateTime startsAt;
 
+    @Schema(description = "Length in minutes (120); the end is startsAt + duration (spec 033)", example = "120")
+    @Min(1)
+    @Max(600)
+    private Integer durationMinutes;
+
     @Schema(description = "Full price (30.00)", example = "30.00")
     @DecimalMin("0.01")
     private BigDecimal price;

@@ -47,6 +47,10 @@ tests {
   test("no tickets", function () {
     expect(res.body.tickets.length).to.equal(0);
   });
+  test("no invoice in the order (late charge, spec 018)", function () {
+    expect(res.body.invoiceNumber == null).to.equal(true);
+    expect(res.body.invoiceOverdue).to.equal(false);
+  });
 }
 
 docs {

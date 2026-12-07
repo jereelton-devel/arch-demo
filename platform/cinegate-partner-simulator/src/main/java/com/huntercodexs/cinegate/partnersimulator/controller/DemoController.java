@@ -11,6 +11,7 @@ import com.huntercodexs.cinegate.partnersimulator.demo.FaultOperation;
 import com.huntercodexs.cinegate.partnersimulator.demo.FaultRegistry;
 import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.RoomLayout;
+import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.dto.ShowtimeDetailDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.demo.DemoEventRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.demo.DemoEventResultDto;
@@ -102,6 +103,8 @@ public class DemoController {
                 orDefault(request.getMovieTitle(), DEFAULT_TITLE),
                 orDefault(request.getRoom(), DEFAULT_ROOM),
                 startsAt,
+                request.getDurationMinutes() == null ? ShowtimeEntity.DEFAULT_DURATION_MINUTES
+                        : request.getDurationMinutes(),
                 Money.of(request.getPrice() == null ? DEFAULT_PRICE : request.getPrice()),
                 RoomLayout.of(request.getRows() == null ? DEFAULT_ROWS : request.getRows(),
                         request.getSeatsPerRow() == null ? DEFAULT_SEATS_PER_ROW : request.getSeatsPerRow()));

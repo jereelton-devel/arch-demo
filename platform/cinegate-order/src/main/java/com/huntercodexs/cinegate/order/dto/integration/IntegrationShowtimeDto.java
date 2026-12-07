@@ -21,6 +21,7 @@ public class IntegrationShowtimeDto {
     private String id;
     private String movieTitle;
     private LocalDateTime startsAt;
+    private LocalDateTime endsAt;
     private BigDecimal price;
     private List<IntegrationTicketTypeDto> ticketTypes = new ArrayList<>();
     private List<IntegrationSeatDto> seats = new ArrayList<>();
