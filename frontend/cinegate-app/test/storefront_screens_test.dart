@@ -165,41 +165,22 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('movie page: "Comprar ingressos" takes to the choice of the cinema and the time', (tester) async {
-    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(1400, 700));
-    final section = find.text('Escolha o cinema e o horário');
-    final buy = find.byKey(const ValueKey('movie-buy'));
-    expect(find.byKey(const ValueKey('movie-buy-bar')), findsNothing);
-    expect(tester.widget<ButtonStyleButton>(buy).enabled, isTrue);
+  testWidgets('movie page: "Comprar" right below the time, date and price of each showtime opens the seats',
+      (tester) async {
+    await open(tester, '/movies/o-ultimo-algoritmo');
+    for (final id in ['1', '9']) {
+      final buy = find.byKey(ValueKey('buy-$id'));
+      expect(find.descendant(of: find.byKey(ValueKey('showtime-$id')), matching: buy), findsOneWidget);
+      final price = find.descendant(of: find.byKey(ValueKey('showtime-$id')), matching: find.textContaining('a partir de'));
+      expect(tester.getTopLeft(buy).dy, greaterThan(tester.getBottomLeft(price).dy));
+    }
 
-    /*the button is in the header, the section further down*/
-    await tester.ensureVisible(buy);
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(section).dy, greaterThan(tester.getTopLeft(buy).dy));
-
-    await tester.tap(buy);
-    await tester.pumpAndSettle();
-    /*the section is now at the top of the screen*/
-    final top = tester.getTopLeft(section).dy;
-    expect(top, greaterThanOrEqualTo(0));
-    expect(top, lessThan(120));
+    await tester.tap(find.byKey(const ValueKey('buy-9')));
+    await settle(tester);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/partners/$centroId/showtimes/9');
   });
 
-  testWidgets('movie page on a phone: the purchase stays in a bar at the bottom', (tester) async {
-    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(400, 800));
-    final bar = find.byKey(const ValueKey('movie-buy-bar'));
-    expect(bar, findsOneWidget);
-    expect(find.descendant(of: bar, matching: find.byKey(const ValueKey('movie-buy'))), findsOneWidget);
-    expect(find.descendant(of: bar, matching: find.textContaining('a partir de')), findsOneWidget);
-    /*one button only: the header does not repeat it*/
-    expect(find.byKey(const ValueKey('movie-buy')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('movie-buy')));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Escolha o cinema e o horário')).dy, lessThan(800));
-  });
-
-  testWidgets('movie page with no showtime on sale: "Vendas encerradas", disabled', (tester) async {
+  testWidgets('movie page: a showtime whose sale is closed has no "Comprar"', (tester) async {
     api.showtimesByPartner = {
       partnerId: [
         showtime(
@@ -211,9 +192,36 @@ void main() {
       centroId: [],
     };
     await open(tester, '/movies/fim-de-sessao');
-    final button = find.byKey(const ValueKey('movie-buy'));
-    expect(find.descendant(of: button, matching: find.text('Vendas encerradas')), findsOneWidget);
-    expect(tester.widget<ButtonStyleButton>(button).enabled, isFalse);
+    expect(find.byKey(const ValueKey('showtime-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('buy-1')), findsNothing);
+  });
+
+  void withSheet() => api.showtimesByPartner = {
+        partnerId: [
+          showtime(
+            id: '1',
+            title: 'O Último Algoritmo',
+            movie: const MovieDetails(synopsis: 'Uma IA esquecida.', director: 'Helena Vasconcelos'),
+          ),
+        ],
+        centroId: [],
+      };
+
+  testWidgets('movie page on a desktop: the synopsis floats to the right of the movie', (tester) async {
+    withSheet();
+    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(1400, 1200));
+    final title = find.text('O Último Algoritmo');
+    final about = find.byKey(const ValueKey('movie-about'));
+    expect(tester.getTopLeft(about).dx, greaterThan(tester.getTopRight(title).dx));
+    expect(tester.getTopLeft(about).dy, lessThan(tester.getBottomLeft(title).dy));
+  });
+
+  testWidgets('movie page on a phone: the synopsis below the movie', (tester) async {
+    withSheet();
+    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(400, 1600));
+    final about = find.byKey(const ValueKey('movie-about'));
+    expect(tester.getTopLeft(about).dy, greaterThan(tester.getBottomLeft(find.text('1 cinema')).dy));
+    expect(tester.getTopLeft(about).dx, lessThan(50));
   });
 
   testWidgets('movie page without a sheet: only what exists, no empty block (R14)', (tester) async {

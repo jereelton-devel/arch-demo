@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_services.dart';
-import '../../domain/formats.dart';
 import '../../domain/storefront.dart';
 import '../../l10n_gen.dart';
 import '../../models/catalog.dart';
@@ -43,35 +42,19 @@ class MovieScreen extends StatelessWidget {
       });
 }
 
-class _MovieView extends StatefulWidget {
+class _MovieView extends StatelessWidget {
   const _MovieView({required this.movie, required this.page});
 
   final Movie movie;
   final int page;
 
   @override
-  State<_MovieView> createState() => _MovieViewState();
-}
-
-class _MovieViewState extends State<_MovieView> {
-  /*"Escolha o cinema e o horário": where "Comprar ingressos" leads*/
-  final _showtimesKey = GlobalKey();
-
-  void _goToShowtimes() {
-    final target = _showtimesKey.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final movie = widget.movie;
-    final page = widget.page;
     final l = AppLocalizations.of(context);
-    final onSale = movie.nextOnSale(context.read<AppServices>().now()) != null;
-    final buy = BuyButton(onSale: onSale, onPressed: _goToShowtimes);
-    final narrow = MediaQuery.sizeOf(context).width < 640;
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 640;
+    /*on a desktop the synopsis and the credits float to the right of the movie*/
+    final wide = width >= 1000;
     final city = context.watch<CityChoice>().city;
     final cinemas = movie.cinemas;
     final here = [for (final c in cinemas) if (city == null || city.has(c)) c];
@@ -81,10 +64,12 @@ class _MovieViewState extends State<_MovieView> {
     final banner = movie.bannerUrl;
     final details = movie.details;
     final original = details?.originalTitle;
-    final header = Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    final about = details == null ? null : MovieAbout(details: details);
+    final header = Row(crossAxisAlignment: wide ? CrossAxisAlignment.start : CrossAxisAlignment.end, children: [
       Poster(title: movie.title, url: movie.posterUrl, width: narrow ? 110 : 160),
       const SizedBox(width: 20),
       Expanded(
+        flex: 5,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(movie.title, style: Theme.of(context).textTheme.displaySmall),
           if (original != null && slugOf(original) != movie.slug)
@@ -97,17 +82,18 @@ class _MovieViewState extends State<_MovieView> {
           MovieFacts(movie: movie),
           const SizedBox(height: 8),
           Text(l.movieCinemas(cinemas.length), style: const TextStyle(color: Tokens.textSecondary)),
-          const SizedBox(height: 14),
-          Wrap(spacing: 12, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (!narrow) buy,
-            if (details?.trailerUrl != null) TrailerButton(title: movie.title, url: details!.trailerUrl!),
-          ]),
+          if (details?.trailerUrl != null) ...[
+            const SizedBox(height: 12),
+            TrailerButton(title: movie.title, url: details!.trailerUrl!),
+          ],
         ]),
       ),
+      if (wide && about != null) ...[
+        const SizedBox(width: 40),
+        Expanded(flex: 6, child: about),
+      ],
     ]);
     return AppShell(
-      /*on a phone the purchase stays at hand while the synopsis is read*/
-      bottom: narrow ? _BuyBar(price: movie.lowestPrice, onSale: onSale, button: buy) : null,
       header: banner == null
           ? null
           : ClipRRect(
@@ -121,12 +107,12 @@ class _MovieViewState extends State<_MovieView> {
         every: const Duration(seconds: 30),
         builder: (context, now) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           header,
-          if (details != null) ...[
+          if (!wide && about != null) ...[
             const SizedBox(height: 24),
-            MovieAbout(details: details),
+            about,
           ],
           const SizedBox(height: 28),
-          Text(l.movieChooseCinema, key: _showtimesKey, style: Theme.of(context).textTheme.titleLarge),
+          Text(l.movieChooseCinema, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           for (final cinema in current.items) ...[
             if (elsewhere.isNotEmpty && here.isNotEmpty && cinema == elsewhere.first)
@@ -176,54 +162,4 @@ class _CinemaShowtimes extends StatelessWidget {
           PagedShowtimes(showtimes: showtimes, now: now),
         ]),
       );
-}
-
-/// "Comprar ingressos": takes to the choice of the cinema and the time; "Vendas encerradas" when no showtime is on sale.
-class BuyButton extends StatelessWidget {
-  const BuyButton({super.key, required this.onSale, required this.onPressed});
-
-  final bool onSale;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return FilledButton.icon(
-      key: const ValueKey('movie-buy'),
-      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16)),
-      icon: const Icon(Icons.confirmation_number_rounded),
-      label: Text(onSale ? l.movieBuy : l.movieSalesClosed),
-      onPressed: onSale ? onPressed : null,
-    );
-  }
-}
-
-class _BuyBar extends StatelessWidget {
-  const _BuyBar({required this.price, required this.onSale, required this.button});
-
-  final double price;
-  final bool onSale;
-  final Widget button;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Container(
-      key: const ValueKey('movie-buy-bar'),
-      color: Tokens.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: SafeArea(
-        child: Row(children: [
-          if (onSale)
-            Expanded(
-              child: Text(l.fromPrice(formatMoney(price)),
-                  style: const TextStyle(color: Tokens.accent, fontWeight: FontWeight.w600)),
-            )
-          else
-            const Spacer(),
-          button,
-        ]),
-      ),
-    );
-  }
 }

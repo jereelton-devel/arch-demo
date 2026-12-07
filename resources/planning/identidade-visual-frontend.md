@@ -83,9 +83,10 @@ estado tem também ícone ou padrão, para quem não distingue cores.
   - **Rodapé:** fundo `surface` com borda `divider` em cima; logo e frase da marca, colunas Navegue / Sua conta /
     Institucional (títulos em Bebas Neue, links em `textSecondary`), e a linha final com o © e o aviso de plataforma
     demonstrativa. Em página curta fica no fim da tela; no celular as colunas quebram em linhas.
-  - **Comprar ingressos (página do filme):** botão principal (`primary`, ícone de ingresso) no cabeçalho, ao lado do
-    Trailer (contornado); no celular vai para uma barra fixa `surface` no rodapé da tela, com "a partir de R$" em
-    `accent`. Desativado, "Vendas encerradas", sem sessão à venda.
+  - **Página do filme:** pôster, título, classificação, detalhes e o Trailer (contornado). No desktop (≥ 1000 px) a
+    sinopse e os créditos ficam numa coluna à direita; no celular, embaixo.
+  - **Cartão do horário:** hora, data e sala, preço "a partir de" em `accent` e, logo abaixo, o botão **Comprar**
+    (`primary`, largura do cartão, ícone de ingresso) que abre os assentos; com a venda encerrada, sem botão.
   - **Preços VIP:** bloco com o degradê dourado → neon translúcido e a medalha dourada.
 
 ## Parceiro simulado "Cine Demo" (034)

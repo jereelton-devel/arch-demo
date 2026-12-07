@@ -448,6 +448,5 @@
   "videoPause": "Pausar",
   "videoMute": "Tirar o som",
   "videoUnmute": "Ligar o som",
-  "movieBuy": "Comprar ingressos",
-  "movieSalesClosed": "Vendas encerradas"
+  "showtimeBuy": "Comprar"
 }

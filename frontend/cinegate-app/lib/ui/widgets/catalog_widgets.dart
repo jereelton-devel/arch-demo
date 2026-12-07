@@ -108,7 +108,8 @@ class MovieCard extends StatelessWidget {
   }
 }
 
-/// A showtime to choose (time, date, room, price and the badges of the sale window, spec 033); opens the seats.
+/// A showtime to choose (time, date, room, price and the badges of the sale window, spec 033), with the "Comprar"
+/// button right below the price; the card and the button open the seats.
 class ShowtimeTile extends StatelessWidget {
   const ShowtimeTile({super.key, required this.showtime, required this.now, this.width = 180});
 
@@ -121,6 +122,7 @@ class ShowtimeTile extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final state = saleStateOf(showtime, now);
     final closed = state == SaleState.closed;
+    void open() => context.go('/partners/${showtime.partnerId}/showtimes/${showtime.id}');
     return SizedBox(
       width: width,
       child: MergeSemantics(
@@ -132,7 +134,7 @@ class ShowtimeTile extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 key: ValueKey('showtime-${showtime.id}'),
-                onTap: closed ? null : () => context.go('/partners/${showtime.partnerId}/showtimes/${showtime.id}'),
+                onTap: closed ? null : open,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -154,6 +156,18 @@ class ShowtimeTile extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(l.fromPrice(formatMoney(showtime.lowestPrice)),
                         style: const TextStyle(color: Tokens.accent, fontWeight: FontWeight.w600, fontSize: 13)),
+                    if (!closed) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: ValueKey('buy-${showtime.id}'),
+                          icon: const Icon(Icons.confirmation_number_rounded, size: 18),
+                          label: Text(l.showtimeBuy),
+                          onPressed: open,
+                        ),
+                      ),
+                    ],
                   ]),
                 ),
               ),

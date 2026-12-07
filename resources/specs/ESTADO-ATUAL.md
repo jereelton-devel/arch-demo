@@ -52,7 +52,7 @@
   e "Como chegar", ficha do filme enviada pelo parceiro (classificação indicativa, gêneros, duração, sinopse, direção,
   elenco, trailer; todos os campos opcionais), Preços com o bloco VIP (em breve), cartaz 2:3 com placeholder, banner 16:9 em carrossel com imagem,
   GIF ou vídeo (`video_player`), paginação de 20 (Meus pedidos no servidor), logotipo da faixa de filme e rodapé. Textos
-  no ARB pt; 61 testes
+  no ARB pt; 62 testes
   (`flutter test`). O ROUTER responde o preflight CORS das origens de `router.cors.allowed-origins` e é o único dono
   dos headers CORS.
 - Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
@@ -93,7 +93,7 @@
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
 | Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-07, spec 036 concluída) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 61 testes (2026-12-07, spec 036) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
 | Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 344 requisições / 740 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
