@@ -47,7 +47,7 @@ tests {
     expect(res.body.status).to.equal("RESERVED");
   });
   test("seat A3", function () {
-    expect(res.body.seats).to.equal(["A3"]);
+    expect(res.body.seats.join(",")).to.equal("A3");
   });
 }
 

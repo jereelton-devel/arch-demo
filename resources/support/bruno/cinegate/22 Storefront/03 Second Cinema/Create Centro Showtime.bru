@@ -1,0 +1,39 @@
+meta {
+  name: Create Centro Showtime
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerCentroApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Storefront Centro",
+    "room": "Centro Room",
+    "price": 24.0
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("centroShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Showtime of the second cinema.
+}

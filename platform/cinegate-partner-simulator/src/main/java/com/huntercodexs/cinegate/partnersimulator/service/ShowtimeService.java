@@ -2,10 +2,13 @@ package com.huntercodexs.cinegate.partnersimulator.service;
 
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenants;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
+import com.huntercodexs.cinegate.partnersimulator.domain.MediaUrl;
 import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationStatus;
 import com.huntercodexs.cinegate.partnersimulator.domain.RoomLayout;
@@ -41,8 +44,14 @@ public class ShowtimeService {
     @Autowired
     Clock clock;
 
+    @Autowired
+    Tenants tenants;
+
+    /** Showtimes of the cinema of the request (spec 036); all of them outside a request. */
     public List<ShowtimeDto> list() {
-        return repository.findAllByOrderByStartsAtAsc().stream()
+        String tenant = TenantContext.code();
+        return (tenant == null ? repository.findAllByOrderByStartsAtAsc()
+                : repository.findByTenantOrderByStartsAtAsc(tenant)).stream()
                 .map(SimulatorMapper::toShowtime)
                 .collect(Collectors.toList());
     }
@@ -56,9 +65,33 @@ public class ShowtimeService {
     @Transactional
     public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
                                     Money price, RoomLayout layout) {
-        ShowtimeEntity showtime = repository.save(ShowtimeEntity.create(movieTitle, room, startsAt, durationMinutes,
-                price, layout));
+        return create(movieTitle, room, startsAt, durationMinutes, price, layout, null, null);
+    }
+
+    /** Spec 036: with the poster and the banner of the movie (null = none); belongs to the cinema of the request. */
+    @Transactional
+    public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
+                                    Money price, RoomLayout layout, String posterUrl, String bannerUrl) {
+        ShowtimeEntity showtime = ShowtimeEntity.create(movieTitle, room, startsAt, durationMinutes, price, layout)
+                .belongsTo(tenants.currentCode());
+        media(showtime, posterUrl, bannerUrl);
+        return SimulatorMapper.toShowtimeDetail(repository.save(showtime));
+    }
+
+    /** Spec 036: changes the poster and the banner of a showtime (null or blank = none). */
+    @Transactional
+    public ShowtimeDetailDto updateMedia(Long id, String posterUrl, String bannerUrl) {
+        ShowtimeEntity showtime = find(id);
+        media(showtime, posterUrl, bannerUrl);
         return SimulatorMapper.toShowtimeDetail(showtime);
+    }
+
+    private static void media(ShowtimeEntity showtime, String posterUrl, String bannerUrl) {
+        try {
+            showtime.media(MediaUrl.ofNullable(posterUrl), MediaUrl.ofNullable(bannerUrl));
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(ApiError.INVALID_MEDIA_URL);
+        }
     }
 
     @Transactional
@@ -91,6 +124,7 @@ public class ShowtimeService {
     }
 
     private ShowtimeEntity find(Long id) {
-        return repository.findById(id).orElseThrow(() -> new ApiException(ApiError.SHOWTIME_NOT_FOUND));
+        return repository.findById(id).filter(showtime -> TenantContext.allows(showtime.getTenant()))
+                .orElseThrow(() -> new ApiException(ApiError.SHOWTIME_NOT_FOUND));
     }
 }

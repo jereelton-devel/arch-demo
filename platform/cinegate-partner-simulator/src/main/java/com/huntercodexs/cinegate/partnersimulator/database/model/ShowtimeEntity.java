@@ -50,6 +50,17 @@ public class ShowtimeEntity {
     @Column(nullable = false, length = 10, columnDefinition = "varchar(10) not null default 'SCHEDULED'")
     private ShowtimeStatus status;
 
+    /*cinema of the showtime (spec 036): the X-Api-Key of the request tells which one; rows before it are CINE-DEMO*/
+    @Column(nullable = false, length = 40, columnDefinition = "varchar(40) not null default 'CINE-DEMO'")
+    private String tenant;
+
+    /*media sent by the partner (spec 036): poster (portrait) and banner (landscape: image, animation or video)*/
+    @Column(length = MediaUrl.MAX_LENGTH)
+    private String posterUrl;
+
+    @Column(length = MediaUrl.MAX_LENGTH)
+    private String bannerUrl;
+
     @OneToMany(mappedBy = "showtime", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<SeatEntity> seats = new ArrayList<>();
@@ -81,6 +92,26 @@ public class ShowtimeEntity {
         layout.seatCodes().forEach(code -> showtime.seats.add(new SeatEntity(showtime, code, layout.kindOf(code))));
         showtime.ticketTypes.addAll(TicketType.defaults(price));
         return showtime;
+    }
+
+    /** Spec 036: the cinema (tenant) the showtime belongs to; set once, when it is created. */
+    public ShowtimeEntity belongsTo(String tenantCode) {
+        if (tenantCode == null || tenantCode.isEmpty()) {
+            throw new IllegalArgumentException("tenant");
+        }
+        this.tenant = tenantCode;
+        return this;
+    }
+
+    /** Spec 036: poster and banner of the showtime (null = none). */
+    public ShowtimeEntity media(MediaUrl poster, MediaUrl banner) {
+        this.posterUrl = MediaUrl.valueOf(poster);
+        this.bannerUrl = MediaUrl.valueOf(banner);
+        return this;
+    }
+
+    public String getTenant() {
+        return tenant == null || tenant.isEmpty() ? "CINE-DEMO" : tenant;
     }
 
     /** End of the showtime (spec 033); rows created before it have the default length. */

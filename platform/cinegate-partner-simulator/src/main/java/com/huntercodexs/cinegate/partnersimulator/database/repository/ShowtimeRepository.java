@@ -10,4 +10,9 @@ import java.util.List;
 public interface ShowtimeRepository extends JpaRepository<ShowtimeEntity, Long> {
 
     List<ShowtimeEntity> findAllByOrderByStartsAtAsc();
+
+    /*spec 036: the showtimes of one cinema (tenant)*/
+    List<ShowtimeEntity> findByTenantOrderByStartsAtAsc(String tenant);
+
+    long countByTenant(String tenant);
 }

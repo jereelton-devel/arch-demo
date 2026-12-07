@@ -1,14 +1,52 @@
 import 'json.dart';
 
+/// Address of a cinema (spec 036), told by the platform's partner registration.
+class CinemaAddress {
+  const CinemaAddress({
+    required this.postalCode,
+    required this.street,
+    required this.number,
+    required this.district,
+    required this.city,
+    required this.state,
+  });
+
+  final String postalCode;
+  final String street;
+  final String number;
+  final String district;
+  final String city;
+  final String state;
+
+  /// "Avenida Paulista, 1000 - Bela Vista, São Paulo - SP, 01310-100" (also the query of the external map).
+  String get full => '$street, $number - $district, $city - $state, $postalCode';
+
+  factory CinemaAddress.fromJson(Map<String, dynamic> json) => CinemaAddress(
+        postalCode: json['postalCode'] as String? ?? '',
+        street: json['street'] as String? ?? '',
+        number: json['number'] as String? ?? '',
+        district: json['district'] as String? ?? '',
+        city: json['city'] as String? ?? '',
+        state: json['state'] as String? ?? '',
+      );
+}
+
 class Partner {
-  const Partner({required this.id, required this.code, required this.name});
+  const Partner({required this.id, required this.code, required this.name, this.address});
 
   final String id;
   final String code;
   final String name;
 
-  factory Partner.fromJson(Map<String, dynamic> json) =>
-      Partner(id: json['id'] as String, code: json['code'] as String? ?? '', name: json['name'] as String);
+  /// Null when the cinema has no address yet (it then only shows under "all cities").
+  final CinemaAddress? address;
+
+  factory Partner.fromJson(Map<String, dynamic> json) => Partner(
+        id: json['id'] as String,
+        code: json['code'] as String? ?? '',
+        name: json['name'] as String,
+        address: json['address'] is Map<String, dynamic> ? CinemaAddress.fromJson(json['address']) : null,
+      );
 }
 
 class TicketType {
@@ -61,6 +99,8 @@ class Showtime {
     required this.price,
     required this.ticketTypes,
     required this.seats,
+    this.posterUrl,
+    this.bannerUrl,
   });
 
   final String id;
@@ -77,6 +117,10 @@ class Showtime {
   /// Only in the showtime detail.
   final List<Seat> seats;
 
+  /// Media sent by the partner (spec 036): poster 2:3 and landscape banner (image, animation or video).
+  final String? posterUrl;
+  final String? bannerUrl;
+
   double get lowestPrice =>
       ticketTypes.isEmpty ? price : ticketTypes.map((t) => t.price).reduce((a, b) => a < b ? a : b);
 
@@ -90,5 +134,7 @@ class Showtime {
         price: money(json['price']),
         ticketTypes: listOf(json['ticketTypes'], TicketType.fromJson),
         seats: listOf(json['seats'], Seat.fromJson),
+        posterUrl: json['posterUrl'] as String?,
+        bannerUrl: json['bannerUrl'] as String?,
       );
 }

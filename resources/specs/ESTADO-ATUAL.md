@@ -1,8 +1,10 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-07 (spec 014 concluída: app do cliente final em Flutter web; próxima spec: 034, frontend do
-  parceiro simulado com o checkout do cartão e a página do PIX; ROADMAP de 2026-12-06: frontends funcionais 014 → 034 →
-  035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir da 024, técnica por último)
+- **Atualizado em:** 2026-12-07 (spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
+  cartaz e banner de mídia, paginação e um 2º cinema de demonstração no Rio de Janeiro; antes, a 034: Cine Demo em
+  Angular, com o checkout do cartão e o banco simulado do PIX. Próxima spec: 035, console de operação; ROADMAP de
+  2026-12-06: frontends funcionais 014 → 034 → 035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir
+  da 024, técnica por último)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -44,9 +46,27 @@
   assentos, reserva (login antes, os assentos voltam depois dele), aceite da entrada com o filme começado, tipos,
   confirmação, pagamento no parceiro (abre o checkout ou mostra o PIX com QR e acompanha o pedido), ingressos e nota,
   cancelamento antes de pagar e da compra paga em 15 min, meus pedidos, cadastro com o endereço pelo CEP (rota anônima
-  do `APP-WEB`), validação do e-mail pelo link, login/refresh e perfil com termo novo. Textos no ARB pt; 31 testes
+  do `APP-WEB`), validação do e-mail pelo link, login/refresh e perfil com termo novo. Vitrine (spec 036): menu Em
+  cartaz / Cinemas / Cidades / Preços (drawer no celular), cidade escolhida no `localStorage`, Em cartaz por filme
+  (mesmo filme em vários cinemas = um card), página do filme com a escolha do cinema e do horário, cinemas com endereço
+  e "Como chegar", Preços com o bloco VIP (em breve), cartaz 2:3 com placeholder, banner 16:9 em carrossel com imagem,
+  GIF ou vídeo (`video_player`) e paginação de 20 (Meus pedidos no servidor). Textos no ARB pt; 52 testes
   (`flutter test`). O ROUTER responde o preflight CORS das origens de `router.cors.allowed-origins` e é o único dono
   dos headers CORS.
+- Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
+  4300 (`start-app.sh`, container nginx), tema claro próprio. Área do cliente pública: checkout do cartão (a
+  `checkoutUrl` da cobrança abre `/checkout/<chargeId>`; cartões de teste) e o "app do banco" do PIX (`/pix`).
+  Back-office com a `X-Api-Key`: sessões e mapa da sala, bilheteria, reservas, cobranças (aprovar, recusar, atrasar,
+  emitir nota), eventos (reenvio e envio perturbado) e controles de demonstração. Fala direto com o simulador (CORS
+  `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
+  ilustrações próprias, spec 036) e o back-office edita o cartaz e o banner da sessão e mostra o cinema da chave. 37
+  testes (`ng test`, Vitest + jsdom).
+- Dois cinemas de demonstração (spec 036): **Cine Demo** (São Paulo – SP, `PTN-CINE-DEMO`) e **Cine Demo Centro** (Rio de
+  Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`), servidos pelo mesmo simulador como
+  inquilinos escolhidos pela `X-Api-Key` (sessões, reservas, cobranças, falhas e eventos isolados; eventos assinados com
+  as credenciais de cada um). O PARTNER-INTEGRATION guarda o endereço do cinema (`GET /partners?city=&state=`) e repassa
+  `posterUrl`/`bannerUrl` da sessão; o ORDER pagina `GET /orders?page&size` (`X-Total-Count`, `X-Page`, expostos pelo
+  CORS do ROUTER).
 - Dados do comprador e LGPD (specs 016 e 026): nenhum dado pessoal vai ao parceiro; o que o cliente digita no
   checkout/PIX do parceiro (cartão, CPF da nota) vai direto a ele (ressalva D4 no `AGENTS.md`). O `documentOnInvoice`
   do `confirm` é ignorado desde a 026 (a identidade fiscal do USERS e o INVOICE ficam sem chamador no fluxo). CPF
@@ -70,10 +90,11 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 722 testes, sem banco/rede (2026-12-06, spec 014 concluída) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 31 testes (2026-12-06, spec 014) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-07, spec 036 concluída) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 52 testes (2026-12-07, spec 036) |
+| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 37 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-07, spec 014: 295 requisições / 628 asserts, 0 falhas após `down -v`; sem `down -v`, só a corrida intermitente `5020` conhecida, em 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 339 requisições / 724 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
@@ -88,12 +109,16 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   (INVOICE) são simulados; PAYMENT e INVOICE estão fora do fluxo de compra desde a spec 026.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
 - Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
-- O checkout do parceiro e a operação ainda não têm tela (o pagamento de demonstração é aprovado pela collection ou
-  por `curl` no simulador) → specs 034 e 035, urgentes (bloco 1). App do cliente só web (mobile no BACKLOG), com o
+- A operação da plataforma ainda não tem tela → spec 035, urgente (bloco 1). O back-office do Cine Demo (034) usa a
+  `X-Api-Key` digitada, sem login de operador do cinema (portal real na 032). App do cliente só web (mobile no BACKLOG), com o
   token no `localStorage` e o segredo do client no app (spec 014, D4; PKCE/cookies no BACKLOG). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,
-  `APP-WEB`) (README, "Como rodar localmente").
+  `APP-WEB`) (README, "Como rodar localmente"). Bancos anteriores à 036: o Hibernate (`ddl-auto=update`) cria as colunas
+  novas do PARTNER-INTEGRATION e do simulador, mas os seeds do 2º cinema (client OAuth2 no AUTHORIZATOR e Access-Code no
+  ROUTER) entram por INSERT manual (README do PARTNER-INTEGRATION).
+- A vitrine mostra sessão cancelada pelo parceiro como à venda: o PARTNER-INTEGRATION não repassa o `status` (achado da
+  036, BACKLOG).
 - Nota do parceiro atrasada fica só marcada no pedido (`invoiceOverdue`), sem aviso ao parceiro (spec 018, D3; portal
   do parceiro 032 ou relatórios 011). A expiração de reserva é testada na collection com o tempo de reserva do simulador em segundos (pastas 18 e 20).
 - Pagamento tardio decidido pelo relógio do ORDER (`paidAt` do parceiro ≥ prazo da cobrança); uma cobrança por

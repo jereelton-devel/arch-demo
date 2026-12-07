@@ -18,15 +18,18 @@ O `start-all.sh` roda os jars em background, com pids e logs em `resources/suppo
 2 min, então rode o script em background ou com timeout alto. São 13 JVMs com heap limitado por `JAVA_OPTS`
 (`env.sh`). Processos `Killed` na subida indicam falta de memória.
 
-### App do cliente (spec 014)
+### Frontends (specs 014 e 034)
 ```bash
-resources/support/scripts/start-app.sh            # container cinegate-app (flutter build web na imagem + nginx) em http://localhost:4200
-resources/support/scripts/start-app.sh --no-build # sobe a última imagem, sem rebuild
+resources/support/scripts/start-app.sh            # os dois: cinegate-app (Flutter, :4200) e cine-demo (Angular, :4300)
+resources/support/scripts/start-app.sh cine-demo  # só um (cinegate-app | cine-demo)
+resources/support/scripts/start-app.sh --no-build # sobe as últimas imagens, sem rebuild
 resources/support/scripts/start-app.sh --stop
 ```
 Porta 4200 = origem do CORS do ROUTER e do link do e-mail de validação. Log: `.run/logs/cinegate-app.out` (build em
-`cinegate-app-build.out`). O pagamento de demonstração é aprovado no simulador
-(`POST /partner-simulator/api/demo/charges/{chargeId}/pay {"outcome":"APPROVED"}`; ver o README do app) até a spec 034.
+`cinegate-app-build.out`). Porta 4300 = origem do CORS do simulador e da `checkoutUrl` do cartão: o app CineGate abre
+o checkout do Cine Demo (cartões de teste na tela) e o PIX é pago no "banco simulado" (`http://localhost:4300/pix`,
+colando o copia e cola). Back-office do Cine Demo em `/admin` (chave `X-Api-Key` pré-preenchida). Logs:
+`.run/logs/cine-demo.out` e `cine-demo-build.out`.
 
 ## Verificar
 ```bash
@@ -35,7 +38,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 - Automatizado: `./mvnw clean package`. Os testes unitários e de fluxo ficam dentro de cada serviço e rodam sem banco
   e sem rede. **Não há smoke tests externos.**
 - Manual, ponta a ponta: collection Bruno `resources/support/bruno/cinegate` (ambiente `local`). Rode as pastas
-  01–20 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX), 14 (eventos do parceiro) e 18–20
+  01–21 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX), 14 (eventos do parceiro) e 18–20
   (cenários da spec 022: jornadas, falhas do parceiro, concorrência e tempo) esperam eventos assíncronos. Cada
   execução cria as próprias sessões pelos controles de demonstração do simulador (`/partner-simulator/api/demo/*`),
   então a collection roda de novo **sem** `down -v`. Nas pastas 18–20 cada cenário é uma subpasta (`00 Setup`
@@ -45,6 +48,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   simulador (ou rode a pasta até o fim). A Postman é gerada a partir da Bruno por
   `python3 resources/support/scripts/generate-collections.py`.
 - Para validar uma mudança HTTP, rode a collection **antes** e **depois** e explique qualquer diferença.
+- Cine Demo: `npm test` + `npx ng build` em `frontend/cine-demo` (com `PATH=~/.node/bin:$PATH`).
 - App do cliente: `flutter analyze` + `flutter test` em `frontend/cinegate-app`; mudança de tela → abrir no Chrome com
   a plataforma no ar e registrar na spec (capturas em `resources/specs/evidencias/<spec>/`).
 
@@ -52,6 +56,9 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 - App sem dados ou "Sem conexão": confira o ROUTER no ar e o CORS (`curl -X OPTIONS -H 'Origin: http://localhost:4200'
   -H 'Access-Control-Request-Method: GET' .../partners` → 200 com `Access-Control-Allow-Origin`); outra porta exige
   `ROUTER_CORS_ALLOWED_ORIGINS`. Resposta com dois `Access-Control-Allow-Origin` = algum caminho fora do `CorsFilter`.
+- Cine Demo "O Cine Demo não respondeu": simulador fora do ar (porta 33010) ou CORS (`curl -X OPTIONS -H 'Origin:
+  http://localhost:4300' -H 'Access-Control-Request-Method: GET' localhost:33010/partner-simulator/checkout/charges/x`
+  → 200); outra porta exige `PARTNER_CORS_ALLOWED_ORIGINS` e `PARTNER_CHECKOUT_BASE_URL`.
 - App mostra o build antigo: o `start-app.sh` compila sem service worker; num build feito à mão com PWA, recarregue
   sem cache (Ctrl+Shift+R).
 - Serviço não sobe: `resources/support/.run/logs/<servico>.out` (procure `APPLICATION FAILED TO START` / `Caused by`).

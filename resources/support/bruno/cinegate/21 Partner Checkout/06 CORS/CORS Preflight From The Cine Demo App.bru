@@ -1,0 +1,31 @@
+meta {
+  name: CORS Preflight From The Cine Demo App
+  type: http
+  seq: 1
+}
+
+options {
+  url: {{partnerSimulatorUrl}}/showtimes
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: {{partnerAppOrigin}}
+  Access-Control-Request-Method: GET
+  Access-Control-Request-Headers: x-api-key,x-back-office
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("origin and headers allowed", function () {
+    expect(res.headers["access-control-allow-origin"]).to.equal(bru.getEnvVar("partnerAppOrigin"));
+    expect(res.headers["access-control-allow-headers"]).to.contain("X-Api-Key");
+  });
+}
+
+docs {
+  Spec 034: the preflight is answered before the X-Api-Key check; other origins get 403.
+}

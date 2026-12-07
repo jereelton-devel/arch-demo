@@ -21,6 +21,9 @@ public class Showtime {
     Money price;
     List<TicketType> ticketTypes;
     List<Seat> seats;
+    /*media sent by the partner (spec 036), sanitized: null = none*/
+    String posterUrl;
+    String bannerUrl;
 
     public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, Money price,
                     List<TicketType> ticketTypes, List<Seat> seats) {
@@ -29,6 +32,14 @@ public class Showtime {
 
     public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, LocalDateTime endsAt,
                     Money price, List<TicketType> ticketTypes, List<Seat> seats) {
+        this(id, movieTitle, room, startsAt, endsAt, price, ticketTypes, seats, null, null);
+    }
+
+    /** Spec 036: with the poster and the banner told by the partner (invalid addresses are dropped). */
+    public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, LocalDateTime endsAt,
+                    Money price, List<TicketType> ticketTypes, List<Seat> seats, String posterUrl, String bannerUrl) {
+        this.posterUrl = MediaUrl.sanitize(posterUrl);
+        this.bannerUrl = MediaUrl.sanitize(bannerUrl);
         if (endsAt != null && startsAt != null && !endsAt.isAfter(startsAt)) {
             throw new IllegalArgumentException("endsAt must be after startsAt");
         }

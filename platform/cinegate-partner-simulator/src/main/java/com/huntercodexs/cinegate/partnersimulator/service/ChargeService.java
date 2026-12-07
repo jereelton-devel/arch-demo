@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.partnersimulator.service;
 
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ChargeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ChargeRepository;
@@ -48,8 +49,9 @@ public class ChargeService {
     @Autowired
     Clock clock;
 
-    @Value("${partner.checkout-base-url:http://localhost:33010/partner-simulator/api/demo/charges}")
-    String checkoutBaseUrl = "http://localhost:33010/partner-simulator/api/demo/charges";
+    /*the card checkout page of the partner (Cine Demo app, spec 034): <base>/<chargeId>*/
+    @Value("${partner.checkout-base-url:http://localhost:4300/checkout}")
+    String checkoutBaseUrl = "http://localhost:4300/checkout";
 
     /** One charge per reservation: asking again returns the existing charge (whatever its status). */
     public ChargeDto request(String reservationCode, ChargeRequestDto request) {
@@ -139,12 +141,17 @@ public class ChargeService {
         return "NFP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
+    String checkoutBaseUrl() {
+        return checkoutBaseUrl;
+    }
+
     private ChargeDto toDto(ChargeEntity charge) {
         return SimulatorMapper.toCharge(charge, checkoutBaseUrl);
     }
 
     private ReservationEntity reservation(String code) {
         return reservationRepository.findByCode(ReservationCode.of(code))
+                .filter(reservation -> TenantContext.allows(reservation.getShowtime().getTenant()))
                 .orElseThrow(() -> new ApiException(ApiError.RESERVATION_NOT_FOUND));
     }
 
@@ -155,6 +162,7 @@ public class ChargeService {
 
     private ChargeEntity byChargeId(String chargeId) {
         return chargeRepository.findByChargeId(chargeId)
+                .filter(charge -> TenantContext.allows(charge.getReservation().getShowtime().getTenant()))
                 .orElseThrow(() -> new ApiException(ApiError.CHARGE_NOT_FOUND));
     }
 

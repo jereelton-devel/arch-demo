@@ -20,5 +20,6 @@ Future<void> main() async {
   final session = Session(config: config, store: PreferencesTokenStore());
   await session.restore();
   final services = AppServices(api: HttpCineGateApi(ApiClient(config: config, session: session)), session: session);
+  await services.city.restore();
   runApp(CineGateApp(services: services, router: buildRouter(session)));
 }

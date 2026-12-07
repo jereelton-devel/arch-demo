@@ -69,7 +69,24 @@ estado tem também ícone ou padrão, para quem não distingue cores.
 - **Status do pedido:** chips coloridos com os tokens de estado (`RESERVED` violeta, `PAYMENT_PENDING` dourado, `PAID`
   verde, `CANCELED`/`REFUNDED` cinza com o motivo).
 
+- **Vitrine (spec 036):**
+  - **Menu:** barra no topo no desktop (item ativo em dourado) e menu lateral (drawer, fundo `surface`) abaixo de 720 px.
+  - **Banner:** 16:9, cantos arredondados no desktop e largura total no celular. Degradê escuro de baixo para cima
+    para a legenda (título em Bebas Neue pequeno, cinemas em `textSecondary`) e o botão carmim "Ver horários";
+    indicadores em pílula dourada. Sem destaque, o banner padrão: logo sobre um degradê radial `surfaceHigh` →
+    `background`.
+  - **Cartaz:** 2:3, raio 12. Sem imagem, a inicial do filme em Bebas Neue branca sobre o degradê carmim → neon, nunca
+    o ícone de imagem quebrada. Filme sem sessão à venda fica esmaecido (60%).
+  - **Seletor de cidade:** pino dourado, "Você está em:" e uma pílula `surfaceHigh` com a cidade. O convite da
+    primeira visita usa uma caixa neon translúcida.
+  - **Paginação:** centralizada; "Anterior / 1 2 … / Próxima", com a página atual num círculo carmim.
+  - **Preços VIP:** bloco com o degradê dourado → neon translúcido e a medalha dourada.
+
 ## Parceiro simulado "Cine Demo" (034)
+
+Em uso desde a spec 034 (2026-12-07), no app **Angular** `frontend/cine-demo` (tokens em `src/styles.css`, variáveis
+CSS; Poppins SemiBold/Bold embutida em `public/fonts` com a licença OFL). Assentos: livre verde-água claro, selecionado
+laranja, reservado bege, vendido cinza, cadeirante com o símbolo ♿.
 
 Identidade **diferente de propósito**, para que fique claro ao testar que o cliente saiu da plataforma e está no
 ambiente do cinema parceiro (checkout do cartão e PIX):

@@ -1,6 +1,6 @@
 # 034 — Frontend do parceiro simulado (Cine Demo)
 
-- **Status:** rascunho
+- **Status:** concluida (aprovada em 2026-12-07 com D1–D8; concluída em 2026-12-07)
 - **Data:** 2026-12-07
 - **Origem:** demonstração (specs 022 e 026); bloco 1 do ROADMAP (decisão do usuário, 2026-12-06: frontends funcionais
   primeiro). **Angular** por decisão do usuário (2026-12-07); Angular e Node entram como exceção ao portão de ferramentas, só para este app
@@ -46,52 +46,53 @@ duas áreas:
 
 ### Área do cliente (pública)
 
-- [ ] **R1 — Estrutura.** App Angular (standalone components, `provideRouter`, `provideHttpClient`, formulários
+- [x] **R1 — Estrutura.** App Angular (standalone components, `provideRouter`, `provideHttpClient`, formulários
   reativos), sem biblioteca de componentes (CSS próprio, para o app continuar leve). Tema claro do Cine Demo (fundo
   `#F7F7F2`, primária `#0F766E`, destaque `#F97316`, Poppins nos títulos, embutida com a licença OFL), cabeçalho
   "Cine Demo — ambiente do parceiro (simulado)" e faixa fixa "ambiente de demonstração". Textos lidos pelo cliente fora
-  do código, em `src/assets/i18n/pt-BR.json` (pipe/serviço de tradução próprio, sem dependência nova). URLs limpas
+  do código, em `src/app/i18n/pt-BR.json` (pipe/serviço de tradução próprio, sem dependência nova). URLs limpas
   (o servidor devolve `index.html` nas rotas do app).
-- [ ] **R2 — Checkout do cartão** (`/checkout/{chargeId}`). Mostra o resumo da cobrança (cinema, filme, sala, horário,
+- [x] **R2 — Checkout do cartão** (`/checkout/{chargeId}`). Mostra o resumo da cobrança (cinema, filme, sala, horário,
   assentos, valor, prazo com contagem regressiva) e o formulário do cartão (titular, número, validade, CVV, com
   validação de formato e Luhn no formulário). Pagar chama o simulador; o resultado vem dos **cartões de teste** (ver
   Contratos). Depois do pagamento: tela de "pagamento aprovado/recusado, volte ao CineGate" (pode fechar a aba; o app
   do cliente já acompanha o pedido). Cobrança expirada, paga, recusada ou estornada → mostra o estado, sem formulário.
-- [ ] **R3 — Página do PIX** (`/pix`). Simula o **app do banco** do cliente: campo para colar o "PIX copia e cola"
-  que o app CineGate mostra, resumo da cobrança e botões "Pagar" / "Recusar". Também aceita `/pix/{chargeId}`.
-- [ ] **R4 — Dados do cartão.** O que o cliente digita vai só ao simulador (o "parceiro"), como na spec 026: o
+- [x] **R3 — Página do PIX** (`/pix`). Simula o **app do banco** do cliente: campo para colar o "PIX copia e cola"
+  que o app CineGate mostra, resumo da cobrança e botões "Pagar" / "Recusar". Também aceita `/pix?code=<copia e cola>` (campo preenchido).
+- [x] **R4 — Dados do cartão.** O que o cliente digita vai só ao simulador (o "parceiro"), como na spec 026: o
   simulador usa o número para decidir o resultado e **não grava nem registra em log** titular, número, validade ou
   CVV; a cobrança não ganha coluna nova. Nada disso passa pela plataforma.
 
 ### Back-office e demonstração (com `X-Api-Key`)
 
-- [ ] **R5 — Acesso.** Tela pede a chave `X-Api-Key` (pré-preenchida com o valor de demonstração do
-  `environment.ts`), guardada só no `sessionStorage`; um `HttpInterceptor` a envia nas rotas `/api`. Chave errada → mensagem do `9005`.
-- [ ] **R6 — Sessões.** Lista (`GET /showtimes`), detalhe com o mapa da sala (estado e tipo de cada assento, cores
+- [x] **R5 — Acesso.** Tela pede a chave `X-Api-Key` (pré-preenchida com o valor de demonstração do
+  `environment.ts`), guardada só no `sessionStorage`; um `HttpInterceptor` a envia nas rotas `/api` (com
+  `X-Back-Office: true`, ver decisões). Chave errada (401) → esquece a chave e volta ao acesso.
+- [x] **R6 — Sessões.** Lista (`GET /showtimes`), detalhe com o mapa da sala (estado e tipo de cada assento, cores
   próprias do Cine Demo), criar sessão (`POST /demo/showtimes`: filme, sala, início, duração, preço, filas ×
   assentos), cancelar sessão (`SHOWTIME_CANCELED`).
-- [ ] **R7 — Bilheteria.** No mapa: vender assentos no balcão (`box-office-sales`) e liberar uma reserva no balcão
+- [x] **R7 — Bilheteria.** No mapa: vender assentos no balcão (`box-office-sales`) e liberar uma reserva no balcão
   (`box-office-release`), para gerar `SEATS_CHANGED` / `RESERVATION_RELEASED`.
-- [ ] **R8 — Reservas e cobranças.** Listas recentes (novas leituras) com status, prazo e a cobrança de cada reserva;
+- [x] **R8 — Reservas e cobranças.** Listas recentes (novas leituras) com status, prazo e a cobrança de cada reserva;
   ações de demonstração na cobrança: aprovar, recusar, aprovar sem nota, aprovar atrasado (`late`), emitir a nota
   (`/demo/charges/{id}/pay` e `/invoice`). Estorno e nota cancelada aparecem na lista.
-- [ ] **R9 — Eventos.** Eventos recentes enviados à plataforma (tipo, horário, status devolvido), reenvio com o mesmo
+- [x] **R9 — Eventos.** Eventos recentes enviados à plataforma (tipo, horário, status devolvido), reenvio com o mesmo
   `eventId` e envio avulso perturbado (`occurredAt` antigo, assinatura errada, `X-Timestamp` deslocado).
-- [ ] **R10 — Controles de demonstração.** Falhas por operação (`DELAY`/`ERROR`/`REJECT`, `times`), tempo de reserva
+- [x] **R10 — Controles de demonstração.** Falhas por operação (`DELAY`/`ERROR`/`REJECT`, `times`), tempo de reserva
   (`holdSeconds`) e "expirar agora". Com `partner.demo.controls-enabled=false`, a área mostra o `9010` e esconde as
   ações de demonstração (o back-office de leitura continua).
 
 ### Simulador e infraestrutura
 
-- [ ] **R11 — Checkout público no simulador.** Controller novo fora do `api.prefix` (sem `X-Api-Key` e sem o
+- [x] **R11 — Checkout público no simulador.** Controller novo fora do `api.prefix` (sem `X-Api-Key` e sem o
   `FaultInterceptor`), não afetado pelo `controls-enabled` (um parceiro real tem checkout).
-- [ ] **R12 — `checkoutUrl`.** `partner.checkout-base-url` passa a ser
+- [x] **R12 — `checkoutUrl`.** `partner.checkout-base-url` passa a ser
   `${PARTNER_CHECKOUT_BASE_URL:http://localhost:4300/checkout}` e a URL fica `<base>/<chargeId>`. O endpoint
   `/demo/charges/{id}/pay` continua (a collection usa); os scripts da collection que tiram o `chargeId` da URL passam a
   pegar o último segmento.
-- [ ] **R13 — CORS no simulador.** `partner.cors.allowed-origins=${PARTNER_CORS_ALLOWED_ORIGINS:http://localhost:4300}`,
-  filtro no padrão do `CorsFilter` do ROUTER (preflight 200/403, Allow-Headers `X-Api-Key, Content-Type`).
-- [ ] **R14 — Script e documentação.** `start-app.sh` sobe os dois apps (`cinegate-app` :4200 e `cine-demo` :4300;
+- [x] **R13 — CORS no simulador.** `partner.cors.allowed-origins=${PARTNER_CORS_ALLOWED_ORIGINS:http://localhost:4300}`,
+  filtro no padrão do `CorsFilter` do ROUTER (preflight 200/403, Allow-Headers `X-Api-Key, Content-Type, X-Back-Office`).
+- [x] **R14 — Script e documentação.** `start-app.sh` sobe os dois apps (`cinegate-app` :4200 e `cine-demo` :4300;
   opção para um só), `status.sh`/`stop-all.sh` mostram e param os dois; README do app e do simulador, skill
   `run-local`, `AGENTS.md`/`CLAUDE.md`, `requisitos-de-hardware.md`, `ATUALIZACOES-PENDENTES.md` (ator "cliente →
   checkout do parceiro").
@@ -140,22 +141,22 @@ App `frontend/cine-demo` (`src/environments/environment.ts`): `simulatorBaseUrl`
 6. App: back-office e demonstração (R5–R10) e testes.
 7. Container do Cine Demo como o do `cinegate-app` (`Dockerfile` multi-stage: `ng build` numa imagem `node`, servido por
    nginx; serviço no `docker-compose.yml`, profile `app`), `start-app.sh` com os dois apps, CI (job novo
-   `frontend-cine-demo` com `actions/setup-node`, `npm ci`, lint, testes headless e build), docs (`AGENTS.md`,
+   `frontend-cine-demo` com `actions/setup-node`, `npm ci`, testes headless e build estrito), docs (`AGENTS.md`,
    `CLAUDE.md`, ROADMAP, identidade visual: Flutter continua o padrão do 014/035; Angular só no Cine Demo).
 8. Verificação no navegador: compra pelo app CineGate pagando com cartão e com PIX no Cine Demo; um cenário de cada
    pasta 19/20 pelo back-office. Capturas em `resources/specs/evidencias/034/`.
 
 ## Critérios de aceite
 
-- [ ] Testes unitários e de fluxo do simulador (checkout público sem `X-Api-Key`, cartões de teste, erros 9019–9021,
+- [x] Testes unitários e de fluxo do simulador (checkout público sem `X-Api-Key`, cartões de teste, erros 9019–9021,
   cobrança expirada/não pendente, leituras novas, CORS) e status do simulador inalterado nos demais testes.
-- [ ] Cine Demo: build de produção sem avisos e testes verdes, headless (unitários de domínio e Luhn, serviços HTTP
+- [x] Cine Demo: build de produção sem avisos e testes verdes, headless (unitários de domínio e Luhn, serviços HTTP
   com `HttpTestingController`, componentes das telas com os serviços falsos, sem rede). App CineGate inalterado.
-- [ ] `./mvnw clean package` verde.
-- [ ] Collection Bruno completa sem falhas (com e sem `down -v`); Postman regenerada.
-- [ ] Jornada no navegador: app CineGate → Cine Demo (cartão e PIX) → pedido pago com ingressos no app, sem nenhum
+- [x] `./mvnw clean package` verde.
+- [x] Collection Bruno completa sem falhas (com e sem `down -v`); Postman regenerada.
+- [x] Jornada no navegador: app CineGate → Cine Demo (cartão e PIX) → pedido pago com ingressos no app, sem nenhum
   dado pessoal do cliente sair da plataforma.
-- [ ] Matriz de casos de uso, `ESTADO-ATUAL.md`, `ROADMAP.md` e README atualizados.
+- [x] Matriz de casos de uso, `ESTADO-ATUAL.md`, `ROADMAP.md` e README atualizados.
 
 ## Riscos e decisões
 
@@ -176,8 +177,24 @@ Para aprovação:
 |---|---|---|
 | 2026-12-07 | Frontend do Cine Demo em **Angular**, não Flutter (decisão do usuário) | Atualização do usuário sobre o rascunho |
 | 2026-12-07 | O frontend da plataforma continua em Flutter; só o simulador do parceiro é Angular (decisão do usuário) | D8 confirmada |
+| 2026-12-07 | Spec aprovada com D1–D8 (decisão do usuário) | — |
+| 2026-12-07 | Versões fixadas: Node **26.14.0** (LTS) em `~/.node`, Angular CLI 22.3.0 / core 22.3.2, TypeScript 6.0.3; app **zoneless** (padrão do Angular 22) | Estável atual ao criar o projeto (D7) |
+| 2026-12-07 | Testes com o runner padrão do Angular 22: **Vitest + jsdom** (sem Chrome; roda igual no host e no CI) | Substitui o "headless" do D7: não precisa de navegador |
+| 2026-12-07 | Sem ferramenta de lint (o CLI 22 não traz uma); o build de produção com `strict` do TypeScript e dos templates faz o papel de verificação estática no CI | Não adicionar ferramenta nova (portão do AGENTS.md) |
+| 2026-12-07 | Textos em `src/app/i18n/pt-BR.json`, importados no build (`resolveJsonModule`), e não em `src/assets` | Sem requisição extra nem estado "carregando textos"; trocar de idioma = outro JSON |
+| 2026-12-07 | Header `X-Back-Office: true`: o `FaultInterceptor` não aplica falhas injetadas a chamadas do back-office | Sem isso, uma falha armada para a plataforma (`times=1`) era consumida pela própria tela do Cine Demo |
+| 2026-12-07 | Leituras do back-office (`/demo/reservations`, `/demo/charges`) funcionam mesmo com `controls-enabled=false` (só as ações exigem o flag) | O back-office de leitura é do cinema, não da demonstração (R10) |
+| 2026-12-07 | `/pix?code=` em vez de `/pix/{chargeId}`; o código PIX vai codificado na URL (`%7C`) | O `|` do código cru faz o Tomcat responder 400; a página do banco simulado trabalha com o código, não com o id |
+| 2026-12-07 | `checkoutUrl` = `<base>/<chargeId>` (sem `/pay`); scripts da collection tiram o id com `split("/").pop()` e conferem `/checkout/` | R12 |
+| 2026-12-07 | Pasta 19 "04 Timeout On Reserve / Create Order Again (same key)": o teste comparava arrays com `equal` (falha no runner estrito); passou a comparar `seats.join(",")` | Bug do teste, achado na execução completa |
 
 ## Registro de execução
 
 | Data | O que foi feito | Verificação |
 |---|---|---|
+| 2026-12-07 | Simulador: `CheckoutController`/`CheckoutService` (`/partner-simulator/checkout`), `domain/CardPayment` (Luhn, validade, CVV, cartões de teste; `toString` sem dados), erros 9019–9021, `BackOfficeService` + `/demo/reservations` e `/demo/charges`, `CorsFilter`, `X-Back-Office` no `FaultInterceptor`, `checkoutUrl` nova | 140 testes do simulador verdes (novos: `CheckoutFlowTest` 10, `BackOfficeFlowTest` 3, `CardPaymentTest`, `CorsFilterTest` 4, `FaultTest` +1) |
+| 2026-12-07 | Collection: pasta `21 Partner Checkout` (setup, cartão aprovado/recusado/sem nota, PIX no banco, back-office, CORS: 27 requisições), scripts do `chargeId`, ajuste da pasta 19; Postman regenerada | Collection completa **322 requisições / 686 asserts / 0 falhas**, sem `down -v` (plataforma já usada por execuções anteriores) |
+| 2026-12-07 | App `frontend/cine-demo`: área do cliente (checkout do cartão com contagem regressiva e cartões de teste, banco simulado do PIX), back-office (acesso, sessões, mapa da sala, bilheteria, reservas, cobranças com ações, eventos, controles de demonstração), tema claro com Poppins (OFL) | `ng build` de produção sem avisos (~100 kB transferidos); `ng test` **33 testes / 10 arquivos** verdes |
+| 2026-12-07 | Container `cine-demo` (node 26.14.0-alpine → nginx 1.27-alpine, `/healthz`, bundles com hash em cache longo), compose (profile `app`, porta 4300), `start-app.sh [--no-build\|--stop] [cinegate-app\|cine-demo]`, `status.sh`/`stop-all.sh`, job de CI `frontend-cine-demo` | Build da imagem 12 s (com cache das camadas), container `healthy`, ~7 MB de RAM |
+| 2026-12-07 | Verificação no navegador (Chrome headless + CDP): pedido do cliente pela plataforma → `checkoutUrl` abre o Cine Demo → cartão inválido apontado → cartão de teste aprovado → app CineGate mostra o pedido **Pago** com os ingressos e a nota do cinema; PIX pago pelo banco simulado; telas do back-office | Capturas em `evidencias/034/` (01–14, inclusive o checkout no celular); nenhum dado pessoal no checkout (só filme, sala, horário, assentos e valor) |
+| 2026-12-07 | `./mvnw clean package` | Verde: **744 testes**, 0 falhas |

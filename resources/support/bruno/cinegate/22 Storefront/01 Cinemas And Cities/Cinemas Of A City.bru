@@ -1,0 +1,30 @@
+meta {
+  name: Cinemas Of A City
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners?city=rio de janeiro&state=rj
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only CINE-CENTRO", function () {
+    expect(res.body.length).to.equal(1);
+    expect(res.body[0].code).to.equal("CINE-CENTRO");
+  });
+}
+
+docs {
+  City and state ignore case and accents.
+}

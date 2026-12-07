@@ -1,10 +1,10 @@
 #!/bin/bash
-# Stops the customer app (start-app.sh) and the services started by start-all.sh (reverse order). Sends SIGTERM, waits up to STOP_TIMEOUT
+# Stops the frontends (start-app.sh) and the services started by start-all.sh (reverse order). Sends SIGTERM, waits up to STOP_TIMEOUT
 # seconds (default 60) and then sends SIGKILL to the remaining ones. Does not stop the docker infrastructure.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
-# customer app (start-app.sh), if running
+# frontends (start-app.sh), if running
 "$(dirname "$0")/start-app.sh" --stop
 
 pids=()

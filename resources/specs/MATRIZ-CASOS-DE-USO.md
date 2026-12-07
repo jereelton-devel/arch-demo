@@ -19,7 +19,8 @@ Legenda da cobertura: ✅ coberto; ⚠️ parcial (ver a coluna "Lacuna"); — n
 
 A coluna **Tela** (spec 014) diz como o app do cliente mostra o caso: números = capturas da verificação no navegador
 (`evidencias/014/`); "widget" = coberto só pelos testes de widget do app (`flutter test`). Parceiro e operador ganham
-tela nas specs 034 e 035.
+tela nas specs 034 e 035. O sistema do parceiro simulado (Cine Demo, spec 034) tem a própria seção abaixo, com as
+capturas em `evidencias/034/`.
 
 ## Usuário (casos de uso do `resources/business/cinegate.md`)
 
@@ -41,9 +42,9 @@ tela nas specs 034 e 035.
 |---|---|---|---|---|---|---|
 | CP1 | Reserva com `Idempotency-Key` (repetir devolve o mesmo pedido) | ORDER, PARTNER-INTEGRATION, simulador | ✅ `OrderFlowTest`, `SimulatorFlowTest` | ✅ 08, 19 (timeout + nova tentativa) | ✅ `Idempotency-Key` gerada no app, nova a cada seleção (teste do cliente HTTP) | — |
 | CP2 | Tipos de ingresso, confirmação e total travado | ORDER | ✅ `OrderFlowTest` | ✅ 09 | ✅ tipos por assento e total (07–08) | — |
-| CP3 | Cartão no checkout do parceiro (spec 026): cobrança pedida (`PAYMENT_PENDING` + `checkoutUrl`), `pay` repetido devolve a mesma cobrança, `CHARGE_PAID` → assentos vendidos pelo parceiro, `PAID` com comprovante, nota do parceiro, ingressos por e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `OrderFlowTest` (`cardCheckoutInThePartner`), `OrderServiceTest`, `ChargeFlowTest`, `PartnerEventFlowTest` | ✅ 09, 16, 17, 18 | ✅ abre a `checkoutUrl` (17); tela do checkout na 034 | — |
+| CP3 | Cartão no checkout do parceiro (spec 026): cobrança pedida (`PAYMENT_PENDING` + `checkoutUrl`), `pay` repetido devolve a mesma cobrança, `CHARGE_PAID` → assentos vendidos pelo parceiro, `PAID` com comprovante, nota do parceiro, ingressos por e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `OrderFlowTest` (`cardCheckoutInThePartner`), `OrderServiceTest`, `ChargeFlowTest`, `PartnerEventFlowTest` | ✅ 09, 16, 17, 18 | ✅ abre a `checkoutUrl` (17); paga no checkout do Cine Demo e volta pago (034: 02–06) | — |
 | CP4 | Cartão recusado no checkout do parceiro (`CHARGE_REFUSED`): pedido cancelado e assentos liberados | ORDER, simulador | ✅ `OrderFlowTest` (`pixCheckoutInThePartnerRefused`), `OrderEventServiceTest` | ✅ 10 | ⚠️ motivo mostrado no pedido cancelado (não visto no navegador) | — |
-| CP5 | PIX do parceiro: pendente (`pixQrCode`), não cancelável pelo usuário, pago, recusado, nota emitida depois (`INVOICE_ISSUED`) | ORDER, simulador | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest` | ✅ 13, 18 | ✅ QR + copia e cola, consulta até pago (09–10) | — |
+| CP5 | PIX do parceiro: pendente (`pixQrCode`), não cancelável pelo usuário, pago, recusado, nota emitida depois (`INVOICE_ISSUED`) | ORDER, simulador | ✅ `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest` | ✅ 13, 18 | ✅ QR + copia e cola, consulta até pago (09–10); pago no banco simulado do Cine Demo (034: 07–08) | — |
 | CP6 | Reserva expira durante a escolha ou antes do pagamento (nenhuma cobrança é pedida); cobrança expira com a reserva (`CHARGE_EXPIRED`) | ORDER, simulador | ✅ `OrderFlowTest` (`expiredReservationCancelsTheOrder`), `InternalOrderFlowTest`, `ChargeServiceTest` | ✅ 20 | ⚠️ cronômetro e recarga ao vencer (widget) | — |
 | CP8 | Pagamento tardio (depois do prazo ou com o pedido já cancelado): assentos não vendidos, pedido `CANCELED(EXPIRED)` com `lateChargeAt`, estorno pedido ao parceiro; a nota da cobrança tardia é cancelada pelo parceiro (`INVOICE_CANCELED`, spec 018) | ORDER, simulador | ✅ `OrderEventServiceTest` (`chargePaidAfterTheOrderEndedIsRefundedOnce`, `chargePaidAfterTheDeadlineExpiresTheOrderAndIsRefunded`), `OrderFlowTest` (`lateChargeIsRefundedByThePartner`), `ChargeServiceTest` | ✅ 20 (`06 Late Payment Refunded`) | ⚠️ aviso de pagamento tardio no pedido (não visto no navegador) | — |
 | CP9 | Pós-venda (spec 018): e-mail de ingressos que falhou reenviado pela reconciliação (até 10 tentativas); nota do parceiro que não chegou buscada na cobrança, `invoiceOverdue` depois de 1 dia; cancelamento da nota de pedido estornado recuperado da cobrança | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `OrderReconciliationJobTest`, `OrderEntityTest`, `SimulatorConnectorTest` | ⚠️ 09 só confere `invoiceOverdue=false` | ✅ número da nota ou "nota em atraso" (10) | queda do MAILER e evento perdido não simulados na Bruno (exigem derrubar o Mailpit ou esperar o job) |
@@ -60,6 +61,35 @@ tela nas specs 034 e 035.
 | PA3 | Sessão cancelada pelo parceiro depois do pagamento: estorno pedido ao parceiro (`refundCharge`, reenviado pela reconciliação até o `REFUNDED`), nota cancelada pelo parceiro (`INVOICE_CANCELED` → `invoiceCanceledAt`, spec 018) e e-mail | ORDER, PARTNER-INTEGRATION, simulador, MAILER | ✅ `InternalOrderFlowTest`, `OrderFlowTest`, `OrderReconciliationJobTest`, `ChargeServiceTest` | ✅ 14 | — |
 | PA4 | Parceiro consulta as notas emitidas pelo INVOICE em nome dele (até a spec 026), com o comprador mascarado | PARTNER-INTEGRATION, INVOICE | ✅ `PartnerInvoiceFlowTest` | ✅ 17 (nota desconhecida → `8012`) | desde a 026 a nota do ingresso é do parceiro; o INVOICE não recebe notas novas |
 | PA5 | Venda na bilheteria de assento reservado pela plataforma é recusada | simulador | ✅ `SimulatorFlowTest` | ✅ 20 | — |
+
+## Vitrine do app (spec 036)
+
+Capturas em `evidencias/036/`.
+
+| ID | Caso de uso | Serviços | Fluxo | Bruno | Tela (app, spec 036) | Lacuna |
+|---|---|---|---|---|---|---|
+| VT1 | Visitante navega pelo menu (Em cartaz, Cinemas, Cidades, Preços; drawer no celular, item ativo) | app | ✅ `storefront_screens_test` (menu, drawer) | — | ✅ 01, 07–08 | — |
+| VT2 | Visitante escolhe a cidade (seletor, página Cidades, convite na 1ª visita); a escolha fica no navegador e filtra Em cartaz, Cinemas e Preços | app, PARTNER-INTEGRATION | ✅ `PartnerFlowTest` (`?city=&state=`, `8000`), `storefront_test`, `storefront_screens_test` | ✅ 22 (01) | ✅ 02–03, 05 | busca por proximidade (BACKLOG) |
+| VT3 | Visitante escolhe o filme, depois o cinema e o horário (mesmo filme em vários cinemas = um card; cinemas da cidade primeiro) e chega aos assentos | app, PARTNER-INTEGRATION | ✅ `storefront_test` (agrupamento), `storefront_screens_test` (página do filme) | ✅ 22 (03) | ✅ 12–13 | — |
+| VT4 | Visitante vê os cinemas com o endereço, abre o mapa externo ("Como chegar") e as sessões do cinema por filme | app, PARTNER-INTEGRATION | ✅ `CinemaAddressTest`, `PartnerFlowTest`, `storefront_screens_test` | ✅ 22 (01) | ✅ 05 | — |
+| VT5 | Visitante vê os preços por cinema (faixa por tipo de ingresso) e o aviso VIP | app | ✅ `storefront_test` (faixas), `storefront_screens_test` | — | ✅ 06 | regra VIP → spec 037 |
+| VT6 | Cartaz e banner do filme enviados pelo parceiro (imagem, GIF, vídeo); URL inválida recusada pelo parceiro (`9022`) ou descartada pela plataforma; sem mídia, placeholder/banner padrão | simulador, PARTNER-INTEGRATION, app, Cine Demo | ✅ `MediaUrlTest`, `DemoFlowTest`, `SimulatorConnectorTest`, `PartnerFlowTest`, `storefront_screens_test`, `media.spec.ts`, `showtime-detail.spec.ts` | ✅ 22 (02) | ✅ 01, 04, 11 | proxy/moderação da mídia (BACKLOG) |
+| VT7 | Listas longas paginadas (20 por página, `?page=`); Meus pedidos paginado no servidor (`X-Total-Count`, `X-Page`; `5000` para tamanho inválido) | app, ORDER, ROUTER | ✅ `OrderFlowTest`, `CorsFilterTest`, `api_client_test`, `storefront_screens_test` | ✅ 22 (04) | ✅ 09–10 | — |
+| VT8 | Dois cinemas no mesmo simulador, isolados pela chave (um não vê sessão, reserva, cobrança nem evento do outro); eventos do 2º cinema aceitos pela plataforma | simulador, ROUTER, PARTNER-INTEGRATION, ORDER | ✅ `TenantIsolationTest`, `TenantsTest`, `PlatformNotifierTest` | ✅ 22 (03) | ✅ back-office "Cinema: <nome>" (11) | — |
+
+## Sistema do parceiro simulado (Cine Demo, spec 034)
+
+Telas do app Angular `frontend/cine-demo` (porta 4300). Fluxo = testes do simulador; Tela = testes do app (`ng test`,
+Vitest) e capturas de `evidencias/034/`.
+
+| ID | Caso de uso | Serviços | Fluxo | Bruno | Tela (Cine Demo) | Lacuna |
+|---|---|---|---|---|---|---|
+| SP1 | Usuário paga com cartão no checkout do parceiro (`checkoutUrl` = `/checkout/<chargeId>`, público): resumo sem dado pessoal, contagem do prazo, validação (Luhn, validade, CVV, `9019`), cartões de teste (aprovado, recusado, aprovado sem nota); dados do cartão não gravados nem registrados | simulador → PARTNER-INTEGRATION → ORDER | ✅ `CheckoutFlowTest`, `CardPaymentTest` | ✅ 21 (01–03) | ✅ `checkout.spec.ts`; 02–06 (desktop e celular) | — |
+| SP2 | Usuário paga o PIX no "app do banco" (`/pix`, copia e cola ou `?code=`): pagar ou recusar; código de outra cobrança `9021`; cartão numa cobrança PIX `9020`; cobrança já paga/expirada (`9016`/`9017`) | simulador | ✅ `CheckoutFlowTest` | ✅ 21 (04) | ✅ `pix.spec.ts`; 07–08 | — |
+| SP3 | Cinema consulta sessões, mapa da sala, reservas e cobranças (status, nota, estorno, nota cancelada) com a `X-Api-Key`; leituras funcionam com os controles de demonstração desligados | simulador | ✅ `BackOfficeFlowTest` | ✅ 21 (05) | ✅ `charges.spec.ts`, `showtime-detail.spec.ts`; 09–12 | sem login de operador do cinema (chave digitada; portal real na 032) |
+| SP4 | Cinema vende no balcão, libera reserva, cancela sessão, aprova/recusa/atrasa uma cobrança e emite a nota depois (eventos à plataforma) | simulador, PARTNER-INTEGRATION, ORDER | ✅ `DemoFlowTest`, `ChargeServiceTest` | ✅ 14, 19, 20, 21 (03) | ✅ `showtime-detail.spec.ts`, `charges.spec.ts`; 11–12 | — |
+| SP5 | Demonstração pela tela: falhas injetadas (sem afetar o próprio back-office, `X-Back-Office`), tempo de reserva, expirar agora, reenviar e perturbar eventos | simulador | ✅ `FaultTest`, `DemoFlowTest` | ✅ 19, 20 | ✅ 13–14 | cenários 19/20 completos seguem pela collection |
+| SP6 | CORS do simulador só para a origem do Cine Demo | simulador | ✅ `CorsFilterTest` | ✅ 21 (06) | — | — |
 
 ## Falhas do parceiro (spec 022)
 

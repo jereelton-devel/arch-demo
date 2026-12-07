@@ -100,11 +100,25 @@ public class OrderController {
         return service.confirm(id, customerOf(customer));
     }
 
-    @Operation(summary = "List orders (optionally of one user; a logged customer only sees its own)")
+    @Operation(summary = "List orders (optionally of one user; a logged customer only sees its own). With page and "
+            + "size (spec 036): one page, newest first, with the headers X-Total-Count and X-Page; without them, all "
+            + "orders, oldest first")
     @GetMapping
-    public List<OrderResponseDto> list(@Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
-                                       @RequestParam(required = false) String userId) {
-        return service.list(userId, customerOf(customer));
+    public ResponseEntity<List<OrderResponseDto>> list(
+            @Parameter(hidden = true) @RequestHeader(value = CUSTOMER, required = false) String customer,
+            @RequestParam(required = false) String userId,
+            @Parameter(description = "Page (0 = first), spec 036") @RequestParam(required = false) Integer page,
+            @Parameter(description = "Page size, 1 to 100 (20 when only page is given)")
+            @RequestParam(required = false) Integer size) {
+        if (page == null && size == null) {
+            return ResponseEntity.ok(service.list(userId, customerOf(customer)));
+        }
+        OrderService.OrderPage result = service.page(userId, customerOf(customer), page == null ? 0 : page,
+                size == null ? 20 : size);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(result.getTotal()))
+                .header("X-Page", String.valueOf(result.getPage()))
+                .body(result.getItems());
     }
 
     @Operation(summary = "Get an order")

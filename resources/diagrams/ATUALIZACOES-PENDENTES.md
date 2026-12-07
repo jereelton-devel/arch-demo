@@ -218,10 +218,36 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **F3 — Rota anônima de CEP do `APP-WEB`:** o app consulta `/address` (e o POSTAL-CODE, `/check-rules`) sem login,
   para mostrar o endereço no cadastro. Opcional (nota na caixa do POSTAL-CODE ou na tabela de A1).
 
+### Cine Demo, parceiro simulado (spec 034)
+
+- [ ] **S1 — Ator "Cine Demo (Angular)"** junto do PARTNER-SIMULATOR (sistema externo): navegador em `localhost:4300`
+  (`frontend/cine-demo`) → simulador direto (porta 33010, **fora do ROUTER**), rótulo "HTTPS + CORS
+  (`partner.cors.allowed-origins`)". A seta pontilhada de F1 passa a terminar nele: app CineGate → Cine Demo
+  "checkout do cartão (`checkoutUrl`) / PIX no banco simulado".
+- [ ] **S2 — Duas áreas no Cine Demo:** "checkout público (link = `chargeId`)" e "back-office do cinema (`X-Api-Key`)".
+  Opcional, como nota no ator.
+- [ ] **S3 — O pagamento continua chegando à plataforma só pelos eventos** (`CHARGE_PAID`/`CHARGE_REFUSED`/
+  `INVOICE_ISSUED`, assinados): nenhuma seta nova entre o Cine Demo e o ROUTER, e nenhum dado do cartão entra na
+  plataforma. Sugestão: reforçar na legenda de A2.
+
+### Vitrine do app do cliente (spec 036)
+
+- [ ] **VT1 — Segundo cinema no mesmo simulador:** o PARTNER-SIMULATOR passa a representar dois sistemas de parceiro
+  (`CINE-DEMO` e `CINE-CENTRO`), escolhidos pela `X-Api-Key`. Sugestão: rótulo "1..N cinemas (inquilino pela
+  `X-Api-Key`)" no ator, e a seta de eventos com "credenciais do cinema da sessão (`PTN-CINE-DEMO` /
+  `PTN-CINE-CENTRO`)".
+- [ ] **VT2 — Mídia dos filmes:** o navegador do app CineGate carrega o cartaz e o banner **direto do site do cinema**
+  (Cine Demo, `localhost:4300/media`, com CORS), fora do ROUTER; a plataforma só repassa a URL
+  (simulador → PARTNER-INTEGRATION → app). Seta pontilhada app → Cine Demo "mídia (`posterUrl`/`bannerUrl`)".
+- [ ] **VT3 — Endereço do cinema no PARTNER-INTEGRATION** (`GET /partners?city=&state=`) e paginação de
+  `GET /orders` com `X-Total-Count`/`X-Page` expostos pelo CORS do ROUTER. Opcional, como nota.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-07 | Spec 036: itens VT1–VT3 (2º cinema no simulador, mídia carregada do site do cinema, endereço do cinema e pedidos paginados); diagrama não alterado |
+| 2026-12-07 | Spec 034: itens S1–S3 (Cine Demo em Angular, checkout público e back-office, fora do ROUTER); diagrama não alterado |
 | 2026-12-07 | Spec 014: itens F1–F3 (app web do cliente, CORS no ROUTER, CEP anônimo do app); diagrama não alterado |
 | 2026-12-06 | Spec 033: item V12 (fim da sessão, venda com o filme começado, cancelamento pelo cliente); diagrama não alterado |
 | 2026-12-06 | Spec 018: itens V9–V11 (evento `INVOICE_CANCELED`, reconciliação do pós-venda, bloqueio dos jobs); diagrama não alterado |

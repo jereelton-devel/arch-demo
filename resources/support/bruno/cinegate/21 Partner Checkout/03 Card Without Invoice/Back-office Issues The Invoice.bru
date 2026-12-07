@@ -1,0 +1,28 @@
+meta {
+  name: Back-office Issues The Invoice
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/charges/{{checkoutNoInvoiceChargeId}}/invoice
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("invoice issued", function () {
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+}
+
+docs {
+  The partner issues the invoice later (INVOICE_ISSUED).
+}

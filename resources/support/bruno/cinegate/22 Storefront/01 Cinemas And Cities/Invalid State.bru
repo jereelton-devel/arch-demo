@@ -1,0 +1,29 @@
+meta {
+  name: Invalid State
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners?state=S1
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 8000", function () {
+    expect(res.body.errorCode).to.equal(8000);
+  });
+}
+
+docs {
+  The state has two letters.
+}

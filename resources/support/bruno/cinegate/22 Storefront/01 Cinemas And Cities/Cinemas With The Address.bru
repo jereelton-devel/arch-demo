@@ -1,0 +1,42 @@
+meta {
+  name: Cinemas With The Address
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    const centro = res.body.find(p => p.code === "CINE-CENTRO");
+    bru.setVar("centroPartnerId", centro.id);
+    bru.setVar("demoPartnerId", res.body.find(p => p.code === "CINE-DEMO").id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("CINE-DEMO in Sao Paulo - SP", function () {
+    expect(res.body.find(p => p.code === "CINE-DEMO").address.state).to.equal("SP");
+    expect(res.body.find(p => p.code === "CINE-DEMO").address.postalCode).to.equal("01310-100");
+  });
+  test("CINE-CENTRO in Rio de Janeiro - RJ", function () {
+    expect(res.body.find(p => p.code === "CINE-CENTRO").address.city).to.equal("Rio de Janeiro");
+    expect(res.body.find(p => p.code === "CINE-CENTRO").address.state).to.equal("RJ");
+  });
+}
+
+docs {
+  Both demo cinemas with the address (postal code, street, number, district, city, state). No personal data: it is the address of the cinema.
+}

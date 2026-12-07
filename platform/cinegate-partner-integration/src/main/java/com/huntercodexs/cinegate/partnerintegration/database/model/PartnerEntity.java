@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.partnerintegration.database.model;
 
 import com.huntercodexs.cinegate.partnerintegration.database.converter.BaseUrlConverter;
 import com.huntercodexs.cinegate.partnerintegration.domain.BaseUrl;
+import com.huntercodexs.cinegate.partnerintegration.domain.CinemaAddress;
 import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
 import com.huntercodexs.cinegate.partnerintegration.domain.PublicId;
 import lombok.AccessLevel;
@@ -43,6 +44,41 @@ public class PartnerEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ConnectorType connectorType;
+
+    /*address of the cinema (spec 036); null on partners registered before it*/
+    @Column(length = 9)
+    private String postalCode;
+
+    @Column(length = 120)
+    private String street;
+
+    @Column(length = 20)
+    private String number;
+
+    @Column(length = 120)
+    private String district;
+
+    @Column(length = 120)
+    private String city;
+
+    @Column(length = 2)
+    private String state;
+
+    /** The cinema address, or null when the partner has none. */
+    public CinemaAddress getAddress() {
+        return city == null ? null : new CinemaAddress(postalCode, street, number, district, city, state);
+    }
+
+    /** Spec 036: where the cinema of the partner is. */
+    public PartnerEntity locatedAt(CinemaAddress address) {
+        this.postalCode = address.getPostalCode();
+        this.street = address.getStreet();
+        this.number = address.getNumber();
+        this.district = address.getDistrict();
+        this.city = address.getCity();
+        this.state = address.getState();
+        return this;
+    }
 
     public static PartnerEntity register(String code, String name, BaseUrl baseUrl, ConnectorType connectorType) {
         PartnerEntity partner = new PartnerEntity();

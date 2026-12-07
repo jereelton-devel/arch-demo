@@ -30,6 +30,10 @@ public enum ApiError {
     CHARGE_EXPIRED(HttpStatus.CONFLICT, 9016, "The charge expired with the reservation"),
     CHARGE_NOT_PENDING(HttpStatus.CONFLICT, 9017, "The charge is no longer waiting for the payment"),
     CHARGE_NOT_PAID(HttpStatus.CONFLICT, 9018, "The charge is not paid"),
+    INVALID_CARD(HttpStatus.BAD_REQUEST, 9019, "Invalid card data"),
+    PAYMENT_METHOD_MISMATCH(HttpStatus.CONFLICT, 9020, "The charge is paid with another payment method"),
+    PIX_CODE_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, 9021, "The PIX code does not match a charge"),
+    INVALID_MEDIA_URL(HttpStatus.BAD_REQUEST, 9022, "Invalid media URL (absolute http or https, at most 500 characters)"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

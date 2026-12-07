@@ -14,6 +14,8 @@
 - Flutter desta máquina: `~/flutter` (3.24.5, fora do PATH; use `~/flutter/bin/flutter`). App do cliente em
   `frontend/cinegate-app` (`start-app.sh`: container `cinegate-app`, nginx, porta 4200; o `~/flutter` do host fica
   para desenvolvimento e testes).
+- Node desta máquina: `~/.node` (26.14.0 LTS, fora do PATH; use `PATH=~/.node/bin:$PATH`). Cine Demo (parceiro
+  simulado, Angular) em `frontend/cine-demo` (`start-app.sh`: container `cine-demo`, nginx, porta 4300).
 - Antes de editar um serviço, leia seu `application.properties` e, se envolver roteamento, o do `cinegate-router`.
 - Ao concluir uma tarefa, liste os serviços afetados e o que foi verificado (testes unitários e de fluxo via
   `./mvnw clean package`, e a collection Bruno quando o contrato HTTP mudar). Registre a execução na spec.

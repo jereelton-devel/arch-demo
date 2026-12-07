@@ -27,6 +27,18 @@ class ApiClient {
   Future<dynamic> put(String path, {Object? body}) => send('PUT', path, body: body);
 
   Future<dynamic> send(String method, String path,
+          {Object? body, Map<String, String>? headers, Map<String, String>? query}) async =>
+      decode(await exchange(method, path, body: body, headers: headers, query: query));
+
+  /// GET with the response headers (spec 036: X-Total-Count and X-Page of a paginated list). Header names in
+  /// lower case.
+  Future<(dynamic, Map<String, String>)> getWithHeaders(String path, {Map<String, String>? query}) async {
+    final response = await exchange('GET', path, query: query);
+    return (decode(response), response.headers);
+  }
+
+  /// The call, renewing the token once on a 401.
+  Future<http.Response> exchange(String method, String path,
       {Object? body, Map<String, String>? headers, Map<String, String>? query}) async {
     var token = await session.accessToken();
     var response = await _send(method, path, token, body, headers, query);
@@ -36,7 +48,7 @@ class ApiClient {
         response = await _send(method, path, token, body, headers, query);
       }
     }
-    return decode(response);
+    return response;
   }
 
   Future<http.Response> _send(String method, String path, String? token, Object? body,

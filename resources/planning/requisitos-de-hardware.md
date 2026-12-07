@@ -97,6 +97,16 @@ Cuidados:
 O container do app quase não pesa; o que conta é o **build** (1,1 GB de pico) e o disco da imagem do Flutter (2,8 GB):
 com 8 GB de RAM, compile o app com a plataforma parada ou use `start-app.sh --no-build`.
 
+### Cine Demo, parceiro simulado (spec 034, medido em 2026-12-07)
+
+| Processo | RAM | Outros |
+|---|---|---|
+| Container `cine-demo` (nginx 1.27 alpine, porta 4300) | ~7 MB | imagem de 49 MB; build estático de 740 KB (~100 kB transferidos com gzip) |
+| Build da imagem (`npm ci` + `ng build` dentro de `node:26.14.0-alpine`) | pico ~0,5 GB (`ng build` medido no host) | ~4 s de `ng build`; ~12 s a imagem com as dependências em cache (camada do `package-lock.json`). Imagem do Node: 180 MB, baixada uma vez |
+| Desenvolvimento e testes (`~/.node` no host, `npm test`/`ng serve`) | — | Node em `~/.node` (232 MB) + `node_modules` (337 MB); não é preciso para só subir o app |
+
+Comparado ao app do cliente (Flutter), o Cine Demo é leve no build e no disco; não muda a recomendação.
+
 ### Regra de bolso para crescer
 
 - **Cada serviço novo:** +0,4 GB de RAM, +60 MB de jar, +1 banco no MySQL (+~15 MB) e ~+15 s na subida.
@@ -145,3 +155,4 @@ Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 | 2026-12-04 | Primeira medição: 13 JVMs (12 serviços + simulador), Java 8, `-Xmx256m`, MySQL + Mailpit; depois da spec 002 | 4,8 GB + 0,46 GB (pico 5,0 + 0,46) | 16 GB |
 | 2026-12-07 | Spec 014: app do cliente (Flutter web) servido por `serve-web.py`; JVMs sem mudança (não medidas de novo) | + ~20 MB do servidor; build do app com pico de ~1,1 GB | 16 GB (sem mudança) |
 | 2026-12-07 | App do cliente em container (nginx) no lugar do `serve-web.py`; build do Flutter dentro da imagem | + ~8 MB do container (−20 MB do servidor Python); + 2,8 GB de disco (imagem do Flutter) | 16 GB (sem mudança) |
+| 2026-12-07 | Spec 034: Cine Demo (Angular) em container nginx; simulador com checkout público e CORS (JVM sem mudança de `JAVA_OPTS`, não medida de novo) | + ~7 MB do container; build com pico de ~0,5 GB; + 0,23 GB de disco (imagem do Node) | 16 GB (sem mudança) |

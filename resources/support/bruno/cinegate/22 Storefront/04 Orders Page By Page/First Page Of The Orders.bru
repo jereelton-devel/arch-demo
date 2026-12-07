@@ -1,0 +1,37 @@
+meta {
+  name: First Page Of The Orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders?page=0&size=2
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  Access-Code: {{accessCode}}
+  Origin: {{appOrigin}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("at most 2 orders", function () {
+    expect(res.body.length <= 2).to.equal(true);
+  });
+  test("total and page", function () {
+    expect(Number(res.headers["x-total-count"]) >= res.body.length).to.equal(true);
+    expect(res.headers["x-page"]).to.equal("0");
+  });
+  test("headers readable by the app", function () {
+    expect(res.headers["access-control-expose-headers"]).to.contain("X-Total-Count");
+  });
+}
+
+docs {
+  Page 0 (the first), 2 per page, newest first.
+}

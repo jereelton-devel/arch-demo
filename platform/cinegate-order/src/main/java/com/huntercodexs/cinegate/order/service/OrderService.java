@@ -1,5 +1,8 @@
 package com.huntercodexs.cinegate.order.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import com.huntercodexs.cinegate.order.client.*;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
@@ -147,6 +150,33 @@ public class OrderService {
                 ? repository.findAllByOrderByIdAsc()
                 : repository.findByUserIdOrderByIdAsc(UserId.of(userId));
         return orders.stream().map(OrderMapper::toResponse).collect(Collectors.toList());
+    }
+
+    /** Largest page of GET /orders?page=&size= (spec 036). */
+    public static final int MAX_PAGE_SIZE = 100;
+
+    /**
+     * Spec 036: one page of the orders, newest first (a customer only sees its own). The total tells the app how many
+     * pages there are.
+     */
+    public OrderPage page(String userId, UserId customer, int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(ApiError.INVALID_DATA, ApiError.INVALID_DATA.getMessage() + " [page, size]");
+        }
+        PageRequest request = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
+        Page<OrderEntity> found = customer != null ? repository.findByUserId(customer, request)
+                : userId != null ? repository.findByUserId(UserId.of(userId), request)
+                : repository.findAll(request);
+        return new OrderPage(found.getContent().stream().map(OrderMapper::toResponse).collect(Collectors.toList()),
+                found.getTotalElements(), page);
+    }
+
+    /** A page of orders and the total of orders of the query. */
+    @lombok.Value
+    public static class OrderPage {
+        List<OrderResponseDto> items;
+        long total;
+        int page;
     }
 
     public OrderResponseDto get(String id) {

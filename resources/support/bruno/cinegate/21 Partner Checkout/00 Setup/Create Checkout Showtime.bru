@@ -1,0 +1,42 @@
+meta {
+  name: Create Checkout Showtime
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Checkout Scenario",
+    "room": "Checkout Room",
+    "price": 25.0
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("checkoutShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("40 free seats", function () {
+    expect(res.body.seats.filter(s => s.status === "AVAILABLE").length).to.equal(40);
+  });
+}
+
+docs {
+  Own showtime (5 x 8 seats) for this folder.
+}

@@ -11,7 +11,8 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
 - `CorsFilter` (spec 014), antes do Zuul: responde o preflight CORS (`OPTIONS` com `Origin` e
   `Access-Control-Request-Method`) das origens de `router.cors.allowed-origins` (env `ROUTER_CORS_ALLOWED_ORIGINS`,
   padrão `http://localhost:4200`, o app do cliente) sem Access-Code; outra origem → 403 e nenhum header CORS. Nas
-  demais requisições põe `Access-Control-Allow-Origin` + `Vary: Origin` e descarta os `Access-Control-*` dos serviços.
+  demais requisições põe `Access-Control-Allow-Origin` + `Vary: Origin`, expõe `X-Total-Count` e `X-Page` (paginação
+  dos pedidos, spec 036) e descarta os `Access-Control-*` dos serviços.
 - `AccessControlRouterFilter`, em ordem:
   1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs`;
   2. busca o Access-Code na tabela `access_control_router` e confere o status do serviço de destino
@@ -24,7 +25,8 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
 - `/admin/**` → painel do Eureka.
 
 ## Access-Codes (seed)
-`XYZ-123`/`XYZ-456` (operador, todas as rotas), `PTN-CINE-DEMO` (parceiro, só `/partners`), `SYS-INTERNAL` (conta
+`XYZ-123`/`XYZ-456` (operador, todas as rotas), `PTN-CINE-DEMO` e `PTN-CINE-CENTRO` (parceiros, só `/partners`;
+o segundo, do 2º cinema de demonstração, spec 036), `SYS-INTERNAL` (conta
 interna, único em `/internal/`), `APP-WEB` (app do cliente final; anônimo também na consulta de CEP `/address` e no
 `/check-rules` que ela chama, spec 014).
 

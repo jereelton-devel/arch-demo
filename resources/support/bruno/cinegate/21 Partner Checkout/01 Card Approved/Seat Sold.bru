@@ -1,0 +1,28 @@
+meta {
+  name: Seat Sold
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{checkoutShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("A1 SOLD", function () {
+    expect(res.body.seats.find(s => s.code === "A1").status).to.equal("SOLD");
+  });
+}
+
+docs {
+  Paying sells the seat (atomic on the partner side).
+}

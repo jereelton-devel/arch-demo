@@ -75,6 +75,19 @@ public class SimulatorConnectorTest {
     }
 
     @Test
+    public void showtimeMediaIsPassedOnSanitized() {
+        server.expect(requestTo(URL + "/showtimes")).andRespond(withSuccess(
+                "[{\"id\":3,\"movieTitle\":\"Filme\",\"room\":\"Sala 1\",\"startsAt\":\"2026-12-03T21:30:00\","
+                        + "\"price\":30,\"posterUrl\":\"http://localhost:4300/media/posters/filme.png\","
+                        + "\"bannerUrl\":\"file:///etc/passwd\"}]", MediaType.APPLICATION_JSON));
+
+        Showtime showtime = connector.showtimes(partner).get(0);
+
+        assertEquals("http://localhost:4300/media/posters/filme.png", showtime.getPosterUrl());
+        assertEquals(null, showtime.getBannerUrl());
+    }
+
+    @Test
     public void ticketTypesAndSeatKindsAreTranslated() {
         server.expect(requestTo(URL + "/showtimes/1")).andRespond(withSuccess(
                 "{\"id\":1,\"movieTitle\":\"Filme\",\"room\":\"Sala 1\",\"startsAt\":\"2026-12-03T19:00:00\","

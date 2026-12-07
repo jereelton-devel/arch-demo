@@ -1,0 +1,48 @@
+meta {
+  name: Reserve A4
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+  Idempotency-Key: {{checkoutPixCodeKey}}
+}
+
+body:json {
+  {
+    "showtimeId": "{{checkoutShowtimeId}}",
+    "seats": [
+      "A4"
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("checkoutPixCodeKey", "checkout-" + Date.now());
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("checkoutPixCode", res.body.code);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("RESERVED", function () {
+    expect(res.body.status).to.equal("RESERVED");
+  });
+}
+
+docs {
+  The platform reserves the seat in the partner (as CINEGATE-PARTNER-INTEGRATION does).
+}

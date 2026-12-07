@@ -358,7 +358,7 @@ Erros:
 - **Bruno**: abra a pasta `resources/support/bruno/cinegate` no Bruno e selecione o ambiente `local`.
 - **Postman**: importe `resources/support/postman/cinegate.postman_collection.json` (variáveis ficam na própria collection).
 
-Execute a collection inteira, em ordem (`01 OAuth2` → `20 Concurrency and Time`; no Postman, "Run collection"). O `Get Token`
+Execute a collection inteira, em ordem (`01 OAuth2` → `21 Partner Checkout`; no Postman, "Run collection"). O `Get Token`
 salva o `accessToken`, e as requisições de criação e listagem salvam os ids usados pelas próximas. As pastas `13` e
 `14` e as de cenário (`18`–`20`) esperam eventos assíncronos (pre-request de 1 a 9 s) e falam direto com o simulador
 do parceiro (`partnerSimulatorUrl`, `partnerApiKey`). Cada execução cria as próprias sessões no simulador (controles de
@@ -389,6 +389,7 @@ nova salva por um setup entra no mapa `providers` do `collection.bru`.
 | `18 Journeys` | casos de uso do cliente no app (spec 022): sem conta → cadastro → validação → compra → ingressos (UC1); cadastra e desiste (UC1b); logado compra de novo (UC2); reserva e cancela (UC2b); reserva e abandona, com expiração em segundos (UC2c) |
 | `19 Partner Faults` | parceiro fora do ar (`8007`), lento, recusando a reserva (`5006`), em timeout na reserva (`5009` + nova tentativa com a mesma `Idempotency-Key`), fora do ar no cancelamento, recusando ou demorando na confirmação após o cartão (`5018`, estorno e assento liberado); eventos repetido (`DUPLICATE`), com assinatura errada, com timestamp antigo e fora de ordem |
 | `20 Concurrency and Time` | dois clientes no mesmo assento (`5006`), bilheteria × reserva (`9003`), reserva que expira na escolha, antes do pagamento ou pelo job do parceiro |
+| `21 Partner Checkout` | checkout público do Cine Demo (spec 034): resumo sem `X-Api-Key`, cartão aprovado/recusado/sem nota pelos cartões de teste, dados inválidos (`9019`), PIX pelo copia e cola (`9020`/`9021`), leituras do back-office e preflight CORS da origem `:4300` |
 
 Além do status HTTP, os testes conferem campos do corpo (ex.: `status = PAID`, `errorCode = 5010`). Os assentos
 vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. A

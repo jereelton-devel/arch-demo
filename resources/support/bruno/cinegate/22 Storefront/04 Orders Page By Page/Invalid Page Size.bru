@@ -1,0 +1,29 @@
+meta {
+  name: Invalid Page Size
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/orders?page=0&size=101
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  Access-Code: {{accessCode}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 5000", function () {
+    expect(res.body.errorCode).to.equal(5000);
+  });
+}
+
+docs {
+  size from 1 to 100; page from 0.
+}

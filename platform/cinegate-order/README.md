@@ -30,7 +30,9 @@ ORDER pede a cobrança e acompanha o status; não toca em cartão nem emite nota
   - `INVOICE_CANCELED` (spec 018): o parceiro cancelou a nota do pedido estornado → `invoiceCanceledAt` (só a nota que
     o pedido tem; outro número é aceito e ignorado).
   - Reserva expirada/liberada e sessão cancelada (estorno pedido ao parceiro → `REFUNDED`), como na spec 003.
-- `POST /orders/{id}/cancel`, `GET /orders[?userId=]`, `GET /orders/{id}`. Cliente final só vê os próprios pedidos
+- `POST /orders/{id}/cancel`, `GET /orders[?userId=]`, `GET /orders/{id}`. Com `page` (0..) e `size` (1–100; 20 com
+  só o `page`), `GET /orders` devolve uma página, do mais recente ao mais antigo, com os headers `X-Total-Count` e
+  `X-Page` (spec 036; inválidos → `5000`); sem eles, a lista inteira como antes. Cliente final só vê os próprios pedidos
   (`X-Customer-Id`; pedido alheio → 404).
 - Horário da sessão (spec 033, `SalesRules`): a reserva fecha 40 min antes do fim da sessão (`endsAt` do parceiro;
   sem ele, no início) → `5025`; depois do início exige `lateEntryAccepted: true` no `POST /orders` (ou no `pay`, se a

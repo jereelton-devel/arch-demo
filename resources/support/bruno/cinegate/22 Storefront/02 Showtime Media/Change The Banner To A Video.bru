@@ -1,0 +1,35 @@
+meta {
+  name: Change The Banner To A Video
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/media
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "posterUrl": "{{partnerAppOrigin}}/media/posters/microsservicos-em-marte.png",
+    "bannerUrl": "{{partnerAppOrigin}}/media/banners/microsservicos-em-marte.webm"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("video banner", function () {
+    expect(res.body.bannerUrl).to.contain(".webm");
+  });
+}
+
+docs {
+  The app plays a video banner muted, in a loop.
+}

@@ -6,6 +6,12 @@
 Permitir testar a integração com parceiros sem um cinema real. Representa um sistema de terceiros: porta fixa
 (`:33010`), fora do Eureka e do ROUTER, com API própria (`/partner-simulator/api`) e header `X-Api-Key`.
 
+**Vários cinemas numa instância** (spec 036): cada `X-Api-Key` é um cinema (inquilino): `CINE-DEMO`
+(`partner.code`/`partner.api-key`) e `CINE-CENTRO` (`partner.extra-tenants[0].*`). Sessões, reservas, cobranças,
+back-office, falhas injetadas e eventos recentes são de cada cinema (o outro recebe `9001`); os eventos saem com o
+token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout público enxergam todos. Sessões antigas
+(sem a coluna `tenant`) ficam do `CINE-DEMO`.
+
 ## Funcionalidades
 - Sessões: `GET /showtimes`, `GET /showtimes/{id}` (tipos de ingresso `INTEIRA`, `MEIA_ESTUDANTE`, `MEIA_IDOSO`,
   `PCD`; mapa de assentos `AVAILABLE`/`RESERVED`/`SOLD`, incluindo `WHEELCHAIR`/`COMPANION`).
@@ -23,11 +29,32 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
   `SEATS_CHANGED` e, na spec 026, `CHARGE_PAID`, `CHARGE_REFUSED`, `CHARGE_EXPIRED`, `CHARGE_REFUNDED`,
   `INVOICE_ISSUED`, com o bloco `charge`: id, meio, valor, transação, pagamento e nota; nenhum dado pessoal; na spec
   018, `INVOICE_CANCELED`).
+- **Checkout público** (spec 034), em `/partner-simulator/checkout` (sem `X-Api-Key`, sem falhas injetadas, ativo
+  mesmo com os controles de demonstração desligados; o `chargeId` UUID é o "link de pagamento"). Usado pelo app
+  **Cine Demo** (`frontend/cine-demo`, porta 4300):
+  - `GET /charges/{chargeId}`: resumo (cinema, filme, sala, horário, assentos, valor, prazo, status, nota); sem
+    código da reserva nem dado pessoal;
+  - `POST /charges/{chargeId}/card-payments` (`{holder, number, expiry "MM/YY", cvv}`): valida (Luhn, validade, CVV;
+    `9019`) e paga pelo **cartão de teste**: `4111 1111 1111 1111` aprovado com nota, `4000 0000 0000 0002` recusado,
+    `4000 0000 0000 0010` aprovado sem nota, outro válido aprovado. Os dados do cartão **não são gravados nem
+    registrados em log** (`toString` mascarado);
+  - `GET /pix?code=` e `POST /charges/{chargeId}/pix-payments` (`{pixCode, outcome}`): o "app do banco" do cliente
+    resolve o copia e cola e paga ou recusa; código de outra cobrança `9021`, meio diferente `9020`.
+  - A `checkoutUrl` das cobranças de cartão é `partner.checkout-base-url` + `/<chargeId>`
+    (`http://localhost:4300/checkout/<id>`, a tela do Cine Demo).
+- Leituras do back-office (spec 034): `GET /demo/reservations?showtimeId=&limit=` (com a cobrança de cada reserva) e
+  `GET /demo/charges?status=&limit=` (com filme, assentos e nota), mais recentes primeiro (padrão 50, máx. 200);
+  funcionam mesmo com os controles de demonstração desligados.
+- CORS (spec 034): `config/cors/CorsFilter` responde o preflight das origens de `partner.cors.allowed-origins`
+  (padrão `http://localhost:4300`) com 200 e das demais com 403; headers `X-Api-Key`, `Content-Type`, `X-Back-Office`.
 - Dados de demonstração criados na subida (`DemoDataLoader`) quando não há sessões.
 - **Controles de demonstração** (spec 022), em `/partner-simulator/api/demo` (mesmo `X-Api-Key`; desligáveis com
   `partner.demo.controls-enabled=false` → 403 `9010`; estado em memória, só nesta instância):
   - `POST /demo/showtimes`: cria uma sessão (padrão: amanhã 20:00, 120 min, 30,00, 5 × 8 assentos; `startsAt` e
-    `durationMinutes` aceitos; a sessão informa o fim, `endsAt`, spec 033);
+    `durationMinutes` aceitos; a sessão informa o fim, `endsAt`, spec 033; `posterUrl`/`bannerUrl` opcionais, spec 036);
+  - `PUT /demo/showtimes/{id}/media` (`{posterUrl, bannerUrl}`, spec 036): troca ou remove (`null`) a mídia da sessão,
+    devolvida em `GET /showtimes[/{id}]`; só URL absoluta `http(s)` até 500 caracteres (senão `9022`). Os filmes de
+    demonstração usam a mídia do Cine Demo (`partner.demo.media-base-url`);
   - `PUT|GET|DELETE /demo/faults` e `DELETE /demo/faults/{operation}`: injeta uma falha por operação chamada pela
     plataforma (`SHOWTIMES`, `SHOWTIME`, `RESERVE`, `CONFIRM`, `RELEASE`, `CHARGE`, `CHARGE_STATUS`,
     `CHARGE_REFUND`) no modo `DELAY` (`delayMs`), `ERROR` (`status`, `errorCode` `9012`) ou `REJECT` (recusa de
@@ -37,11 +64,14 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
     do prazo, inclusive uma cobrança já expirada, **sem vender os assentos** (a plataforma pede o estorno);
   - `POST /demo/charges/{chargeId}/invoice`: o parceiro emite a nota de uma cobrança paga (`INVOICE_ISSUED`); numa
     cobrança já estornada, a nota nasce cancelada (`INVOICE_ISSUED` + `INVOICE_CANCELED`, spec 018);
-  - `PUT|GET /demo/settings`: `holdSeconds` = tempo de reserva em segundos (`null` = `partner.hold-minutes`);
+  - `PUT|GET /demo/settings`: `holdSeconds` = tempo de reserva em segundos (`null` = `partner.hold-minutes`); a resposta
+    traz também o cinema da chave (`cinemaCode`, `cinemaName`, spec 036);
   - `POST /demo/expirations`: roda a expiração agora (mesmo efeito do job);
   - `GET /demo/events`, `POST /demo/events/{eventId}/replay` e `POST /demo/events`: eventos recentes, reenvio com o
     mesmo `eventId` e evento avulso (com `occurredAt` antigo, assinatura errada ou `X-Timestamp` deslocado), enviados
     uma vez e de forma síncrona; a resposta traz o status devolvido pela plataforma.
+  - Chamadas com `X-Back-Office: true` (a tela do Cine Demo) não recebem as falhas injetadas: as falhas são para as
+    chamadas da plataforma, e a tela não pode consumir uma falha `times=1`.
 
 ## Dados e dependências
 - Banco `cinegate_partner_simulator`: `showtimes`, `ticket_types`, `seats`, `reservations`, `charges`.
@@ -53,10 +83,12 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
 
 ## Erros
 Faixa `9000`–`9099` (cobrança: `9013` não encontrada, `9014` reserva não cobrável, `9015` não estornável, `9016`
-cobrança expirada, `9017` não pendente, `9018` não paga).
+cobrança expirada, `9017` não pendente, `9018` não paga; checkout: `9019` dados do cartão inválidos, `9020` meio de
+pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida).
 
 ## Testes
-Testes unitários e de fluxo (inclui `DemoFlowTest`, `FaultTest`, `ChargeServiceTest` e `ChargeFlowTest`).
+Testes unitários e de fluxo (inclui `DemoFlowTest`, `FaultTest`, `ChargeServiceTest`, `ChargeFlowTest`,
+`CheckoutFlowTest`, `BackOfficeFlowTest`, `CardPaymentTest` e `CorsFilterTest`).
 
 ## Pontos de atenção
 - Os controles de demonstração existem só porque este serviço é um simulador: um parceiro real não tem nada parecido.

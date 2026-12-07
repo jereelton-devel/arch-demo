@@ -1,0 +1,31 @@
+meta {
+  name: Checkout Page
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("summary of the purchase", function () {
+    expect(res.body.partnerName).to.equal("Cine Demo");
+    expect(res.body.movieTitle).to.equal("Checkout Scenario");
+    expect(res.body.seats[0]).to.equal("A1");
+    expect(res.body.status).to.equal("PENDING");
+  });
+  test("no reservation code nor transaction", function () {
+    expect(res.body.reservationCode).to.equal(undefined);
+    expect(res.body.transactionId).to.equal(undefined);
+  });
+}
+
+docs {
+  Public: what the customer sees when the app opens the checkoutUrl (no X-Api-Key).
+}

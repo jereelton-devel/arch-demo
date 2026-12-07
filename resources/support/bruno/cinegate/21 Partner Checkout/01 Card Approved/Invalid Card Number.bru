@@ -1,0 +1,36 @@
+meta {
+  name: Invalid Card Number
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4111 1111 1111 1112",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 9019", function () {
+    expect(res.body.errorCode).to.equal(9019);
+  });
+  test("names the field, not the value", function () {
+    expect(res.body.message).to.equal("Invalid card data [number]");
+  });
+}
+
+docs {
+  Luhn check: the error names the invalid field and never echoes the card data.
+}

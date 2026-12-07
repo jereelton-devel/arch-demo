@@ -35,7 +35,8 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 018 | [Consistência do pós-venda](018-consistencia-do-pos-venda.md) | concluída | IMPL009 |
 | 033 | [Venda com a sessão em andamento e cancelamento pelo cliente](033-venda-tardia-e-cancelamento-pelo-cliente.md) | concluída | RF001, IMPL009 |
 | 014 | [Frontend do cliente final (app CineGate)](014-frontend-do-cliente-final.md) | concluida | IMPL006/011, RF001, RF007, RF010 |
-| 034 | [Frontend do parceiro simulado (Cine Demo)](034-frontend-do-parceiro-simulado.md) | rascunho | demonstração (specs 022/026) |
+| 034 | [Frontend do parceiro simulado (Cine Demo)](034-frontend-do-parceiro-simulado.md) | concluida | demonstração (specs 022/026) |
+| 036 | [Vitrine do app do cliente: menu, cinemas por cidade, mídia e paginação](036-vitrine-do-app-do-cliente.md) | concluida | RF007, ajustes do usuário sobre a 014 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

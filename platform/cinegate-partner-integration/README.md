@@ -7,11 +7,16 @@ Isolar a plataforma das diferenças entre os sistemas dos cinemas (camada antico
 só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerConnector`.
 
 ## Funcionalidades
-- **Cadastro de parceiros** (`/partners`, `/partners/{id}`): URL e credenciais nunca são expostas; o parceiro de
-  demonstração `CINE-DEMO` (→ PARTNER-SIMULATOR) é criado na subida (`DemoPartnerLoader`).
+- **Cadastro de parceiros** (`/partners`, `/partners/{id}`): URL e credenciais nunca são expostas. Cada parceiro (um
+  cinema, até a 008/029) tem o **endereço** (spec 036: CEP, logradouro, número, bairro, cidade e UF; dado público do
+  cinema, não pessoal) no bloco `address`; `GET /partners?city=&state=` filtra pela cidade/UF ignorando acentos e
+  caixa (UF inválida → `8000`). Os cinemas de demonstração `CINE-DEMO` (São Paulo – SP) e `CINE-CENTRO` (Rio de
+  Janeiro – RJ), ambos servidos pelo PARTNER-SIMULATOR, são criados ou completados na subida (`DemoPartnerLoader`,
+  `partner.demo.cinemas[n].*`).
 - **Saída (plataforma → parceiro)**, via conector (`connectorType`, hoje `SIMULATOR`, header `X-Api-Key`):
   - `GET /partners/{id}/showtimes` e `/showtimes/{showtimeId}`: sessões (com o fim, `endsAt`, quando o parceiro o
-    informa; spec 033), tipos de ingresso e mapa de assentos;
+    informa; spec 033), tipos de ingresso, mapa de assentos e a mídia enviada pelo parceiro (`posterUrl` 2:3 e
+    `bannerUrl` 16:9, spec 036: só URL absoluta `http(s)` de até 500 caracteres; outra vira `null`, sem baixar nada);
   - `POST /partners/{id}/reservations` (com `Idempotency-Key`), `.../{code}/confirm`, `.../{code}/release`: usados
     pelo ORDER (o `confirm` deixou de ser usado pelo ORDER na spec 026: o parceiro vende os assentos ao cobrar);
   - cobrança (spec 026): `POST /partners/{id}/reservations/{code}/charge` (`{amount, method, expiresAt}`: só valor,
@@ -54,5 +59,13 @@ das rotas de parceiro, de cobrança e de notas.
 - Só existe o conector `SIMULATOR`. A análise de negócio (L3) prevê um conector `PLATFORM` (parceiro sem sistema
   próprio, que usaria a cobrança da plataforma; BACKLOG).
 - Os segredos dos parceiros ficam em propriedades; o autocadastro do parceiro (L5) exigirá emissão e rotação de credenciais.
+- **Bancos anteriores à spec 036:** as colunas de endereço nascem pelo Hibernate (`ddl-auto=update`) e o
+  `DemoPartnerLoader` completa os endereços. O 2º cinema também precisa dos seeds do AUTHORIZATOR e do ROUTER, que só
+  rodam num volume novo; num banco existente:
+  ```sql
+  INSERT IGNORE INTO cinegate_authorizator.client_authorizator VALUES (6,'cinegate_partner_cine_centro','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtYWFhYWFhYWFhYWFh','partner',3600,0);
+  INSERT IGNORE INTO cinegate_router.access_control_router VALUES (6,'PTN-CINE-CENTRO','Y2luZWdhdGVfcGFydG5lcl9jaW5lX2NlbnRybzoxMTExMTExMS0yMjIyLTMzMzMtNDQ0NC1hYWFhYWFhYWFhYWE=','client_credentials','http://localhost:33001/huntercodexs/api/v1/cinegate/oauth/check_token',1,null,null,null,'/huntercodexs/api/v1/cinegate/partners','CINE-CENTRO',0,0,null);
+  ```
+- O status da sessão do parceiro (`CANCELED`) não é repassado: a sessão cancelada continua na lista (BACKLOG).
 - O job roda numa réplica por vez (`JobLock`, tabela `scheduled_locks` com o relógio do banco; `partner.job-lock.*`,
   spec 018).

@@ -1,0 +1,36 @@
+meta {
+  name: Remove The Media
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/media
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "posterUrl": null,
+    "bannerUrl": null
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("no media", function () {
+    expect(res.body.posterUrl).to.equal(null);
+    expect(res.body.bannerUrl).to.equal(null);
+  });
+}
+
+docs {
+  Null removes the media: the app shows the poster placeholder.
+}

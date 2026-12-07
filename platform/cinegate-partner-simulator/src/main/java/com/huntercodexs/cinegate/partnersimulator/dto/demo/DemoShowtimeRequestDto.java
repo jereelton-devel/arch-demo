@@ -47,4 +47,13 @@ public class DemoShowtimeRequestDto {
     @Min(1)
     @Max(99)
     private Integer seatsPerRow;
+
+    @Schema(description = "Poster URL, http(s) (none)", example = "http://localhost:4300/media/posters/cache-invalido.png")
+    @Size(max = 500)
+    private String posterUrl;
+
+    @Schema(description = "Banner URL: image, GIF or MP4/WebM video, http(s) (none)",
+            example = "http://localhost:4300/media/banners/cache-invalido.png")
+    @Size(max = 500)
+    private String bannerUrl;
 }

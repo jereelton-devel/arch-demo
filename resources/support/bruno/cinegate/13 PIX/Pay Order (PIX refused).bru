@@ -27,7 +27,7 @@ body:json {
 script:post-response {
   if (res.status >= 200 && res.status < 300) {
     const c = res.body.charge || {};
-    bru.setVar("pixRefusedChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
+    bru.setVar("pixRefusedChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").pop() : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 

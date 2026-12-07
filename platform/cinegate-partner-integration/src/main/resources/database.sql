@@ -10,6 +10,13 @@ CREATE TABLE IF NOT EXISTS `partners` (
   `name` varchar(120) NOT NULL,
   `baseUrl` varchar(200) NOT NULL,
   `connectorType` varchar(20) NOT NULL,
+  -- address of the cinema (spec 036; one partner = one cinema until specs 008/029)
+  `postalCode` varchar(9) DEFAULT NULL,
+  `street` varchar(120) DEFAULT NULL,
+  `number` varchar(20) DEFAULT NULL,
+  `district` varchar(120) DEFAULT NULL,
+  `city` varchar(120) DEFAULT NULL,
+  `state` varchar(2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_partners_public_id` (`publicId`),
   UNIQUE KEY `uk_partners_code` (`code`)

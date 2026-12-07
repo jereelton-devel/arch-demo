@@ -1,6 +1,7 @@
 # CineGate local infrastructure (the Java services run on the host - see resources/support/scripts).
 # Usage (from the repository root): docker compose -f resources/support/docker/docker-compose.yml up -d
-# Customer app (Flutter web + nginx, profile "app"): resources/support/scripts/start-app.sh
+# Frontends (profile "app"): customer app :4200 (Flutter web + nginx) and Cine Demo :4300 (simulated partner,
+# Angular + nginx): resources/support/scripts/start-app.sh
 # Database reset (reloads the seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
 # Users: root (DB_ROOT_PASSWORD) only for administration; each service uses its own user (init/01-cinegate-users.sh)
 name: cinegate
@@ -50,6 +51,18 @@ services:
     container_name: cinegate-app
     ports:
       - "${APP_PORT:-4200}:80"
+    restart: unless-stopped
+
+  # Cine Demo (spec 034): web app of the simulated partner (customer checkout + back-office), Angular build served by
+  # nginx. Calls the simulator on the host (port 33010, CORS partner.cors.allowed-origins).
+  cine-demo:
+    profiles: ["app"]
+    build:
+      context: ../../../frontend/cine-demo
+    image: cine-demo:local
+    container_name: cine-demo
+    ports:
+      - "${CINE_DEMO_PORT:-4300}:80"
     restart: unless-stopped
 
 volumes:

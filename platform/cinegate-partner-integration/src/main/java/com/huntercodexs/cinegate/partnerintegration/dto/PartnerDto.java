@@ -18,4 +18,11 @@ public class PartnerDto {
     private String code;
     @Schema(example = "Cine Demo")
     private String name;
+
+    @Schema(description = "Address of the cinema (spec 036); null when the partner has none yet")
+    private PartnerAddressDto address;
+
+    public PartnerDto(String id, String code, String name) {
+        this(id, code, name, null);
+    }
 }

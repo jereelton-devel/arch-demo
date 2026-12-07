@@ -42,8 +42,21 @@ public class PartnerService {
     PartnerConnectors connectors;
 
     public List<PartnerDto> partners(PartnerScope scope) {
+        return partners(scope, null, null);
+    }
+
+    /** Spec 036: optionally only the cinemas of a city and/or state (UF); partners without address are left out. */
+    public List<PartnerDto> partners(PartnerScope scope, String city, String state) {
+        String cityFilter = city == null || city.trim().isEmpty() ? null : city;
+        String stateFilter = state == null || state.trim().isEmpty() ? null : state;
+        if (stateFilter != null && !stateFilter.trim().matches("[A-Za-z]{2}")) {
+            throw new ApiException(ApiError.INVALID_DATA, ApiError.INVALID_DATA.getMessage() + " [state]");
+        }
+        boolean filtered = cityFilter != null || stateFilter != null;
         return repository.findAllByOrderByIdAsc().stream()
                 .filter(partner -> scope.allows(partner.getCode()))
+                .filter(partner -> !filtered
+                        || (partner.getAddress() != null && partner.getAddress().isIn(cityFilter, stateFilter)))
                 .map(IntegrationMapper::toPartner)
                 .collect(Collectors.toList());
     }

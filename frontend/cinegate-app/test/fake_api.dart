@@ -1,5 +1,6 @@
 import 'package:cinegate_app/api/api_error.dart';
 import 'package:cinegate_app/api/cinegate_api.dart';
+import 'package:cinegate_app/domain/storefront.dart';
 import 'package:cinegate_app/models/account.dart';
 import 'package:cinegate_app/models/catalog.dart';
 import 'package:cinegate_app/models/order.dart';
@@ -8,8 +9,15 @@ import 'fixtures.dart' as fx;
 
 /// Backend of the screen tests: answers from fields and records the calls.
 class FakeApi implements CineGateApi {
-  List<Partner> partnerList = const [Partner(id: fx.partnerId, code: 'CINE-DEMO', name: 'Cine Demo')];
+  List<Partner> partnerList = const [fx.cineDemo];
   List<Showtime> showtimeList = [fx.showtime()];
+
+  /// Showtimes of other cinemas (spec 036); a cinema not here answers [showtimeList].
+  Map<String, List<Showtime>> showtimesByPartner = {};
+
+  /// Total of orders told by the platform (X-Total-Count).
+  int orderTotal = 1;
+  final List<int> orderPages = [];
   Order current = fx.orderOf();
   Object? reserveError;
   List<Object> payErrors = [];
@@ -25,11 +33,11 @@ class FakeApi implements CineGateApi {
   Future<List<Partner>> partners() async => partnerList;
 
   @override
-  Future<List<Showtime>> showtimes(String partnerId) async => showtimeList;
+  Future<List<Showtime>> showtimes(String partnerId) async => showtimesByPartner[partnerId] ?? showtimeList;
 
   @override
   Future<Showtime> showtime(String partnerId, String showtimeId) async =>
-      showtimeList.firstWhere((s) => s.id == showtimeId);
+      (showtimesByPartner[partnerId] ?? showtimeList).firstWhere((s) => s.id == showtimeId);
 
   @override
   Future<Terms> terms() async => const Terms(version: '1.3', content: '# Termos de uso\n\nTexto.');
@@ -66,7 +74,10 @@ class FakeApi implements CineGateApi {
   Future<Account> acceptTerms(String version) async => me();
 
   @override
-  Future<List<Order>> orders() async => [current];
+  Future<PageOf<Order>> ordersPage(int page) async {
+    orderPages.add(page);
+    return PageOf.server([current], page, orderTotal);
+  }
 
   @override
   Future<Order> order(String id) async => current;

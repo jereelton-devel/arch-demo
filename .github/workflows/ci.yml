@@ -49,3 +49,30 @@ jobs:
 
       - name: Container image (Flutter web build + nginx)
         run: docker build -t cinegate-app:ci .
+
+  frontend-cine-demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/cine-demo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 26.14.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26.14.0"
+          cache: npm
+          cache-dependency-path: frontend/cine-demo/package-lock.json
+
+      - name: Dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests (Vitest + jsdom)
+        run: npm test
+
+      - name: Build (strict)
+        run: npx ng build --configuration production
+
+      - name: Container image (Angular build + nginx)
+        run: docker build -t cine-demo:ci .

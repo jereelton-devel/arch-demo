@@ -1,0 +1,46 @@
+meta {
+  name: Request The Charge (PIX)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{checkoutPixCode}}/charge
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "amount": 25.0,
+    "method": "PIX"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("checkoutPixChargeId", res.body.chargeId);
+    bru.setVar("checkoutPixQrCode", res.body.pixQrCode);
+    bru.setVar("checkoutPixQrCodeEncoded", encodeURIComponent(res.body.pixQrCode));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("PENDING", function () {
+    expect(res.body.status).to.equal("PENDING");
+  });
+  test("pixQrCode of the partner", function () {
+    expect(res.body.pixQrCode.indexOf("PIX-PARTNER-SIM|") === 0).to.equal(true);
+  });
+}
+
+docs {
+  The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Cinema Of The Key
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/demo/settings
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerCentroApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("CINE-CENTRO", function () {
+    expect(res.body.cinemaCode).to.equal("CINE-CENTRO");
+    expect(res.body.cinemaName).to.equal("Cine Demo Centro");
+  });
+}
+
+docs {
+  The back-office of the Cine Demo shows the cinema of the key used.
+}

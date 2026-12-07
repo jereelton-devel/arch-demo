@@ -1,0 +1,30 @@
+meta {
+  name: Cinemas Of A State
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners?state=SP
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only Sao Paulo", function () {
+    expect(res.body.filter(p => p.address.state !== "SP").length).to.equal(0);
+    expect(res.body.filter(p => p.code === "CINE-DEMO").length).to.equal(1);
+  });
+}
+
+docs {
+  Filter by the state only.
+}

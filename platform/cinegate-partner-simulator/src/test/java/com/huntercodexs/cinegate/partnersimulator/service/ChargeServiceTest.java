@@ -99,7 +99,8 @@ public class ChargeServiceTest {
     @Test
     public void cardChargeHasThePartnerCheckout() {
         ChargeDto charge = service.request(code(), request("CREDIT_CARD"));
-        assertEquals(service.checkoutBaseUrl + "/" + charge.getChargeId() + "/pay", charge.getCheckoutUrl());
+        /*spec 034: the checkout page of the Cine Demo app, <base>/<chargeId>*/
+        assertEquals("http://localhost:4300/checkout/" + charge.getChargeId(), charge.getCheckoutUrl());
         assertNull(charge.getPixQrCode());
     }
 

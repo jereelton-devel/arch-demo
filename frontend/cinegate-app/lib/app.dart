@@ -19,6 +19,7 @@ class CineGateApp extends StatelessWidget {
         providers: [
           Provider<AppServices>.value(value: services),
           ChangeNotifierProvider.value(value: services.session),
+          ChangeNotifierProvider.value(value: services.city),
         ],
         child: MaterialApp.router(
           title: 'CineGate',

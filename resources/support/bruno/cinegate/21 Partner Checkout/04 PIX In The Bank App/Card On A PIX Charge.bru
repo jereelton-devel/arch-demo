@@ -1,0 +1,33 @@
+meta {
+  name: Card On A PIX Charge
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutPixChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4111 1111 1111 1111",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode 9020", function () {
+    expect(res.body.errorCode).to.equal(9020);
+  });
+}
+
+docs {
+  Each charge is paid with its own method.
+}

@@ -10,7 +10,12 @@ CREATE TABLE IF NOT EXISTS `showtimes` (
   `durationMinutes` int NOT NULL DEFAULT 120,
   `price` decimal(10,2) NOT NULL,
   `status` varchar(10) NOT NULL DEFAULT 'SCHEDULED',
-  PRIMARY KEY (`id`)
+  -- spec 036: cinema (tenant by X-Api-Key) and the media sent by the partner (poster, banner)
+  `tenant` varchar(40) NOT NULL DEFAULT 'CINE-DEMO',
+  `posterUrl` varchar(500) DEFAULT NULL,
+  `bannerUrl` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_showtimes_tenant` (`tenant`, `startsAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Showtime ticket types (defined by the partner; spec 003)

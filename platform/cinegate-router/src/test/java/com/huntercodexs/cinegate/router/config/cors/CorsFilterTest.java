@@ -64,6 +64,8 @@ public class CorsFilterTest {
         assertEquals("http://localhost:4300", response.getHeader("Access-Control-Allow-Origin"));
         assertEquals("Origin", response.getHeader("Vary"));
         assertSame(request, chain.getRequest());
+        /*spec 036: the app reads the pagination headers of the order list*/
+        assertEquals("X-Total-Count, X-Page", response.getHeader("Access-Control-Expose-Headers"));
     }
 
     @Test

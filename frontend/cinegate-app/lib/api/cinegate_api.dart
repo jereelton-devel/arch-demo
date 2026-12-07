@@ -1,3 +1,4 @@
+import '../domain/storefront.dart';
 import '../models/account.dart';
 import '../models/catalog.dart';
 import '../models/order.dart';
@@ -29,7 +30,8 @@ abstract class CineGateApi {
 
   Future<Account> acceptTerms(String version);
 
-  Future<List<Order>> orders();
+  /// One page of the orders, newest first ([page] from 1; spec 036, the platform counts from 0).
+  Future<PageOf<Order>> ordersPage(int page);
 
   Future<Order> order(String id);
 
@@ -103,8 +105,12 @@ class HttpCineGateApi implements CineGateApi {
       await client.post('/accounts/me/terms', body: {'acceptedTermsVersion': version}) as Map<String, dynamic>);
 
   @override
-  Future<List<Order>> orders() async =>
-      (await client.get('/orders') as List).map((e) => Order.fromJson(e as Map<String, dynamic>)).toList();
+  Future<PageOf<Order>> ordersPage(int page) async {
+    final (body, headers) = await client.getWithHeaders('/orders',
+        query: {'page': '${page - 1}', 'size': '${PageOf.size}'});
+    final items = (body as List).map((e) => Order.fromJson(e as Map<String, dynamic>)).toList();
+    return PageOf.server(items, page, int.tryParse(headers['x-total-count'] ?? '') ?? items.length);
+  }
 
   @override
   Future<Order> order(String id) async => Order.fromJson(await client.get('/orders/$id') as Map<String, dynamic>);
@@ -151,4 +157,18 @@ class HttpCineGateApi implements CineGateApi {
         '/orders/$orderId/cancel',
         body: reason == null ? null : {'reason': reason, if (comment != null && comment.isNotEmpty) 'comment': comment},
       ) as Map<String, dynamic>);
+}
+
+/// Cinemas and showtimes of the showcase (spec 036). A cinema that does not answer shows without showtimes, so one
+/// partner out of the air does not empty the page.
+Future<Catalog> loadCatalog(CineGateApi api) async {
+  final partners = await api.partners();
+  final showtimes = await Future.wait(partners.map((p) async {
+    try {
+      return await api.showtimes(p.id);
+    } on Exception {
+      return <Showtime>[];
+    }
+  }));
+  return Catalog(partners, {for (var i = 0; i < partners.length; i++) partners[i].id: showtimes[i]});
 }

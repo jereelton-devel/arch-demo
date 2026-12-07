@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.service;
 
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantTesting;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
@@ -37,6 +38,7 @@ public class ShowtimeServiceTest {
         service.reservationRepository = mock(ReservationRepository.class);
         service.events = mock(PartnerEvents.class);
         service.clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        service.tenants = TenantTesting.tenants();
 
         showtime = ShowtimeEntity.create("Filme", "Sala 1", LOCAL_NOW.plusDays(1), Money.of("30"), RoomLayout.of(2, 2));
         ReflectionTestUtils.setField(showtime, "id", 1L);

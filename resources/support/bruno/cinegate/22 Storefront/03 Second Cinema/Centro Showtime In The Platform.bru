@@ -1,0 +1,29 @@
+meta {
+  name: Centro Showtime In The Platform
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{centroPartnerId}}/showtimes
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("listed under CINE-CENTRO", function () {
+    expect(res.body.filter(s => String(s.id) === bru.getVar("centroShowtimeId")).length).to.equal(1);
+  });
+}
+
+docs {
+  The platform reaches the second cinema with its own key (PARTNER-INTEGRATION, partner.api-keys[CINE-CENTRO]).
+}

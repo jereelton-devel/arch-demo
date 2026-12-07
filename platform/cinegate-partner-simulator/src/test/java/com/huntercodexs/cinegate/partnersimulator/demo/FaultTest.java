@@ -94,6 +94,21 @@ public class FaultTest {
     }
 
     @Test
+    public void backOfficeScreenNeitherFailsNorConsumesThePlatformFault() throws Exception {
+        FaultRegistry registry = new FaultRegistry();
+        registry.put(Fault.of(FaultOperation.SHOWTIMES, FaultMode.ERROR, null, null, 1));
+        FaultInterceptor interceptor = new FaultInterceptor(registry, "/api");
+
+        org.springframework.mock.web.MockHttpServletRequest screen =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/showtimes");
+        screen.addHeader(FaultInterceptor.BACK_OFFICE_HEADER, "true");
+        assertTrue(interceptor.preHandle(screen, new org.springframework.mock.web.MockHttpServletResponse(), null));
+        /*the fault is still there for the platform call*/
+        assertEquals(1, registry.list().size());
+        assertTrue(registry.take(FaultOperation.SHOWTIMES).isPresent());
+    }
+
+    @Test
     public void holdTimeDefaultsToTheConfiguredMinutes() {
         DemoSettings settings = new DemoSettings(10);
         assertEquals(600, settings.hold().getSeconds());

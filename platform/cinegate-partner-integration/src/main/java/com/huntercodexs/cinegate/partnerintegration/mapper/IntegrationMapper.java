@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnerintegration.mapper;
 
+import com.huntercodexs.cinegate.partnerintegration.domain.CinemaAddress;
+import com.huntercodexs.cinegate.partnerintegration.dto.PartnerAddressDto;
 import com.huntercodexs.cinegate.partnerintegration.domain.Charge;
 import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
@@ -20,7 +22,10 @@ public final class IntegrationMapper {
     }
 
     public static PartnerDto toPartner(PartnerEntity entity) {
-        return new PartnerDto(entity.getPublicId(), entity.getCode(), entity.getName());
+        CinemaAddress address = entity.getAddress();
+        return new PartnerDto(entity.getPublicId(), entity.getCode(), entity.getName(), address == null ? null
+                : new PartnerAddressDto(address.getPostalCode(), address.getStreet(), address.getNumber(),
+                address.getDistrict(), address.getCity(), address.getState()));
     }
 
     public static ShowtimeDto toShowtime(Showtime showtime) {
@@ -69,6 +74,8 @@ public final class IntegrationMapper {
         dto.setRoom(showtime.getRoom());
         dto.setStartsAt(showtime.getStartsAt());
         dto.setEndsAt(showtime.getEndsAt());
+        dto.setPosterUrl(showtime.getPosterUrl());
+        dto.setBannerUrl(showtime.getBannerUrl());
         dto.setPrice(showtime.getPrice().amount());
         dto.setTicketTypes(showtime.getTicketTypes().stream()
                 .map(type -> new TicketTypeDto(type.getCode().value(), type.getLabel(), type.getPrice().amount()))

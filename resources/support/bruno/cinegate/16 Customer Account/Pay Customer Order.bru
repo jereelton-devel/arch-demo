@@ -27,7 +27,7 @@ body:json {
 script:post-response {
   if (res.status >= 200 && res.status < 300) {
     const c = res.body.charge || {};
-    bru.setVar("appChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").slice(-2)[0] : (c.pixQrCode || "||").split("|")[1]);
+    bru.setVar("appChargeId", c.checkoutUrl ? c.checkoutUrl.split("/").pop() : (c.pixQrCode || "||").split("|")[1]);
   }
 }
 
@@ -42,7 +42,7 @@ tests {
     expect(res.body.charge.method).to.equal("CREDIT_CARD");
   });
   test("charge.checkoutUrl of the partner", function () {
-    expect(res.body.charge.checkoutUrl.indexOf("/charges/") > 0).to.equal(true);
+    expect(res.body.charge.checkoutUrl.indexOf("/checkout/") > 0).to.equal(true);
   });
   test("charge.expiresAt", function () {
     expect(res.body.charge.expiresAt).to.not.equal(null);

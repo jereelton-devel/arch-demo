@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.order.database.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.huntercodexs.cinegate.order.database.model.OrderEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +23,9 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
     List<OrderEntity> findByUserIdOrderByIdAsc(UserId userId);
 
     List<OrderEntity> findAllByOrderByIdAsc();
+
+    /*spec 036: one page of the orders of a user (the sort comes in the Pageable)*/
+    Page<OrderEntity> findByUserId(UserId userId, Pageable pageable);
 
     Optional<OrderEntity> findByOrderKey(OrderKey orderKey);
 

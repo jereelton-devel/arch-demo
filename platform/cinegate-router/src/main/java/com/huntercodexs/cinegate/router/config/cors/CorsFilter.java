@@ -36,6 +36,8 @@ public class CorsFilter implements Filter {
     static final String ALLOWED_METHODS = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
     static final String ALLOWED_HEADERS = "Authorization, Access-Code, Content-Type, Idempotency-Key";
     static final String MAX_AGE = "1800";
+    /*response headers the browser may read (spec 036: pagination of the order list)*/
+    static final String EXPOSED_HEADERS = "X-Total-Count, X-Page";
 
     private final Set<String> allowedOrigins;
 
@@ -78,6 +80,9 @@ public class CorsFilter implements Filter {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             }
             return;
+        }
+        if (allowed) {
+            response.setHeader(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, EXPOSED_HEADERS);
         }
         chain.doFilter(req, new RouterOwnedCors(response));
     }

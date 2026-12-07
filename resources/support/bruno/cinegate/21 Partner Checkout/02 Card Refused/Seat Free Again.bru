@@ -1,0 +1,24 @@
+meta {
+  name: Seat Free Again
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{checkoutShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("A2 AVAILABLE", function () {
+    expect(res.body.seats.find(s => s.code === "A2").status).to.equal("AVAILABLE");
+  });
+}

@@ -47,7 +47,9 @@ INSERT INTO `client_authorizator` VALUES
 -- Internal service account (spec 003): jobs and callbacks between services; client_credentials only, scope 'internal'
 (4,'cinegate_internal','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtODg4ODg4ODg4ODg4','internal',3600,0),
 -- End customer app (spec 015): anonymous token (client_credentials) and customer login (password + refresh_token)
-(5,'cinegate_customer_app','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtOTk5OTk5OTk5OTk5','customer',3600,7200);
+(5,'cinegate_customer_app','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtOTk5OTk5OTk5OTk5','customer',3600,7200),
+-- Second demo partner CINE-CENTRO (spec 036, another city, served by the same simulator): client_credentials only
+(6,'cinegate_partner_cine_centro','MTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtYWFhYWFhYWFhYWFh','partner',3600,0);
 /*!40000 ALTER TABLE `client_authorizator` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -1,0 +1,44 @@
+meta {
+  name: Request The Charge (CREDIT_CARD)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{checkoutRefusedCode}}/charge
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "amount": 25.0,
+    "method": "CREDIT_CARD"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("checkoutRefusedChargeId", res.body.chargeId);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("PENDING", function () {
+    expect(res.body.status).to.equal("PENDING");
+  });
+  test("checkoutUrl = Cine Demo checkout page", function () {
+    expect(res.body.checkoutUrl).to.equal(bru.getEnvVar("partnerAppOrigin") + "/checkout/" + res.body.chargeId);
+  });
+}
+
+docs {
+  The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).
+}

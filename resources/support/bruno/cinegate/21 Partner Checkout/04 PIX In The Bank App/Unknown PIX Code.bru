@@ -1,0 +1,20 @@
+meta {
+  name: Unknown PIX Code
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{partnerCheckoutUrl}}/pix?code=not-a-pix-code
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("errorCode 9021", function () {
+    expect(res.body.errorCode).to.equal(9021);
+  });
+}

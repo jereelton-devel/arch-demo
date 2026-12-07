@@ -32,6 +32,7 @@ import java.util.Optional;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -134,7 +135,7 @@ public class DemoFlowTest {
     public void createShowtimeWithDefaults() throws Exception {
         ShowtimeDetailDto created = new ShowtimeDetailDto();
         created.setId(7L);
-        when(showtimes.create(any(), any(), any(), anyInt(), any(), any())).thenReturn(created);
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(created);
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{}"))
                 .andExpect(status().isCreated())
@@ -143,14 +144,14 @@ public class DemoFlowTest {
         ArgumentCaptor<Money> price = ArgumentCaptor.forClass(Money.class);
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
         verify(showtimes).create(eq("Demo Movie"), eq("Demo Room"), eq(LocalDateTime.of(2026, 12, 7, 20, 0)), eq(120),
-                price.capture(), layout.capture());
+                price.capture(), layout.capture(), isNull(), isNull());
         assertEquals(Money.of("30.00"), price.getValue());
         assertEquals(40, layout.getValue().seatCodes().size());
     }
 
     @Test
     public void createShowtimeWithChosenValues() throws Exception {
-        when(showtimes.create(any(), any(), any(), anyInt(), any(), any())).thenReturn(new ShowtimeDetailDto());
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{\"movieTitle\":\"Scenario\",\"room\":\"Room 9\","
                 + "\"startsAt\":\"2026-12-24T19:30:00\",\"durationMinutes\":95,\"price\":\"20.00\",\"rows\":2,"
@@ -159,8 +160,44 @@ public class DemoFlowTest {
 
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
         verify(showtimes).create(eq("Scenario"), eq("Room 9"), eq(LocalDateTime.of(2026, 12, 24, 19, 30)), eq(95),
-                eq(Money.of("20.00")), layout.capture());
+                eq(Money.of("20.00")), layout.capture(), isNull(), isNull());
         assertEquals(6, layout.getValue().seatCodes().size());
+    }
+
+    @Test
+    public void showtimeMediaIsChangedBySpec036() throws Exception {
+        ShowtimeDetailDto changed = new ShowtimeDetailDto();
+        changed.setId(7L);
+        changed.setPosterUrl("http://localhost:4300/media/posters/x.png");
+        when(showtimes.updateMedia(7L, "http://localhost:4300/media/posters/x.png", null)).thenReturn(changed);
+
+        mvc.perform(json(put(API + "/demo/showtimes/7/media"),
+                        "{\"posterUrl\":\"http://localhost:4300/media/posters/x.png\",\"bannerUrl\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posterUrl").value("http://localhost:4300/media/posters/x.png"));
+
+        StringBuilder tooLong = new StringBuilder("http://h/");
+        while (tooLong.length() <= 500) {
+            tooLong.append('a');
+        }
+        mvc.perform(json(put(API + "/demo/showtimes/7/media"), "{\"bannerUrl\":\"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(9000));
+
+        demo.enabled = false;
+        mvc.perform(json(put(API + "/demo/showtimes/7/media"), "{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value(9010));
+    }
+
+    @Test
+    public void createShowtimePassesTheMedia() throws Exception {
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
+        mvc.perform(json(post(API + "/demo/showtimes"), "{\"posterUrl\":\"https://cdn/p.png\","
+                + "\"bannerUrl\":\"https://cdn/b.mp4\"}"))
+                .andExpect(status().isCreated());
+        verify(showtimes).create(any(), any(), any(), anyInt(), any(), any(), eq("https://cdn/p.png"),
+                eq("https://cdn/b.mp4"));
     }
 
     @Test
@@ -267,7 +304,10 @@ public class DemoFlowTest {
     public void holdSecondsCanBeChangedAndRestored() throws Exception {
         mvc.perform(keyed(get(API + "/demo/settings")))
                 .andExpect(jsonPath("$.holdSeconds").doesNotExist())
-                .andExpect(jsonPath("$.effectiveHoldSeconds").value(600));
+                .andExpect(jsonPath("$.effectiveHoldSeconds").value(600))
+                /*spec 036: the cinema of the key, shown by the back-office*/
+                .andExpect(jsonPath("$.cinemaCode").value("CINE-DEMO"))
+                .andExpect(jsonPath("$.cinemaName").value("Cine Demo"));
 
         mvc.perform(json(put(API + "/demo/settings"), "{\"holdSeconds\":3}"))
                 .andExpect(status().isOk())

@@ -1,0 +1,33 @@
+meta {
+  name: Pay With The Refused Test Card
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutRefusedChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4000 0000 0000 0002",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("REFUSED", function () {
+    expect(res.body.status).to.equal("REFUSED");
+  });
+}
+
+docs {
+  Test card 4000 0000 0000 0002 = refused (CHARGE_REFUSED); the seat is free again.
+}

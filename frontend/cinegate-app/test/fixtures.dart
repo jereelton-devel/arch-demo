@@ -5,6 +5,23 @@ import 'package:cinegate_app/models/order.dart';
 final now = DateTime.utc(2026, 12, 8, 18, 0);
 
 const partnerId = '17ead6b6-83f2-4d0a-8ae7-966a0be46031';
+const centroId = '8f848494-4d2e-448d-bcbb-18e53ca773ab';
+
+const cineDemo = Partner(
+  id: partnerId,
+  code: 'CINE-DEMO',
+  name: 'Cine Demo',
+  address: CinemaAddress(
+      postalCode: '01310-100', street: 'Avenida Paulista', number: '1000', district: 'Bela Vista', city: 'São Paulo', state: 'SP'),
+);
+
+const cineCentro = Partner(
+  id: centroId,
+  code: 'CINE-CENTRO',
+  name: 'Cine Demo Centro',
+  address: CinemaAddress(
+      postalCode: '20050-008', street: 'Rua da Carioca', number: '50', district: 'Centro', city: 'Rio de Janeiro', state: 'RJ'),
+);
 const orderId = '00000000-0000-4000-8000-000000000003';
 
 Seat seat(String code, {SeatStatus status = SeatStatus.available, SeatKind kind = SeatKind.standard}) =>
@@ -21,17 +38,23 @@ Showtime showtime({
   DateTime? startsAt,
   DateTime? endsAt,
   List<Seat>? seats,
+  String partner = partnerId,
+  String? posterUrl,
+  String? bannerUrl,
+  List<TicketType> types = ticketTypes,
 }) {
   final start = startsAt ?? now.add(const Duration(hours: 1));
   return Showtime(
     id: id,
-    partnerId: partnerId,
+    partnerId: partner,
     movieTitle: title,
     room: 'Sala 1',
     startsAt: start,
     endsAt: endsAt,
     price: 30,
-    ticketTypes: ticketTypes,
+    ticketTypes: types,
+    posterUrl: posterUrl,
+    bannerUrl: bannerUrl,
     seats: seats ?? [for (final row in ['A', 'B']) for (var n = 1; n <= 5; n++) seat('$row$n')],
   );
 }

@@ -24,6 +24,8 @@ public class SimulatorShowtimeDto {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private BigDecimal price;
+    private String posterUrl;
+    private String bannerUrl;
     private List<SimulatorTicketTypeDto> ticketTypes = new ArrayList<>();
     private List<SimulatorSeatDto> seats = new ArrayList<>();
 }

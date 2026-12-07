@@ -39,8 +39,11 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
 | CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
-Frontends (Flutter, fora do reactor Maven) em `frontend/`: `cinegate-app` (app do cliente final, web na porta **4200**,
-spec 014; `README.md` próprio). Falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
+Frontends (fora do reactor Maven) em `frontend/`, cada um com `README.md` próprio: `cinegate-app` (app do cliente
+final, **Flutter** web na porta **4200**, spec 014) e `cine-demo` (site do parceiro **simulado** "Cine Demo", **Angular**,
+porta **4300**, spec 034: checkout do cartão, banco simulado do PIX e back-office; fala só com o PARTNER-SIMULATOR, com
+CORS em `partner.cors.allowed-origins`). Angular é exclusivo do Cine Demo (decisão do usuário, 2026-12-07); os
+frontends da plataforma são Flutter. Os frontends da plataforma falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
 `config/cors/CorsFilter`, que também descarta os headers CORS dos serviços). Frontend novo: origem nessa propriedade;
 header novo enviado pelo navegador: nos `Access-Control-Allow-Headers` do filtro.
 
@@ -58,6 +61,14 @@ diretamente.
   janela anti-replay), conforme a spec 003.
 
 Isolamento futuro do tráfego B2B = um gateway dedicado a parceiros, e não expor o serviço.
+
+Cinemas de demonstração (spec 036): `CINE-DEMO` (São Paulo – SP, `PTN-CINE-DEMO`, chave `cine-demo-api-key-0001`) e
+`CINE-CENTRO` (Rio de Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`, chave
+`cine-centro-api-key-0001`), servidos pelo **mesmo** PARTNER-SIMULATOR como inquilinos escolhidos pela `X-Api-Key`
+(dados, falhas e eventos isolados; cada um assina os eventos com as próprias credenciais). Um parceiro = um cinema, com
+o endereço no PARTNER-INTEGRATION (`GET /partners?city=&state=`), até a hierarquia parceiro → cinemas da 008/029.
+A mídia dos filmes (`posterUrl`/`bannerUrl` da sessão) é só URL enviada pelo parceiro: a plataforma repassa, sem
+baixar nem guardar.
 
 Cliente final (spec 015): app com client OAuth2 `cinegate_customer_app` (scope `customer`: `client_credentials` =
 token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`, com o id público do usuário) e Access-Code `APP-WEB`
@@ -130,8 +141,9 @@ docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3
 resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
 resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
 resources/support/scripts/status.sh | stop-all.sh
-resources/support/scripts/start-app.sh [--no-build|--stop]  # app do cliente (container nginx) em http://localhost:4200
+resources/support/scripts/start-app.sh [--no-build|--stop] [cinegate-app|cine-demo]  # frontends (containers nginx): :4200 e :4300
 (cd frontend/cinegate-app && ~/flutter/bin/flutter analyze && ~/flutter/bin/flutter test)   # testes do app
+(cd frontend/cine-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Cine Demo
 python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
 ```
 
@@ -156,14 +168,17 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 - **Frontends** (spec 014): `flutter analyze` sem avisos e `flutter test` (unitários de domínio e do cliente HTTP com
   `MockClient`; widget das telas com um `FakeApi`, sem rede), também no CI (job `frontend-app`). Textos do cliente só
   no ARB (`lib/l10n/app_pt.arb`), nunca fixos em Dart. Mudança visível no app → verificação no navegador com a
-  plataforma no ar, registrada na spec (capturas em `resources/specs/evidencias/<spec>/`).
+  plataforma no ar, registrada na spec (capturas em `resources/specs/evidencias/<spec>/`). Cine Demo (spec 034):
+  `npm test` (Vitest + jsdom: domínio, serviços HTTP com `HttpTestingController`, telas com serviços falsos, sem rede)
+  e `ng build` estrito sem avisos, no job `frontend-cine-demo`; textos em `src/app/i18n/pt-BR.json`.
 - **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
   testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
 - A collection Bruno (`resources/support/bruno/cinegate`) é a ferramenta de verificação **manual** ponta a ponta com
   a plataforma no ar. Pastas 01–17 por serviço/recurso; **cenários** (spec 022): `18 Journeys` (casos de uso do
   cliente), `19 Partner Faults` (parceiro lento, fora do ar, recusas, eventos perturbados) e `20 Concurrency and
-  Time` (disputa de assento, expiração em segundos). Os cenários usam os **controles de demonstração do simulador**
+  Time` (disputa de assento, expiração em segundos), `21 Partner Checkout` (checkout público do Cine Demo, spec 034) e
+  `22 Storefront` (vitrine do app: cinemas e cidades, mídia da sessão, 2º cinema isolado, pedidos paginados, spec 036). Os cenários usam os **controles de demonstração do simulador**
   (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
   evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`. Uma subpasta por
   cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova. Variáveis de runtime ausentes
@@ -278,7 +293,7 @@ inteiro no diff indica que o CRLF foi perdido.
 
 ```
 platform/                 # um projeto Maven por serviço
-frontend/                 # frontends Flutter (cinegate-app = app do cliente final, spec 014)
+frontend/                 # frontends (cinegate-app = app do cliente, Flutter, 014; cine-demo = parceiro simulado, Angular, 034)
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
 resources/diagrams/       # diagramas atuais (old/ = histórico; old/midias/ = imagens da documentação original)

@@ -182,4 +182,37 @@ public class PlatformNotifierTest {
         }
         assertEquals(100, notifier.recent().size());
     }
+
+    @Test
+    public void anotherCinemaSendsWithItsOwnCredentials() {
+        PlatformTokenProvider centroTokens = mock(PlatformTokenProvider.class);
+        when(centroTokens.token()).thenReturn("tk-centro");
+        PlatformNotifier notifier = notifier(true);
+        notifier.addTenant("CINE-CENTRO", centroTokens, "PTN-CINE-CENTRO", "centro-secret");
+        server.expect(times(1), requestTo(URL))
+                .andExpect(header("Authorization", "Bearer tk-centro"))
+                .andExpect(header("Access-Code", "PTN-CINE-CENTRO"))
+                .andExpect(capture())
+                .andRespond(withSuccess());
+
+        assertTrue(notifier.deliver(event().fromTenant("CINE-CENTRO")));
+        server.verify();
+        MockClientHttpRequest sent = requests.get(0);
+        String timestamp = sent.getHeaders().getFirst("X-Timestamp");
+        assertEquals(WebhookSigner.sign("centro-secret", timestamp, sent.getBodyAsBytes()),
+                sent.getHeaders().getFirst("X-Signature"));
+        assertFalse(new String(sent.getBodyAsBytes(), StandardCharsets.UTF_8).contains("tenant"));
+        verify(tokens, never()).token();
+    }
+
+    @Test
+    public void recentEventsShowOnlyTheCinemaOfTheRequest() {
+        PlatformNotifier notifier = notifier(false);
+        notifier.publish(event().fromTenant("CINE-DEMO"));
+        notifier.publish(event().fromTenant("CINE-CENTRO"));
+        com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantTesting.as(
+                com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantTesting.CENTRO,
+                () -> assertEquals("CINE-CENTRO", notifier.recent().get(0).getTenant()));
+        assertEquals(2, notifier.recent().size());
+    }
 }

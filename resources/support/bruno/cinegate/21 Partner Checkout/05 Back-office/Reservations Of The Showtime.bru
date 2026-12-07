@@ -1,0 +1,33 @@
+meta {
+  name: Reservations Of The Showtime
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/demo/reservations?showtimeId={{checkoutShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+  X-Back-Office: true
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the 4 reservations, newest first, with the charge", function () {
+    expect(res.body.length).to.equal(4);
+    expect(res.body[0].seats[0]).to.equal("A4");
+    expect(res.body[0].charge.method).to.equal("PIX");
+    expect(res.body[1].status).to.equal("CONFIRMED");
+    expect(res.body[2].status).to.equal("RELEASED");
+  });
+}
+
+docs {
+  Recent reservations of the showtime with the charge of each one.
+}

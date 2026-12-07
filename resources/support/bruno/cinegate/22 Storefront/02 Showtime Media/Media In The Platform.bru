@@ -1,0 +1,30 @@
+meta {
+  name: Media In The Platform
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{demoPartnerId}}/showtimes/{{storefrontShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("poster and banner reach the app", function () {
+    expect(res.body.posterUrl).to.contain("microsservicos-em-marte.png");
+    expect(res.body.bannerUrl).to.contain("microsservicos-em-marte.webm");
+  });
+}
+
+docs {
+  PARTNER-INTEGRATION passes the media on (an invalid URL from a partner would arrive as null).
+}

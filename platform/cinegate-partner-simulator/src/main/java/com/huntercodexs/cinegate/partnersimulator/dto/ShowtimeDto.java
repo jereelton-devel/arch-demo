@@ -31,4 +31,12 @@ public class ShowtimeDto {
 
     @Schema(description = "Ticket types offered in the showtime, with their prices")
     private List<TicketTypeDto> ticketTypes;
+
+    @Schema(description = "Poster (portrait image) of the movie, spec 036; null = none",
+            example = "http://localhost:4300/media/posters/o-ultimo-algoritmo.png")
+    private String posterUrl;
+
+    @Schema(description = "Banner (landscape image, animation or video) of the movie, spec 036; null = none",
+            example = "http://localhost:4300/media/banners/o-ultimo-algoritmo.png")
+    private String bannerUrl;
 }

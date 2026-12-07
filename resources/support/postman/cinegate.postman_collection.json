@@ -2291,7 +2291,7 @@
          "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});",
          "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
          "});",
          "pm.test(\"charge.expiresAt\", function () {",
          "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -2299,7 +2299,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"paidChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"paidChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -2951,7 +2951,7 @@
          "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});",
          "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
          "});",
          "pm.test(\"charge.expiresAt\", function () {",
          "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -2959,7 +2959,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"refusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"refusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -3675,7 +3675,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"pixChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"pixChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -4274,7 +4274,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"pixRefusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"pixRefusedChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -5003,7 +5003,7 @@
          "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});",
          "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
          "});",
          "pm.test(\"charge.expiresAt\", function () {",
          "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -5011,7 +5011,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"canceledShowtimeChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"canceledShowtimeChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -7048,7 +7048,7 @@
          "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});",
          "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
          "});",
          "pm.test(\"charge.expiresAt\", function () {",
          "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -7056,7 +7056,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"appChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"appChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -8714,7 +8714,7 @@
          "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
          "});",
          "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+         "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
          "});",
          "pm.test(\"charge.expiresAt\", function () {",
          "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -8722,7 +8722,7 @@
          "if (pm.response.code >= 200 && pm.response.code < 300) {",
          "  const body = pm.response.json();",
          "  const c = body.charge || {};",
-         "  pm.collectionVariables.set(\"buyerChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+         "  pm.collectionVariables.set(\"buyerChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
          "}"
         ]
        }
@@ -10359,7 +10359,7 @@
            "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
            "});",
            "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
            "});",
            "pm.test(\"charge.expiresAt\", function () {",
            "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -10367,7 +10367,7 @@
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
            "  const c = body.charge || {};",
-           "  pm.collectionVariables.set(\"journeyCharge1\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "  pm.collectionVariables.set(\"journeyCharge1\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
            "}"
           ]
          }
@@ -10899,7 +10899,7 @@
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
            "  const c = body.charge || {};",
-           "  pm.collectionVariables.set(\"journeyCharge2\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "  pm.collectionVariables.set(\"journeyCharge2\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
            "}"
           ]
          }
@@ -14045,7 +14045,7 @@
            "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
            "});",
            "pm.test(\"seat A3\", function () {",
-           "  pm.expect(pm.response.json().seats).to.eql([\"A3\"]);",
+           "  pm.expect(pm.response.json().seats.join(\",\")).to.eql(\"A3\");",
            "});",
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
@@ -15095,7 +15095,7 @@
            "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
            "});",
            "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
            "});",
            "pm.test(\"charge.expiresAt\", function () {",
            "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -15103,7 +15103,7 @@
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
            "  const c = body.charge || {};",
-           "  pm.collectionVariables.set(\"confirmTimeoutChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "  pm.collectionVariables.set(\"confirmTimeoutChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
            "}"
           ]
          }
@@ -15915,7 +15915,7 @@
            "  pm.expect(pm.response.json().charge.method).to.eql(\"CREDIT_CARD\");",
            "});",
            "pm.test(\"charge.checkoutUrl of the partner\", function () {",
-           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/charges/\") > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().charge.checkoutUrl.indexOf(\"/checkout/\") > 0).to.eql(true);",
            "});",
            "pm.test(\"charge.expiresAt\", function () {",
            "  pm.expect(pm.response.json().charge.expiresAt).to.not.eql(null);",
@@ -15923,7 +15923,7 @@
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
            "  const c = body.charge || {};",
-           "  pm.collectionVariables.set(\"lateEventChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "  pm.collectionVariables.set(\"lateEventChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
            "}"
           ]
          }
@@ -18350,7 +18350,7 @@
            "if (pm.response.code >= 200 && pm.response.code < 300) {",
            "  const body = pm.response.json();",
            "  const c = body.charge || {};",
-           "  pm.collectionVariables.set(\"latePayChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").slice(-2)[0] : (c.pixQrCode || \"||\").split(\"|\")[1]);",
+           "  pm.collectionVariables.set(\"latePayChargeId\", c.checkoutUrl ? c.checkoutUrl.split(\"/\").pop() : (c.pixQrCode || \"||\").split(\"|\")[1]);",
            "}"
           ]
          }
@@ -18917,6 +18917,2399 @@
      ]
     }
    ]
+  },
+  {
+   "name": "21 Partner Checkout",
+   "item": [
+    {
+     "name": "00 Setup",
+     "item": [
+      {
+       "name": "Reset Faults",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 204\", function () {",
+           "  pm.response.to.have.status(204);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "DELETE",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/faults",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "faults"
+         ]
+        },
+        "description": "Simulator without injected faults."
+       },
+       "response": []
+      },
+      {
+       "name": "Create Checkout Showtime",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"40 free seats\", function () {",
+           "  pm.expect(pm.response.json().seats.filter(s => s.status === \"AVAILABLE\").length).to.eql(40);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutShowtimeId\", String(body.id));",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes"
+         ]
+        },
+        "description": "Own showtime (5 x 8 seats) for this folder.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"movieTitle\": \"Checkout Scenario\",\n  \"room\": \"Checkout Room\",\n  \"price\": 25.0\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "01 Card Approved",
+     "item": [
+      {
+       "name": "Reserve A1",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"checkoutCardCodeKey\", \"checkout-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"RESERVED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutCardCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{checkoutCardCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "description": "The platform reserves the seat in the partner (as CINEGATE-PARTNER-INTEGRATION does).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{checkoutShowtimeId}}\",\n  \"seats\": [\n    \"A1\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (CREDIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "});",
+           "pm.test(\"checkoutUrl = Cine Demo checkout page\", function () {",
+           "  pm.expect(pm.response.json().checkoutUrl).to.eql(pm.variables.get(\"partnerAppOrigin\") + \"/checkout/\" + pm.response.json().chargeId);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutCardChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{checkoutCardCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{checkoutCardCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"CREDIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Checkout Page",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"summary of the purchase\", function () {",
+           "  pm.expect(pm.response.json().partnerName).to.eql(\"Cine Demo\");",
+           "  pm.expect(pm.response.json().movieTitle).to.eql(\"Checkout Scenario\");",
+           "  pm.expect(pm.response.json().seats[0]).to.eql(\"A1\");",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "});",
+           "pm.test(\"no reservation code nor transaction\", function () {",
+           "  pm.expect(pm.response.json().reservationCode).to.eql(undefined);",
+           "  pm.expect(pm.response.json().transactionId).to.eql(undefined);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutCardChargeId}}"
+         ]
+        },
+        "description": "Public: what the customer sees when the app opens the checkoutUrl (no X-Api-Key)."
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid Card Number",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 9019\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9019);",
+           "});",
+           "pm.test(\"names the field, not the value\", function () {",
+           "  pm.expect(pm.response.json().message).to.eql(\"Invalid card data [number]\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutCardChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "Luhn check: the error names the invalid field and never echoes the card data.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4111 1111 1111 1112\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay With The Approved Test Card",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"PAID with invoice\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutCardChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "Test card 4111 1111 1111 1111 = approved. The simulator sells the seat and sends CHARGE_PAID to the platform. The card data is not stored nor logged.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4111 1111 1111 1111\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Again",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 409\", function () {",
+           "  pm.response.to.have.status(409);",
+           "});",
+           "pm.test(\"errorCode 9017\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9017);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutCardChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "A paid charge is not paid twice.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4111 1111 1111 1111\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Seat Sold",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"A1 SOLD\", function () {",
+           "  pm.expect(pm.response.json().seats.find(s => s.code === \"A1\").status).to.eql(\"SOLD\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/showtimes/{{checkoutShowtimeId}}",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "showtimes",
+          "{{checkoutShowtimeId}}"
+         ]
+        },
+        "description": "Paying sells the seat (atomic on the partner side)."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "02 Card Refused",
+     "item": [
+      {
+       "name": "Reserve A2",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"checkoutRefusedCodeKey\", \"checkout-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"RESERVED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutRefusedCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{checkoutRefusedCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "description": "The platform reserves the seat in the partner (as CINEGATE-PARTNER-INTEGRATION does).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{checkoutShowtimeId}}\",\n  \"seats\": [\n    \"A2\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (CREDIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "});",
+           "pm.test(\"checkoutUrl = Cine Demo checkout page\", function () {",
+           "  pm.expect(pm.response.json().checkoutUrl).to.eql(pm.variables.get(\"partnerAppOrigin\") + \"/checkout/\" + pm.response.json().chargeId);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutRefusedChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{checkoutRefusedCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{checkoutRefusedCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"CREDIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay With The Refused Test Card",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"REFUSED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"REFUSED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutRefusedChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutRefusedChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "Test card 4000 0000 0000 0002 = refused (CHARGE_REFUSED); the seat is free again.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4000 0000 0000 0002\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Seat Free Again",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"A2 AVAILABLE\", function () {",
+           "  pm.expect(pm.response.json().seats.find(s => s.code === \"A2\").status).to.eql(\"AVAILABLE\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/showtimes/{{checkoutShowtimeId}}",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "showtimes",
+          "{{checkoutShowtimeId}}"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "03 Card Without Invoice",
+     "item": [
+      {
+       "name": "Reserve A3",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"checkoutNoInvoiceCodeKey\", \"checkout-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"RESERVED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutNoInvoiceCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{checkoutNoInvoiceCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "description": "The platform reserves the seat in the partner (as CINEGATE-PARTNER-INTEGRATION does).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{checkoutShowtimeId}}\",\n  \"seats\": [\n    \"A3\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (CREDIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "});",
+           "pm.test(\"checkoutUrl = Cine Demo checkout page\", function () {",
+           "  pm.expect(pm.response.json().checkoutUrl).to.eql(pm.variables.get(\"partnerAppOrigin\") + \"/checkout/\" + pm.response.json().chargeId);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutNoInvoiceChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{checkoutNoInvoiceCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{checkoutNoInvoiceCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"CREDIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay With The No Invoice Test Card",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"PAID without invoice\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "  pm.expect(pm.response.json().invoiceNumber).to.eql(undefined);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutNoInvoiceChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutNoInvoiceChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "Test card 4000 0000 0000 0010 = approved without invoice.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4000 0000 0000 0010\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Back-office Issues The Invoice",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"invoice issued\", function () {",
+           "  pm.expect(pm.response.json().invoiceNumber.indexOf(\"NFP-\") === 0).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges/{{checkoutNoInvoiceChargeId}}/invoice",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges",
+          "{{checkoutNoInvoiceChargeId}}",
+          "invoice"
+         ]
+        },
+        "description": "The partner issues the invoice later (INVOICE_ISSUED)."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "04 PIX In The Bank App",
+     "item": [
+      {
+       "name": "Reserve A4",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"checkoutPixCodeKey\", \"checkout-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"RESERVED\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"RESERVED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutPixCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{checkoutPixCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "description": "The platform reserves the seat in the partner (as CINEGATE-PARTNER-INTEGRATION does).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{checkoutShowtimeId}}\",\n  \"seats\": [\n    \"A4\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (PIX)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"PENDING\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "});",
+           "pm.test(\"pixQrCode of the partner\", function () {",
+           "  pm.expect(pm.response.json().pixQrCode.indexOf(\"PIX-PARTNER-SIM|\") === 0).to.eql(true);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"checkoutPixChargeId\", body.chargeId);",
+           "  pm.collectionVariables.set(\"checkoutPixQrCode\", body.pixQrCode);",
+           "  pm.collectionVariables.set(\"checkoutPixQrCodeEncoded\", encodeURIComponent(body.pixQrCode));",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{checkoutPixCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{checkoutPixCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks the charge (spec 026). The card charge links the checkout page of the Cine Demo app (spec 034).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"PIX\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Find The Charge By The PIX Code",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"the charge of the code\", function () {",
+           "  pm.expect(pm.response.json().chargeId).to.eql(pm.collectionVariables.get(\"checkoutPixChargeId\"));",
+           "  pm.expect(pm.response.json().method).to.eql(\"PIX\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/pix?code={{checkoutPixQrCodeEncoded}}",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "pix"
+         ]
+        },
+        "description": "The bank app reads the copy and paste code (URL encoded: it has |)."
+       },
+       "response": []
+      },
+      {
+       "name": "Unknown PIX Code",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"errorCode 9021\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9021);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/pix?code=not-a-pix-code",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "pix"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Card On A PIX Charge",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 409\", function () {",
+           "  pm.response.to.have.status(409);",
+           "});",
+           "pm.test(\"errorCode 9020\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9020);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutPixChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutPixChargeId}}",
+          "card-payments"
+         ]
+        },
+        "description": "Each charge is paid with its own method.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4111 1111 1111 1111\",\n  \"expiry\": \"12/30\",\n  \"cvv\": \"123\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay The PIX",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"PAID\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{checkoutPixChargeId}}/pix-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{checkoutPixChargeId}}",
+          "pix-payments"
+         ]
+        },
+        "description": "The customer confirms the PIX in the bank app (CHARGE_PAID).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{checkoutPixQrCode}}\",\n  \"outcome\": \"APPROVED\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "05 Back-office",
+     "item": [
+      {
+       "name": "Reservations Of The Showtime",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"the 4 reservations, newest first, with the charge\", function () {",
+           "  pm.expect(pm.response.json().length).to.eql(4);",
+           "  pm.expect(pm.response.json()[0].seats[0]).to.eql(\"A4\");",
+           "  pm.expect(pm.response.json()[0].charge.method).to.eql(\"PIX\");",
+           "  pm.expect(pm.response.json()[1].status).to.eql(\"CONFIRMED\");",
+           "  pm.expect(pm.response.json()[2].status).to.eql(\"RELEASED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "X-Back-Office",
+          "value": "true",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/reservations?showtimeId={{checkoutShowtimeId}}",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "reservations"
+         ]
+        },
+        "description": "Recent reservations of the showtime with the charge of each one."
+       },
+       "response": []
+      },
+      {
+       "name": "Paid Charges",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"paid charges with the showtime\", function () {",
+           "  pm.expect(pm.response.json().length > 0).to.eql(true);",
+           "  pm.expect(pm.response.json()[0].status).to.eql(\"PAID\");",
+           "  pm.expect(pm.response.json()[0].movieTitle).to.eql(\"Checkout Scenario\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "X-Back-Office",
+          "value": "true",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/charges?status=PAID&limit=5",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "charges"
+         ]
+        },
+        "description": "Recent charges by status."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "06 CORS",
+     "item": [
+      {
+       "name": "CORS Preflight From The Cine Demo App",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"origin and headers allowed\", function () {",
+           "  pm.expect(pm.response.headers.get(\"access-control-allow-origin\")).to.eql(pm.variables.get(\"partnerAppOrigin\"));",
+           "  pm.expect(pm.response.headers.get(\"access-control-allow-headers\")).to.contain(\"X-Api-Key\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "OPTIONS",
+        "header": [
+         {
+          "key": "Origin",
+          "value": "{{partnerAppOrigin}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Method",
+          "value": "GET",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Headers",
+          "value": "x-api-key,x-back-office",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "showtimes"
+         ]
+        },
+        "description": "Spec 034: the preflight is answered before the X-Api-Key check; other origins get 403."
+       },
+       "response": []
+      },
+      {
+       "name": "CORS Preflight From Another Origin",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 403\", function () {",
+           "  pm.response.to.have.status(403);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "OPTIONS",
+        "header": [
+         {
+          "key": "Origin",
+          "value": "http://evil.example",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Method",
+          "value": "GET",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Headers",
+          "value": "x-api-key,x-back-office",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "showtimes"
+         ]
+        },
+        "description": "Spec 034: the preflight is answered before the X-Api-Key check; other origins get 403."
+       },
+       "response": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "22 Storefront",
+   "item": [
+    {
+     "name": "01 Cinemas And Cities",
+     "item": [
+      {
+       "name": "Cinemas With The Address",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"CINE-DEMO in Sao Paulo - SP\", function () {",
+           "  pm.expect(pm.response.json().find(p => p.code === \"CINE-DEMO\").address.state).to.eql(\"SP\");",
+           "  pm.expect(pm.response.json().find(p => p.code === \"CINE-DEMO\").address.postalCode).to.eql(\"01310-100\");",
+           "});",
+           "pm.test(\"CINE-CENTRO in Rio de Janeiro - RJ\", function () {",
+           "  pm.expect(pm.response.json().find(p => p.code === \"CINE-CENTRO\").address.city).to.eql(\"Rio de Janeiro\");",
+           "  pm.expect(pm.response.json().find(p => p.code === \"CINE-CENTRO\").address.state).to.eql(\"RJ\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  const centro = body.find(p => p.code === \"CINE-CENTRO\");",
+           "  pm.collectionVariables.set(\"centroPartnerId\", centro.id);",
+           "  pm.collectionVariables.set(\"demoPartnerId\", body.find(p => p.code === \"CINE-DEMO\").id);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners"
+         ]
+        },
+        "description": "Both demo cinemas with the address (postal code, street, number, district, city, state). No personal data: it is the address of the cinema."
+       },
+       "response": []
+      },
+      {
+       "name": "Cinemas Of A City",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"only CINE-CENTRO\", function () {",
+           "  pm.expect(pm.response.json().length).to.eql(1);",
+           "  pm.expect(pm.response.json()[0].code).to.eql(\"CINE-CENTRO\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners?city=rio de janeiro&state=rj",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners"
+         ]
+        },
+        "description": "City and state ignore case and accents."
+       },
+       "response": []
+      },
+      {
+       "name": "Cinemas Of A State",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"only Sao Paulo\", function () {",
+           "  pm.expect(pm.response.json().filter(p => p.address.state !== \"SP\").length).to.eql(0);",
+           "  pm.expect(pm.response.json().filter(p => p.code === \"CINE-DEMO\").length).to.eql(1);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners?state=SP",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners"
+         ]
+        },
+        "description": "Filter by the state only."
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid State",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 8000\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(8000);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners?state=S1",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners"
+         ]
+        },
+        "description": "The state has two letters."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "02 Showtime Media",
+     "item": [
+      {
+       "name": "Create Showtime With Media",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"media kept\", function () {",
+           "  pm.expect(pm.response.json().posterUrl).to.contain(\"/media/posters/cache-invalido.png\");",
+           "  pm.expect(pm.response.json().bannerUrl).to.contain(\".gif\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"storefrontShowtimeId\", String(body.id));",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes"
+         ]
+        },
+        "description": "Own showtime of the folder, created with the media.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"movieTitle\": \"Storefront Scenario\",\n  \"room\": \"Storefront Room\",\n  \"price\": 22.0,\n  \"posterUrl\": \"{{partnerAppOrigin}}/media/posters/cache-invalido.png\",\n  \"bannerUrl\": \"{{partnerAppOrigin}}/media/banners/o-ultimo-algoritmo.gif\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid Media URL",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 9022\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9022);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/media",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "media"
+         ]
+        },
+        "description": "Only absolute http(s) URLs, up to 500 characters.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"posterUrl\": \"javascript:alert(1)\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Change The Banner To A Video",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"video banner\", function () {",
+           "  pm.expect(pm.response.json().bannerUrl).to.contain(\".webm\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/media",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "media"
+         ]
+        },
+        "description": "The app plays a video banner muted, in a loop.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"posterUrl\": \"{{partnerAppOrigin}}/media/posters/microsservicos-em-marte.png\",\n  \"bannerUrl\": \"{{partnerAppOrigin}}/media/banners/microsservicos-em-marte.webm\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Media In The Platform",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"poster and banner reach the app\", function () {",
+           "  pm.expect(pm.response.json().posterUrl).to.contain(\"microsservicos-em-marte.png\");",
+           "  pm.expect(pm.response.json().bannerUrl).to.contain(\"microsservicos-em-marte.webm\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{demoPartnerId}}/showtimes/{{storefrontShowtimeId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners",
+          "{{demoPartnerId}}",
+          "showtimes",
+          "{{storefrontShowtimeId}}"
+         ]
+        },
+        "description": "PARTNER-INTEGRATION passes the media on (an invalid URL from a partner would arrive as null)."
+       },
+       "response": []
+      },
+      {
+       "name": "Media Is Served With CORS",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"any origin may read it\", function () {",
+           "  pm.expect(pm.response.headers.get(\"access-control-allow-origin\")).to.eql(\"*\");",
+           "});",
+           "pm.test(\"video/webm\", function () {",
+           "  pm.expect(pm.response.headers.get(\"content-type\")).to.contain(\"video/webm\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Origin",
+          "value": "{{appOrigin}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerAppOrigin}}/media/banners/microsservicos-em-marte.webm",
+         "host": [
+          "{{partnerAppOrigin}}"
+         ],
+         "path": [
+          "media",
+          "banners",
+          "microsservicos-em-marte.webm"
+         ]
+        },
+        "description": "The Flutter web app reads images by XHR: the Cine Demo nginx allows any origin on /media (public content). Needs the cine-demo container (start-app.sh)."
+       },
+       "response": []
+      },
+      {
+       "name": "Remove The Media",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"no media\", function () {",
+           "  pm.expect(pm.response.json().posterUrl).to.eql(null);",
+           "  pm.expect(pm.response.json().bannerUrl).to.eql(null);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/media",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "media"
+         ]
+        },
+        "description": "Null removes the media: the app shows the poster placeholder.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"posterUrl\": null,\n  \"bannerUrl\": null\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "03 Second Cinema",
+     "item": [
+      {
+       "name": "Cinema Of The Key",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"CINE-CENTRO\", function () {",
+           "  pm.expect(pm.response.json().cinemaCode).to.eql(\"CINE-CENTRO\");",
+           "  pm.expect(pm.response.json().cinemaName).to.eql(\"Cine Demo Centro\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerCentroApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/settings",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "settings"
+         ]
+        },
+        "description": "The back-office of the Cine Demo shows the cinema of the key used."
+       },
+       "response": []
+      },
+      {
+       "name": "Create Centro Showtime",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"centroShowtimeId\", String(body.id));",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerCentroApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes"
+         ]
+        },
+        "description": "Showtime of the second cinema.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"movieTitle\": \"Storefront Centro\",\n  \"room\": \"Centro Room\",\n  \"price\": 24.0\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "The Other Cinema Does Not See It",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 404\", function () {",
+           "  pm.response.to.have.status(404);",
+           "});",
+           "pm.test(\"errorCode 9001\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9001);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/showtimes/{{centroShowtimeId}}",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "showtimes",
+          "{{centroShowtimeId}}"
+         ]
+        },
+        "description": "Each cinema only sees its own showtimes, reservations, charges and events."
+       },
+       "response": []
+      },
+      {
+       "name": "Centro Showtime In The Platform",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"listed under CINE-CENTRO\", function () {",
+           "  pm.expect(pm.response.json().filter(s => String(s.id) === bru.getVar(\"centroShowtimeId\")).length).to.eql(1);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{centroPartnerId}}/showtimes",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners",
+          "{{centroPartnerId}}",
+          "showtimes"
+         ]
+        },
+        "description": "The platform reaches the second cinema with its own key (PARTNER-INTEGRATION, partner.api-keys[CINE-CENTRO])."
+       },
+       "response": []
+      },
+      {
+       "name": "Centro Sends An Event",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"platformStatus = 200\", function () {",
+           "  pm.expect(pm.response.json().platformStatus).to.eql(200);",
+           "});",
+           "pm.test(\"delivered = True\", function () {",
+           "  pm.expect(pm.response.json().delivered).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerCentroApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/events",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "events"
+         ]
+        },
+        "description": "Signed with the webhook secret of CINE-CENTRO, sent with its token and Access-Code: the platform accepts it.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"type\": \"SEATS_CHANGED\",\n  \"showtimeId\": {{centroShowtimeId}},\n  \"seats\": [\"A1\"]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "04 Orders Page By Page",
+     "item": [
+      {
+       "name": "First Page Of The Orders",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"at most 2 orders\", function () {",
+           "  pm.expect(pm.response.json().length <= 2).to.eql(true);",
+           "});",
+           "pm.test(\"total and page\", function () {",
+           "  pm.expect(Number(pm.response.headers.get(\"x-total-count\")) >= pm.response.json().length).to.eql(true);",
+           "  pm.expect(pm.response.headers.get(\"x-page\")).to.eql(\"0\");",
+           "});",
+           "pm.test(\"headers readable by the app\", function () {",
+           "  pm.expect(pm.response.headers.get(\"access-control-expose-headers\")).to.contain(\"X-Total-Count\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{accessToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         },
+         {
+          "key": "Origin",
+          "value": "{{appOrigin}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders?page=0&size=2",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders"
+         ]
+        },
+        "description": "Page 0 (the first), 2 per page, newest first."
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid Page Size",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 5000\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(5000);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{accessToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{accessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/orders?page=0&size=101",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "orders"
+         ]
+        },
+        "description": "size from 1 to 100; page from 0."
+       },
+       "response": []
+      }
+     ]
+    }
+   ]
   }
  ],
  "variable": [
@@ -18971,6 +21364,18 @@
   {
    "key": "partnerApiKey",
    "value": "cine-demo-api-key-0001"
+  },
+  {
+   "key": "partnerCentroApiKey",
+   "value": "cine-centro-api-key-0001"
+  },
+  {
+   "key": "partnerCheckoutUrl",
+   "value": "http://localhost:33010/partner-simulator/checkout"
+  },
+  {
+   "key": "partnerAppOrigin",
+   "value": "http://localhost:4300"
   },
   {
    "key": "appAccessCode",
@@ -19462,6 +21867,82 @@
   },
   {
    "key": "expireChooseOrderReservation",
+   "value": ""
+  },
+  {
+   "key": "checkoutNoInvoiceChargeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutNoInvoiceCodeKey",
+   "value": ""
+  },
+  {
+   "key": "checkoutNoInvoiceCode",
+   "value": ""
+  },
+  {
+   "key": "checkoutCardChargeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutCardCodeKey",
+   "value": ""
+  },
+  {
+   "key": "checkoutCardCode",
+   "value": ""
+  },
+  {
+   "key": "checkoutPixCodeKey",
+   "value": ""
+  },
+  {
+   "key": "checkoutPixCode",
+   "value": ""
+  },
+  {
+   "key": "checkoutPixChargeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutPixQrCode",
+   "value": ""
+  },
+  {
+   "key": "checkoutPixQrCodeEncoded",
+   "value": ""
+  },
+  {
+   "key": "checkoutShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutRefusedChargeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutRefusedCodeKey",
+   "value": ""
+  },
+  {
+   "key": "checkoutRefusedCode",
+   "value": ""
+  },
+  {
+   "key": "centroShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "storefrontShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "centroPartnerId",
+   "value": ""
+  },
+  {
+   "key": "demoPartnerId",
    "value": ""
   }
  ]

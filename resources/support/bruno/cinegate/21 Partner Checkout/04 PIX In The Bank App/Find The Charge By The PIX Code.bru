@@ -1,0 +1,25 @@
+meta {
+  name: Find The Charge By The PIX Code
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{partnerCheckoutUrl}}/pix?code={{checkoutPixQrCodeEncoded}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the charge of the code", function () {
+    expect(res.body.chargeId).to.equal(bru.getVar("checkoutPixChargeId"));
+    expect(res.body.method).to.equal("PIX");
+  });
+}
+
+docs {
+  The bank app reads the copy and paste code (URL encoded: it has |).
+}

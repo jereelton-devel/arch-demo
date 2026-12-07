@@ -18,6 +18,8 @@ import java.util.Optional;
 @Component
 public class FaultInterceptor extends HandlerInterceptorAdapter {
 
+    public static final String BACK_OFFICE_HEADER = "X-Back-Office";
+
     private final FaultRegistry registry;
     private final String apiPrefix;
 
@@ -30,6 +32,9 @@ public class FaultInterceptor extends HandlerInterceptorAdapter {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String uri = request.getRequestURI().substring(request.getContextPath().length());
         if (!uri.startsWith(apiPrefix)) {
+            return true;
+        }
+        if (isBackOffice(request)) {
             return true;
         }
         FaultOperation operation = FaultOperation.of(request.getMethod(), uri.substring(apiPrefix.length()));
@@ -53,6 +58,12 @@ public class FaultInterceptor extends HandlerInterceptorAdapter {
                 throw new ApiException(operation.rejection(),
                         operation.rejection().getMessage() + " [injected on " + operation + "]");
         }
+    }
+
+    /*the partner's own back-office screen (Cine Demo app, spec 034): the faults are for the platform calls only, so
+    the screen neither fails nor consumes a fault meant for the platform*/
+    static boolean isBackOffice(HttpServletRequest request) {
+        return "true".equalsIgnoreCase(request.getHeader(BACK_OFFICE_HEADER));
     }
 
     private static void pause(long millis) {

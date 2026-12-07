@@ -18,4 +18,12 @@ public class DemoSettingsDto {
     @Schema(description = "Effective hold time of new reservations, in seconds (answer only)", example = "600",
             accessMode = Schema.AccessMode.READ_ONLY)
     private Long effectiveHoldSeconds;
+
+    @Schema(description = "Cinema of the X-Api-Key used (spec 036: one simulator serves several cinemas; answer only)",
+            example = "CINE-DEMO", accessMode = Schema.AccessMode.READ_ONLY)
+    private String cinemaCode;
+
+    @Schema(description = "Name of the cinema of the X-Api-Key used (answer only)", example = "Cine Demo",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private String cinemaName;
 }

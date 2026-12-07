@@ -1,0 +1,45 @@
+meta {
+  name: Create Showtime With Media
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Storefront Scenario",
+    "room": "Storefront Room",
+    "price": 22.0,
+    "posterUrl": "{{partnerAppOrigin}}/media/posters/cache-invalido.png",
+    "bannerUrl": "{{partnerAppOrigin}}/media/banners/o-ultimo-algoritmo.gif"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("storefrontShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("media kept", function () {
+    expect(res.body.posterUrl).to.contain("/media/posters/cache-invalido.png");
+    expect(res.body.bannerUrl).to.contain(".gif");
+  });
+}
+
+docs {
+  Own showtime of the folder, created with the media.
+}

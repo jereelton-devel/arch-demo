@@ -46,11 +46,16 @@ public class PartnerController {
     @Autowired
     PartnerService service;
 
-    @Operation(summary = "List partners (with partner credentials: only the caller)")
+    @Operation(summary = "List partners (with partner credentials: only the caller); optionally the cinemas of a "
+            + "city and/or state (spec 036)")
     @GetMapping
     public List<PartnerDto> partners(
-            @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope) {
-        return service.partners(PartnerScope.fromHeader(scope));
+            @Parameter(hidden = true) @RequestHeader(value = PartnerScope.HEADER, required = false) String scope,
+            @Parameter(description = "City of the cinema (case and accents ignored)", example = "Sao Paulo")
+            @RequestParam(required = false) String city,
+            @Parameter(description = "State (UF) of the cinema", example = "SP")
+            @RequestParam(required = false) String state) {
+        return service.partners(PartnerScope.fromHeader(scope), city, state);
     }
 
     @Operation(summary = "The partner identified by the credential (partner Access-Code only)")

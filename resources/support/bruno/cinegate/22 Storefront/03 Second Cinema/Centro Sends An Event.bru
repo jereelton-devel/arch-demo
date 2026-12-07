@@ -1,0 +1,39 @@
+meta {
+  name: Centro Sends An Event
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/events
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerCentroApiKey}}
+}
+
+body:json {
+  {
+    "type": "SEATS_CHANGED",
+    "showtimeId": {{centroShowtimeId}},
+    "seats": ["A1"]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("platformStatus = 200", function () {
+    expect(res.body.platformStatus).to.equal(200);
+  });
+  test("delivered = True", function () {
+    expect(res.body.delivered).to.equal(true);
+  });
+}
+
+docs {
+  Signed with the webhook secret of CINE-CENTRO, sent with its token and Access-Code: the platform accepts it.
+}

@@ -44,29 +44,33 @@ compilado no app: uma imagem por ambiente).
 
 | Rota | Tela | Backend |
 |---|---|---|
-| `/` | Cinemas e sessões, com os selos "começou há X min" e "vendas encerradas" | `GET /partners`, `GET /partners/{id}/showtimes` |
+| `/` | **Em cartaz** (spec 036): banner 16:9 dos destaques (imagem, GIF ou vídeo, carrossel de 6 s), seletor "Você está em" (cidade no `localStorage`) e um card por filme (cartaz 2:3, cinemas, próxima sessão, "a partir de"), 20 por página (`?page=`) | `GET /partners`, `GET /partners/{id}/showtimes` |
+| `/movies/:slug` | Filme: cinemas que exibem (os da cidade escolhida primeiro) e os horários de cada um, com os selos "começou há X min" e "vendas encerradas"; o horário abre os assentos | idem |
+| `/cinemas`, `/cinemas/:pid` | Cinemas da cidade com o endereço e o número de sessões; cinema com "Como chegar" (mapa externo) e as sessões por filme | idem |
+| `/cities` | Cidades com cinema; escolher a cidade volta para Em cartaz | `GET /partners` |
+| `/prices` | Faixa de preço por tipo de ingresso em cada cinema e o aviso "Clientes VIP: em breve" (regra na spec 037) | idem |
 | `/partners/:pid/showtimes/:sid` | Mapa de assentos (até 10), reserva (login antes; os assentos voltam com `?seats=`) e aceite da entrada com o filme começado | `GET .../showtimes/{id}`, `POST /orders` (`Idempotency-Key`) |
 | `/orders/:id` | Pedido, conforme o status: tipos de ingresso e confirmação, meio de pagamento, checkout do cinema ou PIX (QR + copia e cola, consulta a cada 3 s), ingressos e nota, cancelamento (antes de pagar, ou pago em até 15 min com motivo), estorno | `PUT /orders/{id}/tickets`, `POST .../confirm`, `POST .../pay`, `POST .../cancel` |
-| `/orders` | Meus pedidos | `GET /orders` |
+| `/orders` | Meus pedidos, 20 por página, paginados no servidor (`?page=`) | `GET /orders?page&size` (`X-Total-Count`) |
 | `/login` | Login (volta para `?from=`), reenvio do e-mail para a conta não validada | `POST /oauth/token` (`password`) |
 | `/sign-up` | Cadastro: dados pessoais, CPF validado, endereço mostrado pelo CEP, aceite do termo vigente | `GET /accounts/terms`, `POST /address`, `POST /accounts/sign-up` |
 | `/account/check-email`, `/account/verify?token=` | Confira seu e-mail; link do e-mail de validação | `POST /accounts/verification[/resend]` |
 | `/profile` | Perfil (CPF mascarado), aviso e aceite de termo novo, sair | `GET/PUT /accounts/me`, `POST /accounts/me/terms` |
 
-`/orders` e `/profile` exigem login (redirecionam para `/login?from=...`).
+`/orders` e `/profile` exigem login (redirecionam para `/login?from=...`). Menu: barra no topo (Em cartaz, Cinemas,
+Cidades, Preços, Meus pedidos, Perfil/Entrar) e menu lateral abaixo de 720 px.
 
-## Pagar na demonstração (até a spec 034)
+## Pagar na demonstração
 
-A tela do checkout do parceiro ainda não existe (spec 034). Com o pedido em "Aguardando pagamento", aprove a cobrança
-no simulador, e o app mostra o pedido pago em poucos segundos:
+O pagamento acontece no **Cine Demo**, o site do parceiro simulado (spec 034, `frontend/cine-demo`, porta 4300; suba os
+dois com `start-app.sh`):
+- **Cartão:** o app abre a `checkoutUrl` (`http://localhost:4300/checkout/<chargeId>`) em outra aba; use um cartão de
+  teste mostrado na própria tela (`4111 1111 1111 1111` aprovado, `4000 0000 0000 0002` recusado).
+- **PIX:** copie o "copia e cola" no app e cole no "banco simulado" (`http://localhost:4300/pix`), depois "Pagar".
 
-```bash
-# chargeId: PIX -> o meio do código "PIX-PARTNER-SIM|<chargeId>|valor"; cartão -> .../charges/<chargeId>/pay da checkoutUrl
-curl -X POST -H 'X-Api-Key: cine-demo-api-key-0001' -H 'Content-Type: application/json' \
-  -d '{"outcome":"APPROVED"}' http://localhost:33010/partner-simulator/api/demo/charges/<chargeId>/pay
-```
-
-Os cenários da collection Bruno (`18 Journeys`) fazem o mesmo.
+O app mostra o pedido pago em poucos segundos (consulta a cada 3 s). Sem a tela, a cobrança também pode ser aprovada
+pelo controle de demonstração do simulador (`POST /partner-simulator/api/demo/charges/<chargeId>/pay
+{"outcome":"APPROVED"}` com `X-Api-Key`), como fazem os cenários da collection Bruno (`18 Journeys`).
 
 ## Estrutura
 
@@ -105,3 +109,9 @@ spec 014, com as capturas em `resources/specs/evidencias/014/`.
 - **Header novo enviado pelo app** precisa entrar nos `Access-Control-Allow-Headers` do `CorsFilter` do ROUTER.
 - **Mapa de assentos** deduzido dos códigos (fila = letra, coluna = número); o layout real da sala vem da spec 009.
 - O build do `start-app.sh` é sem service worker (`--pwa-strategy=none`), para que um build novo apareça no reload.
+- **Mídia dos filmes** (spec 036): o app carrega a URL que o parceiro envia (`posterUrl`, `bannerUrl`). No navegador o
+  Flutter (CanvasKit) lê a imagem por XHR, então o servidor da mídia precisa de CORS (o nginx do Cine Demo libera
+  `/media/`). Sem URL ou com erro, o cartaz vira o placeholder com a inicial e o banner, o padrão da plataforma. O tipo
+  vem da extensão (`.gif` animação; `.mp4`/`.webm` vídeo sem som, em loop, pelo `video_player`).
+- **Filmes agrupados pelo título normalizado** (sem acento, minúsculas): é o que existe até o catálogo da 008.
+- **Cidade escolhida** no `localStorage` (`cinegate.city`); cinema sem endereço só aparece em "Todas as cidades".

@@ -179,7 +179,7 @@ public class SimulatorConnector implements PartnerConnector {
                 .map(type -> new TicketType(TicketTypeCode.of(type.getCode()), type.getLabel(), Money.of(type.getPrice())))
                 .collect(Collectors.toList());
         return new Showtime(ShowtimeId.of(dto.getId()), dto.getMovieTitle(), dto.getRoom(), dto.getStartsAt(),
-                dto.getEndsAt(), Money.of(dto.getPrice()), ticketTypes, seats);
+                dto.getEndsAt(), Money.of(dto.getPrice()), ticketTypes, seats, dto.getPosterUrl(), dto.getBannerUrl());
     }
 
     /*a response that does not fit the platform contract is a partner failure, not a client error*/

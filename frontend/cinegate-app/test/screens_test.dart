@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
 import 'fixtures.dart';
@@ -25,6 +26,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     api = FakeApi();
     store = MemoryTokenStore();
     tokenAnswer = (_) => http.Response('{"access_token":"c-1","refresh_token":"r-1"}', 200);
@@ -45,16 +47,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('home lists the showtimes with the late sale and closed badges', (tester) async {
+  testWidgets('movie page lists the showtimes with the late sale and closed badges', (tester) async {
     api.showtimeList = [
-      showtime(id: '1', title: 'Filme Futuro'),
-      showtime(id: '2', title: 'Filme Começado', startsAt: now.subtract(const Duration(minutes: 25)), endsAt: now.add(const Duration(minutes: 95))),
-      showtime(id: '3', title: 'Filme Acabando', startsAt: now.subtract(const Duration(minutes: 90)), endsAt: now.add(const Duration(minutes: 30))),
+      showtime(id: '1', title: 'Filme'),
+      showtime(id: '2', title: 'Filme', startsAt: now.subtract(const Duration(minutes: 25)), endsAt: now.add(const Duration(minutes: 95))),
+      showtime(id: '3', title: 'Filme', startsAt: now.subtract(const Duration(minutes: 90)), endsAt: now.add(const Duration(minutes: 30))),
     ];
-    await open(tester, '/');
+    await open(tester, '/movies/filme');
 
     expect(find.text('Cine Demo'), findsOneWidget);
-    expect(find.text('Filme Futuro'), findsOneWidget);
     expect(find.text('Começou há 25 min'), findsOneWidget);
     expect(find.text('Vendas encerradas'), findsOneWidget);
     expect(find.textContaining('a partir de'), findsNWidgets(3));

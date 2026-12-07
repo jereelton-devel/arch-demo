@@ -1,0 +1,28 @@
+meta {
+  name: The Other Cinema Does Not See It
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/showtimes/{{centroShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("errorCode 9001", function () {
+    expect(res.body.errorCode).to.equal(9001);
+  });
+}
+
+docs {
+  Each cinema only sees its own showtimes, reservations, charges and events.
+}

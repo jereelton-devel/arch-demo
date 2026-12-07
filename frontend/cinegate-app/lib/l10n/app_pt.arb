@@ -1,7 +1,7 @@
 {
   "@@locale": "pt",
   "appTitle": "CineGate",
-  "navShowtimes": "Sessões",
+  "navShowtimes": "Em cartaz",
   "navOrders": "Meus pedidos",
   "navProfile": "Perfil",
   "navLogin": "Entrar",
@@ -15,7 +15,7 @@
   "loading": "Carregando…",
   "save": "Salvar",
   "homeTitle": "Em cartaz",
-  "homeSubtitle": "Escolha o cinema e a sessão. Os lugares são reservados na hora.",
+  "homeSubtitle": "Escolha o filme, depois o cinema e o horário. Os lugares são reservados na hora.",
   "noPartners": "Nenhum cinema disponível no momento.",
   "noShowtimes": "Nenhuma sessão disponível neste cinema.",
   "fromPrice": "a partir de {price}",
@@ -264,5 +264,117 @@
   "error_5003": "Cinema não encontrado.",
   "error_5008": "Um serviço da plataforma falhou. Tente de novo em instantes.",
   "error_5019": "Este pedido não pode mais ser alterado.",
-  "postalCodeNotFound": "CEP não encontrado. Confira os números."
+  "postalCodeNotFound": "CEP não encontrado. Confira os números.",
+  "navCinemas": "Cinemas",
+  "navCities": "Cidades",
+  "navPrices": "Preços",
+  "menu": "Menu",
+  "cityLabel": "Você está em:",
+  "cityAll": "Todas as cidades",
+  "cityChange": "Trocar cidade",
+  "cityInvite": "Escolha a sua cidade para ver os filmes e os cinemas perto de você.",
+  "cityInviteChoose": "Escolher cidade",
+  "cityInviteLater": "Agora não",
+  "moviesEmpty": "Nenhum filme em cartaz nesta cidade.",
+  "movieCinemas": "{count, plural, =1{1 cinema} other{{count} cinemas}}",
+  "@movieCinemas": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieNext": "Próxima: {when}",
+  "@movieNext": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "movieNoSale": "Vendas encerradas",
+  "movieChooseCinema": "Escolha o cinema e o horário",
+  "movieNotFound": "Filme não encontrado ou fora de cartaz.",
+  "movieOtherCities": "Em outras cidades",
+  "bannerSeeShowtimes": "Ver horários",
+  "bannerDefaultTitle": "Seu ingresso, na hora",
+  "bannerDefaultSubtitle": "Os cinemas parceiros do CineGate, num só lugar.",
+  "bannerSlide": "Destaque {index} de {total}",
+  "@bannerSlide": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "posterOf": "Cartaz de {title}",
+  "@posterOf": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "cinemasTitle": "Cinemas",
+  "cinemasEmpty": "Nenhum cinema nesta cidade.",
+  "cinemaShowtimes": "{count, plural, =0{Nenhuma sessão} =1{1 sessão} other{{count} sessões}}",
+  "@cinemaShowtimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cinemaNoAddress": "Endereço não informado",
+  "cinemaDirections": "Como chegar",
+  "cinemaNotFound": "Cinema não encontrado.",
+  "cinemaPostalCode": "CEP {code}",
+  "@cinemaPostalCode": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "citiesTitle": "Cidades",
+  "citiesSubtitle": "Escolha a cidade para ver os filmes em cartaz nela.",
+  "citiesEmpty": "Nenhuma cidade com cinema no momento.",
+  "cityCinemas": "{count, plural, =1{1 cinema} other{{count} cinemas}}",
+  "@cityCinemas": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pricesTitle": "Preços",
+  "pricesSubtitle": "Tipos de ingresso de cada cinema, com a faixa de preço das sessões em cartaz.",
+  "pricesEmpty": "Este cinema não tem sessões em cartaz.",
+  "priceRange": "{min} a {max}",
+  "@priceRange": {
+    "placeholders": {
+      "min": {},
+      "max": {}
+    }
+  },
+  "vipTitle": "Clientes VIP",
+  "vipSoon": "Benefícios e preços especiais para clientes VIP: em breve.",
+  "pagePrevious": "Anterior",
+  "pageNext": "Próxima",
+  "pageOf": "Página {page} de {pages}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "pageGoTo": "Ir para a página {page}",
+  "@pageGoTo": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  }
 }

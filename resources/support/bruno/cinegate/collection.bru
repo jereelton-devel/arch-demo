@@ -26,7 +26,12 @@ script:pre-request {
     faultUserId: "19 Partner Faults/00 Setup/Create User (Paulo Falhas)",
     raceShowtimeId: "20 Concurrency and Time/00 Setup/Create Scenario Showtime",
     raceUserA: "20 Concurrency and Time/00 Setup/Create User (Ana Disputa)",
-    raceUserB: "20 Concurrency and Time/00 Setup/Create User (Bruno Disputa)"
+    raceUserB: "20 Concurrency and Time/00 Setup/Create User (Bruno Disputa)",
+    checkoutShowtimeId: "21 Partner Checkout/00 Setup/Create Checkout Showtime",
+    centroPartnerId: "22 Storefront/01 Cinemas And Cities/Cinemas With The Address",
+    demoPartnerId: "22 Storefront/01 Cinemas And Cities/Cinemas With The Address",
+    storefrontShowtimeId: "22 Storefront/02 Showtime Media/Create Showtime With Media",
+    centroShowtimeId: "22 Storefront/03 Second Cinema/Create Centro Showtime"
   };
   const text = [req.getUrl(), JSON.stringify(req.getHeaders() || {}), JSON.stringify(req.getBody() || "")].join(" ");
   const used = Array.from(new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2, -2))));

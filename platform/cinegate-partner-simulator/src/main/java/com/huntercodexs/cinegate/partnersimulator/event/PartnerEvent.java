@@ -1,6 +1,7 @@
 package com.huntercodexs.cinegate.partnersimulator.event;
 
 import com.huntercodexs.cinegate.partnersimulator.domain.PartnerEventType;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
 import lombok.ToString;
@@ -31,6 +32,18 @@ public class PartnerEvent {
     private final List<String> seats;
     /*CHARGE_* and INVOICE_ISSUED only (spec 026)*/
     private final Charge charge;
+
+    /*cinema that sends the event (spec 036): picks the credentials; never in the event body*/
+    @JsonIgnore
+    private String tenant;
+
+    /** Sets the cinema of the event once (later calls change nothing). */
+    public PartnerEvent fromTenant(String tenantCode) {
+        if (this.tenant == null) {
+            this.tenant = tenantCode;
+        }
+        return this;
+    }
 
     private PartnerEvent(PartnerEventType type, Instant occurredAt, Long showtimeId, String reservationCode,
                          List<String> seats) {

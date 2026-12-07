@@ -85,7 +85,7 @@ void main() {
     await session.restore();
     expect(session.isLoggedIn, isTrue);
 
-    await expectLater(api.orders(), throwsA(isA<ApiError>().having((e) => e.needsLogin, 'needsLogin', isTrue)));
+    await expectLater(api.ordersPage(1), throwsA(isA<ApiError>().having((e) => e.needsLogin, 'needsLogin', isTrue)));
 
     expect(session.isLoggedIn, isFalse);
     expect(store.values, isEmpty);
@@ -159,6 +159,18 @@ void main() {
     expect(address.toString(), 'Praça da Sé · Sé · São Paulo/SP');
     expect(requests.last.url.toString(), '$prefix/address');
     expect(jsonDecode(requests.last.body), {'rulesCode': 'XYZ12345', 'postalCode': '01001000'});
+  });
+
+  test('orders page by page: page from 0 and the total in X-Total-Count (spec 036)', () async {
+    final (api, _) = build((request) => request.url.path.endsWith('/oauth/token')
+        ? json({'access_token': 'a-1'})
+        : http.Response('[]', 200, headers: {'x-total-count': '41', 'x-page': '2'}));
+    final page = await api.ordersPage(3);
+    final orders = requests.lastWhere((r) => r.url.path.endsWith('/orders'));
+    expect(orders.url.queryParameters, {'page': '2', 'size': '20'});
+    expect(page.total, 41);
+    expect(page.pages, 3);
+    expect(page.page, 3);
   });
 
   test('no answer is a network error', () async {

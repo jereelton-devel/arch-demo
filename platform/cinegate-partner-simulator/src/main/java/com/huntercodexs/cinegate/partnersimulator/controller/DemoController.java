@@ -1,6 +1,12 @@
 package com.huntercodexs.cinegate.partnersimulator.controller;
 
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
+import com.huntercodexs.cinegate.partnersimulator.dto.demo.ShowtimeMediaDto;
+import com.huntercodexs.cinegate.partnersimulator.service.BackOfficeService;
 import com.huntercodexs.cinegate.partnersimulator.service.ChargeService;
+import com.huntercodexs.cinegate.partnersimulator.domain.ChargeStatus;
+import com.huntercodexs.cinegate.partnersimulator.dto.backoffice.BackOfficeChargeDto;
+import com.huntercodexs.cinegate.partnersimulator.dto.backoffice.BackOfficeReservationDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.demo.DemoChargePaymentDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
@@ -79,6 +85,9 @@ public class DemoController {
     ChargeService charges;
 
     @Autowired
+    BackOfficeService backOffice;
+
+    @Autowired
     FaultRegistry faults;
 
     @Autowired
@@ -107,9 +116,19 @@ public class DemoController {
                         : request.getDurationMinutes(),
                 Money.of(request.getPrice() == null ? DEFAULT_PRICE : request.getPrice()),
                 RoomLayout.of(request.getRows() == null ? DEFAULT_ROWS : request.getRows(),
-                        request.getSeatsPerRow() == null ? DEFAULT_SEATS_PER_ROW : request.getSeatsPerRow()));
+                        request.getSeatsPerRow() == null ? DEFAULT_SEATS_PER_ROW : request.getSeatsPerRow()),
+                request.getPosterUrl(), request.getBannerUrl());
         log.info("Demo showtime created: " + showtime.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(showtime);
+    }
+
+    @Operation(summary = "Change the poster and the banner of a showtime (spec 036; null or blank = none)")
+    @ApiResponse(responseCode = "400", description = "Invalid media URL (9022)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PutMapping(path = "/showtimes/{id:\\d{1,18}}/media", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ShowtimeDetailDto updateMedia(@PathVariable Long id, @Valid @RequestBody ShowtimeMediaDto request) {
+        ensureEnabled();
+        return showtimes.updateMedia(id, request.getPosterUrl(), request.getBannerUrl());
     }
 
     @Operation(summary = "List the injected faults")
@@ -151,6 +170,10 @@ public class DemoController {
         DemoSettingsDto dto = new DemoSettingsDto();
         dto.setHoldSeconds(settings.holdSeconds());
         dto.setEffectiveHoldSeconds(settings.hold().getSeconds());
+        if (TenantContext.current() != null) {
+            dto.setCinemaCode(TenantContext.current().getCode());
+            dto.setCinemaName(TenantContext.current().getName());
+        }
         return dto;
     }
 
@@ -203,7 +226,8 @@ public class DemoController {
         ensureEnabled();
         PartnerEvent event = PartnerEvent.custom(request.getEventId(), request.getType(), occurredAt(request),
                 request.getShowtimeId(), request.getReservationCode(),
-                request.getSeats() == null ? null : Collections.unmodifiableList(request.getSeats()));
+                request.getSeats() == null ? null : Collections.unmodifiableList(request.getSeats()))
+                .fromTenant(TenantContext.code());
         return send(event, !Boolean.FALSE.equals(request.getValidSignature()),
                 request.getTimestampSkewSeconds() == null ? 0 : request.getTimestampSkewSeconds());
     }
@@ -219,6 +243,22 @@ public class DemoController {
         ensureEnabled();
         return charges.pay(chargeId, "APPROVED".equals(request.getOutcome()),
                 !Boolean.FALSE.equals(request.getIssueInvoice()), Boolean.TRUE.equals(request.getLate()));
+    }
+
+    @Operation(summary = "Back-office: recent reservations (newest first), with the charge of each one (spec 034). "
+            + "A read of the partner back-office: also with the demo controls disabled")
+    @GetMapping("/reservations")
+    public List<BackOfficeReservationDto> reservations(@RequestParam(required = false) Long showtimeId,
+                                                       @RequestParam(required = false) Integer limit) {
+        return backOffice.reservations(showtimeId, limit);
+    }
+
+    @Operation(summary = "Back-office: recent charges (newest first), optionally by status (spec 034). A read of the "
+            + "partner back-office: also with the demo controls disabled")
+    @GetMapping("/charges")
+    public List<BackOfficeChargeDto> charges(@RequestParam(required = false) ChargeStatus status,
+                                             @RequestParam(required = false) Integer limit) {
+        return backOffice.charges(status, limit);
     }
 
     @Operation(summary = "The partner issues the invoice of a paid charge (INVOICE_ISSUED). Idempotent")

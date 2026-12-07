@@ -2,6 +2,9 @@ package com.huntercodexs.cinegate.partnersimulator.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenant;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +24,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.time.Clock;
@@ -55,13 +60,17 @@ public class PlatformNotifier {
     private final long backoffMs;
     private static final int HISTORY_SIZE = 100;
     private final Deque<PartnerEvent> history = new ArrayDeque<>();
+    /*spec 036: credentials of the other cinemas served by the simulator (the main one uses the fields above)*/
+    private final Map<String, Credentials> otherTenants = new HashMap<>();
 
     @Autowired
     public PlatformNotifier(
             RestTemplateBuilder builder,
             ObjectMapper objectMapper,
             PlatformTokenProvider tokens,
+            Tenants tenants,
             Clock clock,
+            @Value("${partner.platform.token-url}") String tokenUrl,
             @Value("${partner.platform.notifications-enabled:true}") boolean enabled,
             @Value("${partner.platform.webhook-url}") String webhookUrl,
             @Value("${partner.platform.access-code}") String accessCode,
@@ -75,6 +84,31 @@ public class PlatformNotifier {
                     thread.setDaemon(true);
                     return thread;
                 }), enabled, webhookUrl, accessCode, webhookSecret, maxAttempts, backoffMs);
+        for (Tenant tenant : tenants.all()) {
+            if (tenant != tenants.main()) {
+                otherTenants.put(tenant.getCode(), new Credentials(
+                        new PlatformTokenProvider(builder.build(), clock, tokenUrl, tenant.getClientId(),
+                                tenant.getClientSecret()), tenant.getAccessCode(), tenant.getWebhookSecret()));
+            }
+        }
+    }
+
+    /** Spec 036: the event credentials of another cinema (tests). */
+    void addTenant(String code, PlatformTokenProvider tokens, String accessCode, String webhookSecret) {
+        otherTenants.put(code, new Credentials(tokens, accessCode, webhookSecret));
+    }
+
+    private Credentials credentialsOf(PartnerEvent event) {
+        Credentials other = event.getTenant() == null ? null : otherTenants.get(event.getTenant());
+        return other != null ? other : new Credentials(tokens, accessCode, webhookSecret);
+    }
+
+    /** Token, Access-Code and webhook secret of one cinema on the platform. */
+    @lombok.Value
+    static class Credentials {
+        PlatformTokenProvider tokens;
+        String accessCode;
+        String webhookSecret;
     }
 
     PlatformNotifier(RestTemplate restTemplate, ObjectMapper objectMapper, PlatformTokenProvider tokens, Clock clock,
@@ -114,14 +148,14 @@ public class PlatformNotifier {
         }
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                send(body);
+                send(event, body);
                 log.info("Event delivered: " + event.getType() + " " + event.getEventId() + " (attempt " + attempt + ")");
                 return true;
             } catch (HttpStatusCodeException e) {
                 log.warn("Platform rejected event " + event.getEventId() + ": " + e.getStatusCode().value()
                         + " (attempt " + attempt + ")");
                 if (e.getStatusCode() == HttpStatus.UNAUTHORIZED) {
-                    tokens.invalidate();
+                    credentialsOf(event).getTokens().invalidate();
                 } else if (!retryable(e.getStatusCode())) {
                     return false;
                 }
@@ -134,18 +168,20 @@ public class PlatformNotifier {
         return false;
     }
 
-    private void send(byte[] body) {
-        restTemplate.exchange(webhookUrl, HttpMethod.POST, new HttpEntity<>(body, headers(body, true, 0)), String.class);
+    private void send(PartnerEvent event, byte[] body) {
+        restTemplate.exchange(webhookUrl, HttpMethod.POST, new HttpEntity<>(body, headers(event, body, true, 0)),
+                String.class);
     }
 
-    private HttpHeaders headers(byte[] body, boolean validSignature, long timestampSkewSeconds) {
+    private HttpHeaders headers(PartnerEvent event, byte[] body, boolean validSignature, long timestampSkewSeconds) {
+        Credentials credentials = credentialsOf(event);
         String timestamp = String.valueOf(clock.instant().getEpochSecond() + timestampSkewSeconds);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("Authorization", "Bearer " + tokens.token());
-        headers.set("Access-Code", accessCode);
+        headers.set("Authorization", "Bearer " + credentials.getTokens().token());
+        headers.set("Access-Code", credentials.getAccessCode());
         headers.set(WebhookSigner.TIMESTAMP_HEADER, timestamp);
-        String secret = validSignature ? webhookSecret : webhookSecret + "-wrong";
+        String secret = validSignature ? credentials.getWebhookSecret() : credentials.getWebhookSecret() + "-wrong";
         headers.set(WebhookSigner.SIGNATURE_HEADER, WebhookSigner.sign(secret, timestamp, body));
         return headers;
     }
@@ -164,7 +200,8 @@ public class PlatformNotifier {
         }
         try {
             String response = restTemplate.exchange(webhookUrl, HttpMethod.POST,
-                    new HttpEntity<>(body, headers(body, validSignature, timestampSkewSeconds)), String.class).getBody();
+                    new HttpEntity<>(body, headers(event, body, validSignature, timestampSkewSeconds)), String.class)
+                    .getBody();
             log.info("Demo event sent: " + event.getType() + " " + event.getEventId());
             return new Delivery(true, HttpStatus.OK.value(), response);
         } catch (HttpStatusCodeException e) {
@@ -176,10 +213,16 @@ public class PlatformNotifier {
         }
     }
 
-    /** Events sent (or queued) recently, newest first. */
+    /** Events sent (or queued) recently, newest first; spec 036: only the ones of the request cinema. */
     public List<PartnerEvent> recent() {
         synchronized (history) {
-            return Collections.unmodifiableList(new ArrayList<>(history));
+            List<PartnerEvent> list = new ArrayList<>();
+            for (PartnerEvent event : history) {
+                if (event.getTenant() == null || TenantContext.allows(event.getTenant())) {
+                    list.add(event);
+                }
+            }
+            return Collections.unmodifiableList(list);
         }
     }
 

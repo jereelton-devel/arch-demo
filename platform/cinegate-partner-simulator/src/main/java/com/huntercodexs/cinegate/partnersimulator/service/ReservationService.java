@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.partnersimulator.service;
 
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
@@ -60,7 +61,7 @@ public class ReservationService {
         SeatSelection seats = SeatSelection.of(request.getSeats());
         if (idempotencyKey != null) {
             Optional<ReservationEntity> existing = reservationRepository.findByIdempotencyKey(idempotencyKey);
-            if (existing.isPresent()) {
+            if (existing.isPresent() && TenantContext.allows(existing.get().getShowtime().getTenant())) {
                 if (!existing.get().sameRequest(request.getShowtimeId(), seats)) {
                     throw new ApiException(ApiError.IDEMPOTENCY_KEY_REUSED);
                 }
@@ -68,6 +69,7 @@ public class ReservationService {
             }
         }
         ShowtimeEntity showtime = showtimeRepository.findById(request.getShowtimeId())
+                .filter(found -> TenantContext.allows(found.getTenant()))
                 .orElseThrow(() -> new ApiException(ApiError.SHOWTIME_NOT_FOUND));
         LocalDateTime now = now();
         ReservationEntity reservation = ReservationEntity.reserve(showtime, seats, now, now.plus(settings.hold()),
@@ -101,6 +103,7 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public List<String> dueReservationCodes() {
         return reservationRepository.findByStatusAndExpiresAtLessThanEqual(ReservationStatus.RESERVED, now()).stream()
+                .filter(reservation -> TenantContext.allows(reservation.getShowtime().getTenant()))
                 .map(reservation -> reservation.getCode().value())
                 .collect(Collectors.toList());
     }
@@ -127,6 +130,7 @@ public class ReservationService {
 
     private ReservationEntity find(String code) {
         return reservationRepository.findByCode(ReservationCode.of(code))
+                .filter(reservation -> TenantContext.allows(reservation.getShowtime().getTenant()))
                 .orElseThrow(() -> new ApiException(ApiError.RESERVATION_NOT_FOUND));
     }
 

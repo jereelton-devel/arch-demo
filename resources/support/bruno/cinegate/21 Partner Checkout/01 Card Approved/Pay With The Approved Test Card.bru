@@ -1,0 +1,34 @@
+meta {
+  name: Pay With The Approved Test Card
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutCardChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4111 1111 1111 1111",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("PAID with invoice", function () {
+    expect(res.body.status).to.equal("PAID");
+    expect(res.body.invoiceNumber.indexOf("NFP-") === 0).to.equal(true);
+  });
+}
+
+docs {
+  Test card 4111 1111 1111 1111 = approved. The simulator sells the seat and sends CHARGE_PAID to the platform. The card data is not stored nor logged.
+}

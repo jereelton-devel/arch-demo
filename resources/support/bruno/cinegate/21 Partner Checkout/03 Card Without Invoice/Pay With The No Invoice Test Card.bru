@@ -1,0 +1,34 @@
+meta {
+  name: Pay With The No Invoice Test Card
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{checkoutNoInvoiceChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4000 0000 0000 0010",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("PAID without invoice", function () {
+    expect(res.body.status).to.equal("PAID");
+    expect(res.body.invoiceNumber).to.equal(undefined);
+  });
+}
+
+docs {
+  Test card 4000 0000 0000 0010 = approved without invoice.
+}

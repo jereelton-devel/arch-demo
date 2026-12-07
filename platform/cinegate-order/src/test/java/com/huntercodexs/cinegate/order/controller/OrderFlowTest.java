@@ -1,5 +1,9 @@
 package com.huntercodexs.cinegate.order.controller;
 
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
 import java.util.Collections;
 import com.huntercodexs.cinegate.order.service.OrderEventService;
 import com.huntercodexs.cinegate.order.database.repository.ProcessedPartnerEventRepository;
@@ -29,6 +33,8 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static com.huntercodexs.cinegate.order.OrderFixtures.uuid;
 import static org.mockito.ArgumentMatchers.any;
@@ -391,6 +397,47 @@ public class OrderFlowTest {
         verify(repository).findByUserIdOrderByIdAsc(UserId.of(uuid(7)));
         verify(repository, never()).findByUserIdOrderByIdAsc(UserId.of(uuid(9)));
         verify(repository, never()).findAllByOrderByIdAsc();
+    }
+
+    @Test
+    public void customerListsItsOrdersPageByPageNewestFirst() throws Exception {
+        customerReserves("00000000-0000-4000-8000-000000000007");
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(repository.findByUserId(eq(UserId.of(uuid(7))), pageable.capture()))
+                .thenAnswer(call -> new PageImpl<>(Collections.singletonList(stored.get()), call.getArgument(1), 41));
+
+        mvc.perform(get(API + "/orders").param("page", "2").param("size", "20").header(CUSTOMER, uuid(7)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Total-Count", "41"))
+                .andExpect(header().string("X-Page", "2"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].userId").value(uuid(7)));
+        assertEquals(2, pageable.getValue().getPageNumber());
+        assertEquals(20, pageable.getValue().getPageSize());
+        assertEquals(Sort.Direction.DESC, pageable.getValue().getSort().getOrderFor("id").getDirection());
+
+        /*only page: 20 per page*/
+        mvc.perform(get(API + "/orders").param("page", "0").header(CUSTOMER, uuid(7))).andExpect(status().isOk());
+        assertEquals(20, pageable.getValue().getPageSize());
+        verify(repository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    public void invalidPageIsRejected() throws Exception {
+        for (String[] params : new String[][]{{"-1", "20"}, {"0", "0"}, {"0", "101"}}) {
+            mvc.perform(get(API + "/orders").param("page", params[0]).param("size", params[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value(5000));
+        }
+    }
+
+    @Test
+    public void operatorPagesEveryOrder() throws Exception {
+        when(repository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(Collections.emptyList()));
+        mvc.perform(get(API + "/orders").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Total-Count", "0"))
+                .andExpect(header().string("X-Page", "0"));
     }
 
     @Test
