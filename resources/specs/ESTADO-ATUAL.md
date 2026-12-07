@@ -79,7 +79,7 @@
   Mailpit :1025/:8025).
 - Scripts locais: `resources/support/scripts/` (`env.sh`, `build-all.sh`, `start-all.sh`, `stop-all.sh`, `status.sh`,
   `start-app.sh` (app do cliente em container nginx), `generate-collections.py`).
-- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 295 requisições; pastas 18–20 = cenários da spec 022, matriz em `MATRIZ-CASOS-DE-USO.md`) e
+- Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 295 requisições; pastas 18–20 = cenários da spec 022, casos de uso em `CASOS-DE-USO.md`) e
   Postman gerada em `resources/support/postman/cinegate.postman_collection.json`.
 - CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8; job `frontend-app` com `flutter analyze` e
   `flutter test`).

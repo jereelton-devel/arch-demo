@@ -12,6 +12,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md) | Arquitetura implementada (serviços, contratos, convenções) |
 | [`ROADMAP.md`](ROADMAP.md) | Mapa RF/IMPL → situação → spec planejada, e a ordem das próximas specs |
 | [`ESTADO-ATUAL.md`](ESTADO-ATUAL.md) | Estado consolidado: o que existe, como verificar, limitações conhecidas |
+| [`CASOS-DE-USO.md`](CASOS-DE-USO.md) | Casos de uso da plataforma (`UC-NNNN`): passos, situação (implementado, parcial, planejado) e cobertura de testes |
 | [`BACKLOG.md`](BACKLOG.md) | Melhorias fora de escopo e requisitos de longo prazo |
 | [`_template.md`](_template.md) | Modelo de spec |
 

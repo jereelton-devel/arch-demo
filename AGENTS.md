@@ -186,8 +186,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova. Variáveis de runtime ausentes
   (tokens, ids, sessões dos setups) são obtidas pelo pre-request da collection (`collection.bru`, mapa `providers`):
   variável nova salva por um setup entra nesse mapa.
-- **Matriz de casos de uso** (`resources/specs/MATRIZ-CASOS-DE-USO.md`): toda spec que cria ou muda um caso de uso
-  atualiza a matriz (fluxo + pasta Bruno que cobrem o caso, ou a lacuna).
+- **Casos de uso** (`resources/specs/CASOS-DE-USO.md`, `UC-NNNN`, substitui a antiga matriz): toda spec que cria ou
+  muda um caso de uso atualiza o documento (passos, situação e cobertura: fluxo, pasta Bruno e tela). Caso novo recebe
+  o próximo número livre; caso planejado entra com a spec que o entrega.
 
 ## Convenções de código
 
@@ -284,7 +285,7 @@ inteiro no diff indica que o CRLF foi perdido.
    no `ROADMAP.md` quando existir), aprovada antes de implementar. Indique os RF/IMPL de origem do planning.
 2. Implemente em passos pequenos, com testes unitários e de fluxo no próprio serviço. Rode `./mvnw clean package`.
    Se tocar comportamento HTTP, valide também manualmente pela collection Bruno com a plataforma no ar.
-3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, a matriz de casos de uso, README e a collection
+3. Atualize a spec (checkboxes + registro de execução), `ESTADO-ATUAL.md`, `ROADMAP.md`, os casos de uso (`CASOS-DE-USO.md`), README e a collection
    (Bruno → `generate-collections.py`). Se a mudança afetar o desenho da arquitetura (serviço, ator, seta, rota
    interna, passo do ROUTER), anote-a em `resources/diagrams/ATUALIZACOES-PENDENTES.md`; não edite os diagramas.
    Se mudar o consumo de recursos (serviço/processo novo, `JAVA_OPTS`, versão de Java/Spring, infraestrutura nova no

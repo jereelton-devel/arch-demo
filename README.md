@@ -392,8 +392,8 @@ nova salva por um setup entra no mapa `providers` do `collection.bru`.
 | `21 Partner Checkout` | checkout público do Cine Demo (spec 034): resumo sem `X-Api-Key`, cartão aprovado/recusado/sem nota pelos cartões de teste, dados inválidos (`9019`), PIX pelo copia e cola (`9020`/`9021`), leituras do back-office e preflight CORS da origem `:4300` |
 
 Além do status HTTP, os testes conferem campos do corpo (ex.: `status = PAID`, `errorCode = 5010`). Os assentos
-vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. A
-cobertura de cada caso de uso (fluxo + pasta) está em `resources/specs/MATRIZ-CASOS-DE-USO.md`. A collection
+vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. Os
+casos de uso, com os passos, a situação e a cobertura (fluxo + pasta), estão em `resources/specs/CASOS-DE-USO.md`. A collection
 **Bruno é a fonte da verdade**: edite/crie os `.bru` e rode `python3 resources/support/scripts/generate-collections.py`
 para regenerar a Postman (o script falha se encontrar um script Bruno que não sabe traduzir).
 
