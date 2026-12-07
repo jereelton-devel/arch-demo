@@ -39,7 +39,7 @@
   termo, CEP e CPF (compensação entre USERS, USER-ADDRESSES, AUTHORIZATOR e MAILER), validação por e-mail, login com
   bloqueio por tentativas, perfil (`/accounts/me`) e compra no nome do cliente do token (ROUTER injeta `X-Customer-Id`;
   pedidos de outro cliente → 404).
-- App do cliente final (spec 014): `frontend/cinegate-app`, Flutter **web** na porta 4200 (`start-app.sh`), com a
+- App do cliente final (spec 014): `frontend/cinegate-app`, Flutter **web** na porta 4200 (`start-app.sh`, container nginx), com a
   identidade "Sala escura". Fala só com o ROUTER (`APP-WEB`): sessões com os selos da janela de venda, mapa de
   assentos, reserva (login antes, os assentos voltam depois dele), aceite da entrada com o filme começado, tipos,
   confirmação, pagamento no parceiro (abre o checkout ou mostra o PIX com QR e acompanha o pedido), ingressos e nota,
@@ -56,7 +56,7 @@
 - Infraestrutura local: `resources/support/docker/docker-compose.yml` (MySQL 8 :3708 com um banco por serviço + seeds,
   Mailpit :1025/:8025).
 - Scripts locais: `resources/support/scripts/` (`env.sh`, `build-all.sh`, `start-all.sh`, `stop-all.sh`, `status.sh`,
-  `start-app.sh` + `serve-web.py` (app do cliente), `generate-collections.py`).
+  `start-app.sh` (app do cliente em container nginx), `generate-collections.py`).
 - Collections: Bruno em `resources/support/bruno/cinegate` (**fonte da verdade**, 19 pastas / 295 requisições; pastas 18–20 = cenários da spec 022, matriz em `MATRIZ-CASOS-DE-USO.md`) e
   Postman gerada em `resources/support/postman/cinegate.postman_collection.json`.
 - CI: `.github/workflows/ci.yml` (`./mvnw -B clean package` com JDK 8; job `frontend-app` com `flutter analyze` e

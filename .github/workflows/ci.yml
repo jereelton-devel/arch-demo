@@ -46,3 +46,6 @@ jobs:
 
       - name: Tests
         run: flutter test
+
+      - name: Container image (Flutter web build + nginx)
+        run: docker build -t cinegate-app:ci .

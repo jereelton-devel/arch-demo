@@ -89,12 +89,13 @@ Cuidados:
 
 | Processo | RAM | Outros |
 |---|---|---|
-| Servidor do app (`serve-web.py`, Python stdlib, porta 4200) | ~20 MB | `build/web` com 24 MB (o `main.dart.js` tem 3 MB) |
-| Build web (`flutter build web --release`, sem cache) | pico ~1,1 GB | ~37 s; com cache, ~2 s. SDK do Flutter em `~/flutter` (~2–3 GB de disco) |
+| Container do app (`cinegate-app`, nginx 1.27 alpine, porta 4200; desde 2026-12-07) | ~7–8 MB | imagem de 73 MB; `build/web` com 24 MB (o `main.dart.js` tem 3 MB) |
+| Build da imagem (`flutter build web --release` dentro da imagem `ghcr.io/cirruslabs/flutter:3.24.5`) | pico ~1,1 GB (medido no host, mesmo build) | ~50–60 s por build (sem cache do Flutter entre builds; as dependências ficam numa camada reutilizada). Imagem do Flutter: 2,8 GB de disco, baixada uma vez |
+| Desenvolvimento e testes (`~/flutter` no host, `flutter run`/`flutter test`) | — | SDK em `~/flutter` (~2–3 GB de disco); não é preciso para só subir o app |
 | Navegador com o app aberto | ~150–300 MB por aba (Chrome) | — |
 
-O servidor do app quase não pesa; o que conta é o **build** (1,1 GB de pico): com 8 GB, compile o app com a plataforma
-parada ou use `start-app.sh --no-build`.
+O container do app quase não pesa; o que conta é o **build** (1,1 GB de pico) e o disco da imagem do Flutter (2,8 GB):
+com 8 GB de RAM, compile o app com a plataforma parada ou use `start-app.sh --no-build`.
 
 ### Regra de bolso para crescer
 
@@ -143,3 +144,4 @@ Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 |---|---|---|---|
 | 2026-12-04 | Primeira medição: 13 JVMs (12 serviços + simulador), Java 8, `-Xmx256m`, MySQL + Mailpit; depois da spec 002 | 4,8 GB + 0,46 GB (pico 5,0 + 0,46) | 16 GB |
 | 2026-12-07 | Spec 014: app do cliente (Flutter web) servido por `serve-web.py`; JVMs sem mudança (não medidas de novo) | + ~20 MB do servidor; build do app com pico de ~1,1 GB | 16 GB (sem mudança) |
+| 2026-12-07 | App do cliente em container (nginx) no lugar do `serve-web.py`; build do Flutter dentro da imagem | + ~8 MB do container (−20 MB do servidor Python); + 2,8 GB de disco (imagem do Flutter) | 16 GB (sem mudança) |

@@ -10,18 +10,21 @@ Identidade visual "Sala escura": `resources/planning/identidade-visual-frontend.
 
 ## Subir
 
-Pré-requisitos: a plataforma no ar (`resources/support/scripts/start-all.sh`) e o Flutter 3.24.5 em `~/flutter` (ou
-`FLUTTER_HOME`).
+Pré-requisitos: a plataforma no ar (`resources/support/scripts/start-all.sh`) e o Docker. O app roda no container
+`cinegate-app` (serviço do `docker-compose.yml`, profile `app`): o `Dockerfile` compila o app na imagem
+`ghcr.io/cirruslabs/flutter:3.24.5` e copia o `build/web` para um `nginx:1.27-alpine` (`nginx.conf`: `index.html` nas
+rotas do app, `index.html` e bootstrap sem cache, gzip, `/healthz`). O Flutter do host (`~/flutter`) só é preciso para
+desenvolver e rodar os testes.
 
 ```bash
-resources/support/scripts/start-app.sh            # build web + servidor em http://localhost:4200
-resources/support/scripts/start-app.sh --no-build # serve o último build
+resources/support/scripts/start-app.sh            # imagem Docker (build web + nginx) em http://localhost:4200
+resources/support/scripts/start-app.sh --no-build # sobe a última imagem, sem rebuild
 resources/support/scripts/start-app.sh --stop
 ```
 
 Use a porta **4200**: é a origem liberada no CORS do ROUTER (`router.cors.allowed-origins`) e a do link do e-mail de
-validação (`users.verification.link`). Log: `resources/support/.run/logs/cinegate-app.out` (build em
-`cinegate-app-build.out`).
+validação (`users.verification.link`). Logs: `docker logs cinegate-app` (nginx) e
+`resources/support/.run/logs/cinegate-app-build.out` (build da imagem).
 
 Para desenvolver com hot reload: `cd frontend/cinegate-app && flutter run -d chrome --web-port 4200`.
 
@@ -34,7 +37,8 @@ Para desenvolver com hot reload: `cd frontend/cinegate-app && flutter run -d chr
 | `APP_CLIENT_ID` / `APP_CLIENT_SECRET` | `cinegate_customer_app` / segredo de demonstração | Client OAuth2 do app (D4: num app de navegador o segredo não é segredo; PKCE no BACKLOG) |
 | `APP_RULES_CODE` | `XYZ12345` | `rulesCode` da consulta de CEP no cadastro (D3) |
 
-O `start-app.sh` repassa essas variáveis quando estão no ambiente.
+O `start-app.sh` repassa essas variáveis como argumentos de build da imagem quando estão no ambiente (o valor fica
+compilado no app: uma imagem por ambiente).
 
 ## Telas
 

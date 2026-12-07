@@ -1,5 +1,6 @@
 #!/bin/bash
-# Shows the local processes (pids from start-all.sh), the instances UP in Eureka and the docker infrastructure.
+# Shows the local processes (pids from start-all.sh), the customer app container, the instances UP in Eureka and the
+# docker infrastructure.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
@@ -11,8 +12,9 @@ for service in "${ALL_SERVICES[@]}"; do
     printf '  %-30s stopped\n' "${service}"
   fi
 done
-if is_running cinegate-app; then
-  printf '  %-30s RUNNING (pid %s) http://localhost:%s\n' "cinegate-app" "$(cat "$(pid_file cinegate-app)")" "${APP_PORT:-4200}"
+app_state="$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' cinegate-app 2>/dev/null)"
+if [ -n "${app_state}" ]; then
+  printf '  %-30s container %s http://localhost:%s\n' "cinegate-app" "${app_state% }" "${APP_PORT:-4200}"
 else
   printf '  %-30s stopped (start-app.sh)\n' "cinegate-app"
 fi

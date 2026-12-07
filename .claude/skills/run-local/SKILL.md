@@ -20,8 +20,8 @@ O `start-all.sh` roda os jars em background, com pids e logs em `resources/suppo
 
 ### App do cliente (spec 014)
 ```bash
-resources/support/scripts/start-app.sh            # flutter build web + serve-web.py em http://localhost:4200 (precisa do ~/flutter)
-resources/support/scripts/start-app.sh --no-build # serve o último build
+resources/support/scripts/start-app.sh            # container cinegate-app (flutter build web na imagem + nginx) em http://localhost:4200
+resources/support/scripts/start-app.sh --no-build # sobe a última imagem, sem rebuild
 resources/support/scripts/start-app.sh --stop
 ```
 Porta 4200 = origem do CORS do ROUTER e do link do e-mail de validação. Log: `.run/logs/cinegate-app.out` (build em

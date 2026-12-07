@@ -1,5 +1,6 @@
 # CineGate local infrastructure (the Java services run on the host - see resources/support/scripts).
 # Usage (from the repository root): docker compose -f resources/support/docker/docker-compose.yml up -d
+# Customer app (Flutter web + nginx, profile "app"): resources/support/scripts/start-app.sh
 # Database reset (reloads the seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
 # Users: root (DB_ROOT_PASSWORD) only for administration; each service uses its own user (init/01-cinegate-users.sh)
 name: cinegate
@@ -31,6 +32,24 @@ services:
     ports:
       - "1025:1025"   # SMTP
       - "8025:8025"   # Web UI
+    restart: unless-stopped
+
+  # Customer app (spec 014): Flutter web build served by nginx. Only with the profile "app" (start-app.sh), so
+  # "up -d" keeps starting just the infrastructure. The browser calls the ROUTER on the host (API_BASE_URL).
+  cinegate-app:
+    profiles: ["app"]
+    build:
+      context: ../../../frontend/cinegate-app
+      args:
+        API_BASE_URL: ${API_BASE_URL:-http://localhost:33001}
+        APP_ACCESS_CODE: ${APP_ACCESS_CODE:-APP-WEB}
+        APP_CLIENT_ID: ${APP_CLIENT_ID:-cinegate_customer_app}
+        APP_CLIENT_SECRET: ${APP_CLIENT_SECRET:-11111111-2222-3333-4444-999999999999}
+        APP_RULES_CODE: ${APP_RULES_CODE:-XYZ12345}
+    image: cinegate-app:local
+    container_name: cinegate-app
+    ports:
+      - "${APP_PORT:-4200}:80"
     restart: unless-stopped
 
 volumes:

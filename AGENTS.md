@@ -130,7 +130,7 @@ docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3
 resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
 resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
 resources/support/scripts/status.sh | stop-all.sh
-resources/support/scripts/start-app.sh [--no-build|--stop]  # app do cliente (Flutter web) em http://localhost:4200
+resources/support/scripts/start-app.sh [--no-build|--stop]  # app do cliente (container nginx) em http://localhost:4200
 (cd frontend/cinegate-app && ~/flutter/bin/flutter analyze && ~/flutter/bin/flutter test)   # testes do app
 python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
 ```
