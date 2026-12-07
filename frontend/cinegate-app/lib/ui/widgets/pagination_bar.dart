@@ -4,7 +4,8 @@ import '../../domain/storefront.dart';
 import '../../l10n_gen.dart';
 import '../../theme/tokens.dart';
 
-/// "Anterior / 1 2 … 5 / Próxima" (spec 036, R9). Nothing when the list fits in one page.
+/// "Anterior / 1 2 … 5 / Próxima" (spec 036, R9). Nothing when the list fits in one page. Changing the page goes back
+/// to the top of the screen.
 class PaginationBar extends StatelessWidget {
   const PaginationBar({super.key, required this.page, required this.pages, required this.onPage});
 
@@ -16,6 +17,12 @@ class PaginationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (pages <= 1) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
+    /*the new page starts at the top of the screen, not where this bar was*/
+    void go(int n) {
+      Scrollable.maybeOf(context)?.position.jumpTo(0);
+      onPage(n);
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: Semantics(
@@ -30,7 +37,7 @@ class PaginationBar extends StatelessWidget {
             children: [
               TextButton.icon(
                 key: const ValueKey('page-previous'),
-                onPressed: page > 1 ? () => onPage(page - 1) : null,
+                onPressed: page > 1 ? () => go(page - 1) : null,
                 icon: const Icon(Icons.chevron_left_rounded),
                 label: Text(l.pagePrevious),
               ),
@@ -51,14 +58,14 @@ class PaginationBar extends StatelessWidget {
                               disabledForegroundColor: Colors.white,
                               disabledBackgroundColor: Tokens.primary,
                             ),
-                            onPressed: n == page ? null : () => onPage(n),
+                            onPressed: n == page ? null : () => go(n),
                             child: Text('$n'),
                           ),
                         ),
                       ),
               TextButton.icon(
                 key: const ValueKey('page-next'),
-                onPressed: page < pages ? () => onPage(page + 1) : null,
+                onPressed: page < pages ? () => go(page + 1) : null,
                 iconAlignment: IconAlignment.end,
                 icon: const Icon(Icons.chevron_right_rounded),
                 label: Text(l.pageNext),

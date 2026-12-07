@@ -376,5 +376,78 @@
         "type": "int"
       }
     }
-  }
+  },
+  "footerTagline": "Ingressos dos cinemas parceiros, num só lugar: escolha o filme, o cinema e o lugar, e pague no ambiente do cinema.",
+  "footerBrowse": "Navegue",
+  "footerAccount": "Sua conta",
+  "footerSignUp": "Criar conta",
+  "footerInstitutional": "Institucional",
+  "footerTerms": "Termo de uso",
+  "footerCopyright": "© {year} CineGate. Todos os direitos reservados.",
+  "@footerCopyright": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "footerDemoNotice": "Plataforma demonstrativa: os cinemas, os pagamentos e as notas fiscais são simulados.",
+  "ageRatingFree": "Livre para todos os públicos",
+  "ageRatingMin": "Não recomendado para menores de {age} anos",
+  "@ageRatingMin": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHoursMinutes": "{hours}h {minutes}min",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "movieOriginalTitle": "Título original: {title}",
+  "@movieOriginalTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "movieSynopsis": "Sinopse",
+  "movieReadMore": "Ler mais",
+  "movieReadLess": "Ler menos",
+  "movieDirector": "Direção",
+  "movieCast": "Elenco",
+  "movieDistributor": "Distribuição",
+  "movieTrailer": "Trailer",
+  "movieTrailerOf": "Trailer: {title}",
+  "@movieTrailerOf": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "movieTrailerUnavailable": "Não foi possível reproduzir o trailer.",
+  "videoPlay": "Reproduzir",
+  "videoPause": "Pausar",
+  "videoMute": "Tirar o som",
+  "videoUnmute": "Ligar o som",
+  "movieBuy": "Comprar ingressos",
+  "movieSalesClosed": "Vendas encerradas"
 }

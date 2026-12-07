@@ -78,3 +78,5 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 | Busca de cinemas por proximidade (geolocalização do navegador ou CEP do cliente) | spec 036: hoje a escolha é pela cidade; a distância exige coordenadas do cinema (029/008) |
 | Paginação das sessões no parceiro (`GET /partners/{id}/showtimes?page=`) | spec 036, D3: hoje o parceiro devolve a lista inteira e o app pagina; com muitos cinemas/sessões, paginar no conector (muda o contrato com o parceiro, kit de homologação) |
 | Nome do cinema na tela de assentos e no pedido do app | spec 036: o cinema é escolhido na página do filme, mas a tela de assentos mostra só filme, data e sala |
+| Formato e áudio da sessão (2D/3D/IMAX, dublado/legendado/original) enviados pelo parceiro e mostrados no app | spec 036, R14: são da sessão, não do filme, por isso ficaram fora da ficha; entram no contrato do parceiro (kit de homologação) |
+| Ficha do filme no catálogo canônico (um filme, várias sessões) em vez de repetida em cada sessão | spec 036, R14: hoje cada sessão traz a ficha e o app junta os campos pelo título normalizado; resolvido pelo catálogo da spec 008 |

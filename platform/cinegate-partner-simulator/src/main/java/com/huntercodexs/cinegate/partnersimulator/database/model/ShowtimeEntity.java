@@ -61,6 +61,39 @@ public class ShowtimeEntity {
     @Column(length = MediaUrl.MAX_LENGTH)
     private String bannerUrl;
 
+    /*movie sheet sent by the partner (spec 036, R14), every field optional; lists stored one item per line*/
+    @Column(length = MovieDetails.ORIGINAL_TITLE_MAX)
+    private String movieOriginalTitle;
+
+    @Column(length = MovieDetails.SYNOPSIS_MAX)
+    private String movieSynopsis;
+
+    @Column(length = 2)
+    private String movieAgeRating;
+
+    @Column(length = 700)
+    private String movieContentDescriptors;
+
+    @Column(length = 250)
+    private String movieGenres;
+
+    @Column(length = MovieDetails.DIRECTOR_MAX)
+    private String movieDirector;
+
+    @Column(length = 1700)
+    private String movieCast;
+
+    @Column(length = MovieDetails.COUNTRY_MAX)
+    private String movieCountry;
+
+    private Integer movieReleaseYear;
+
+    @Column(length = MovieDetails.DISTRIBUTOR_MAX)
+    private String movieDistributor;
+
+    @Column(length = MediaUrl.MAX_LENGTH)
+    private String movieTrailerUrl;
+
     @OneToMany(mappedBy = "showtime", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<SeatEntity> seats = new ArrayList<>();
@@ -108,6 +141,49 @@ public class ShowtimeEntity {
         this.posterUrl = MediaUrl.valueOf(poster);
         this.bannerUrl = MediaUrl.valueOf(banner);
         return this;
+    }
+
+    /** Spec 036, R14: the movie sheet of the showtime (null or empty = none). */
+    public ShowtimeEntity movie(MovieDetails movie) {
+        MovieDetails details = movie == null ? MovieDetails.builder().build() : movie;
+        this.movieOriginalTitle = details.getOriginalTitle();
+        this.movieSynopsis = details.getSynopsis();
+        this.movieAgeRating = details.getAgeRating();
+        this.movieContentDescriptors = joinLines(details.getContentDescriptors());
+        this.movieGenres = joinLines(details.getGenres());
+        this.movieDirector = details.getDirector();
+        this.movieCast = joinLines(details.getCast());
+        this.movieCountry = details.getCountry();
+        this.movieReleaseYear = details.getReleaseYear();
+        this.movieDistributor = details.getDistributor();
+        this.movieTrailerUrl = details.getTrailerUrl();
+        return this;
+    }
+
+    /** The movie sheet, or null when the partner sent none. */
+    public MovieDetails getMovie() {
+        MovieDetails details = MovieDetails.builder()
+                .originalTitle(movieOriginalTitle)
+                .synopsis(movieSynopsis)
+                .ageRating(movieAgeRating)
+                .contentDescriptors(splitLines(movieContentDescriptors))
+                .genres(splitLines(movieGenres))
+                .director(movieDirector)
+                .cast(splitLines(movieCast))
+                .country(movieCountry)
+                .releaseYear(movieReleaseYear)
+                .distributor(movieDistributor)
+                .trailerUrl(movieTrailerUrl)
+                .build();
+        return details.isEmpty() ? null : details;
+    }
+
+    private static String joinLines(List<String> items) {
+        return items == null ? null : String.join("\n", items);
+    }
+
+    private static List<String> splitLines(String value) {
+        return value == null || value.isEmpty() ? null : java.util.Arrays.asList(value.split("\n"));
     }
 
     public String getTenant() {

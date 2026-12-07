@@ -1,0 +1,38 @@
+meta {
+  name: Movie Sheet In The Platform
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{demoPartnerId}}/showtimes/{{storefrontShowtimeId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{appAnonToken}}
+  Access-Code: {{appAccessCode}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("synopsis reaches the app", function () {
+    expect(res.body.movie.synopsis).to.contain("fictional movie");
+  });
+  test("age rating and descriptors", function () {
+    expect(res.body.movie.contentDescriptors.length).to.equal(2);
+  });
+  test("credits", function () {
+    expect(res.body.movie.director).to.equal("Helena Vasconcelos");
+  });
+  test("year and trailer", function () {
+    expect(res.body.movie.releaseYear).to.equal(2026);
+  });
+}
+
+docs {
+  PARTNER-INTEGRATION passes the sheet on (a field out of the contract would arrive as null, the showtime is never refused because of it).
+}

@@ -19,6 +19,7 @@ describe('ShowtimeDetailPage (room map and box office)', () => {
       sellAtBoxOffice: vi.fn(() => of(showtimeDetail())),
       releaseAtBoxOffice: vi.fn(() => of({})),
       updateMedia: vi.fn(() => of(showtimeDetail())),
+      updateMovie: vi.fn(() => of(showtimeDetail())),
     };
     TestBed.configureTestingModule({
       imports: [ShowtimeDetailPage],
@@ -68,6 +69,28 @@ describe('ShowtimeDetailPage (room map and box office)', () => {
     Array.from(page().querySelectorAll('button')).find(b => b.textContent!.includes('Salvar mídia'))!.click();
     expect(api['updateMedia']).toHaveBeenCalledWith(3, {
       posterUrl: 'http://localhost:4300/media/posters/microsservicos-em-marte.png', bannerUrl: null,
+    });
+  });
+
+  it('edits the movie sheet; blank fields are not sent (spec 036, R14)', async () => {
+    const type = (selector: string, value: string) => {
+      const field = page().querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input'));
+    };
+    expect(page().textContent).toContain('Ficha do filme no app CineGate');
+    expect(page().querySelectorAll('#mv-rating option').length).toBe(7);
+    type('#mv-synopsis', '  Uma IA encontra a última linha.  ');
+    type('#mv-rating', '12');
+    type('#mv-cast', 'Rafael Monteiro\n\nLúcia Andrade');
+    type('#mv-year', '2026');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    Array.from(page().querySelectorAll('button')).find(b => b.textContent!.includes('Salvar ficha'))!.click();
+    expect(api['updateMovie']).toHaveBeenCalledWith(3, {
+      originalTitle: null, synopsis: 'Uma IA encontra a última linha.', ageRating: '12', contentDescriptors: null,
+      genres: null, director: null, cast: ['Rafael Monteiro', 'Lúcia Andrade'], country: null, releaseYear: 2026,
+      distributor: null, trailerUrl: null,
     });
   });
 

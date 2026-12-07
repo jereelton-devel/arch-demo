@@ -26,6 +26,7 @@ public class SimulatorShowtimeDto {
     private BigDecimal price;
     private String posterUrl;
     private String bannerUrl;
+    private SimulatorMovieDto movie;
     private List<SimulatorTicketTypeDto> ticketTypes = new ArrayList<>();
     private List<SimulatorSeatDto> seats = new ArrayList<>();
 }

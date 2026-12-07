@@ -42,6 +42,7 @@ Showtime showtime({
   String? posterUrl,
   String? bannerUrl,
   List<TicketType> types = ticketTypes,
+  MovieDetails? movie,
 }) {
   final start = startsAt ?? now.add(const Duration(hours: 1));
   return Showtime(
@@ -55,6 +56,7 @@ Showtime showtime({
     ticketTypes: types,
     posterUrl: posterUrl,
     bannerUrl: bannerUrl,
+    movie: movie,
     seats: seats ?? [for (final row in ['A', 'B']) for (var n = 1; n <= 5; n++) seat('$row$n')],
   );
 }

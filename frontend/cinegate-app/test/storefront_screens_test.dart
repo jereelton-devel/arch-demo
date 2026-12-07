@@ -2,6 +2,7 @@ import 'package:cinegate_app/app.dart';
 import 'package:cinegate_app/app_services.dart';
 import 'package:cinegate_app/config/app_config.dart';
 import 'package:cinegate_app/domain/storefront.dart';
+import 'package:cinegate_app/models/catalog.dart';
 import 'package:cinegate_app/router.dart';
 import 'package:cinegate_app/session/city_choice.dart';
 import 'package:cinegate_app/session/session.dart';
@@ -39,7 +40,8 @@ void main() {
           showtime(id: '2', title: 'Cache Inválido', startsAt: now.add(const Duration(hours: 2))),
         ],
         centroId: [
-          showtime(id: '9', title: 'O Ultimo Algoritmo', partner: centroId, startsAt: now.add(const Duration(hours: 3))),
+          showtime(
+              id: '9', title: 'O Ultimo Algoritmo', partner: centroId, startsAt: now.add(const Duration(hours: 3))),
         ],
       };
     store = MemoryTokenStore();
@@ -50,7 +52,8 @@ void main() {
     city = CityChoice();
   });
 
-  Future<void> open(WidgetTester tester, String location, {Size size = const Size(1400, 1800), bool loggedIn = false}) async {
+  Future<void> open(WidgetTester tester, String location,
+      {Size size = const Size(1400, 1800), bool loggedIn = false}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -79,7 +82,8 @@ void main() {
     for (final path in ['/', '/cinemas', '/cities', '/prices']) {
       expect(find.byKey(ValueKey('nav-$path')), findsOneWidget);
     }
-    expect(find.text('Preços'), findsOneWidget);
+    expect(
+        find.descendant(of: find.byKey(const ValueKey('nav-/prices')), matching: find.text('Preços')), findsOneWidget);
     /*the same movie in two cinemas: one card*/
     expect(find.byKey(const ValueKey('movie-o-ultimo-algoritmo')), findsOneWidget);
     expect(find.byKey(const ValueKey('movie-cache-invalido')), findsOneWidget);
@@ -109,6 +113,115 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('showtime-9')));
     await settle(tester);
     expect(router.state.uri.path, '/partners/$centroId/showtimes/9');
+  });
+
+  testWidgets('movie page: the movie sheet sent by the partner (R14)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final synopsis =
+        List.filled(30, 'Uma inteligência artificial esquecida encontra a última linha de código.').join(' ');
+    api.showtimesByPartner = {
+      partnerId: [
+        showtime(
+          id: '1',
+          title: 'O Último Algoritmo',
+          endsAt: now.add(const Duration(hours: 3, minutes: 5)),
+          movie: MovieDetails(
+            originalTitle: 'The Last Algorithm',
+            synopsis: synopsis,
+            ageRating: '12',
+            contentDescriptors: const ['Violência', 'Linguagem imprópria'],
+            genres: const ['Ficção científica', 'Drama'],
+            director: 'Helena Vasconcelos',
+            cast: const ['Rafael Monteiro', 'Lúcia Andrade'],
+            country: 'Brasil',
+            releaseYear: 2026,
+            distributor: 'Distribuidora Demo',
+            trailerUrl: 'http://media/trailers/o-ultimo-algoritmo.html',
+          ),
+        ),
+      ],
+      centroId: [],
+    };
+    await open(tester, '/movies/o-ultimo-algoritmo');
+
+    expect(find.text('Título original: The Last Algorithm'), findsOneWidget);
+    expect(find.byKey(const ValueKey('age-rating-12')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Não recomendado para menores de 12 anos')), findsOneWidget);
+    expect(find.text('Ficção científica, Drama  ·  2h 05min  ·  2026  ·  Brasil'), findsOneWidget);
+    expect(find.text('Violência, Linguagem imprópria'), findsOneWidget);
+    expect(find.text('Sinopse'), findsOneWidget);
+    expect(find.textContaining('Helena Vasconcelos'), findsOneWidget);
+    expect(find.textContaining('Rafael Monteiro, Lúcia Andrade'), findsOneWidget);
+    expect(find.textContaining('Distribuidora Demo'), findsOneWidget);
+    expect(find.byKey(const ValueKey('movie-trailer')), findsOneWidget);
+
+    /*long synopsis: cut, then opened*/
+    expect(tester.widget<Text>(find.byKey(const ValueKey('movie-synopsis'))).maxLines, 4);
+    await tester.ensureVisible(find.byKey(const ValueKey('movie-synopsis-toggle')));
+    await tester.tap(find.byKey(const ValueKey('movie-synopsis-toggle')));
+    await settle(tester);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('movie-synopsis'))).maxLines, isNull);
+    expect(find.text('Ler menos'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('movie page: "Comprar ingressos" takes to the choice of the cinema and the time', (tester) async {
+    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(1400, 700));
+    final section = find.text('Escolha o cinema e o horário');
+    final buy = find.byKey(const ValueKey('movie-buy'));
+    expect(find.byKey(const ValueKey('movie-buy-bar')), findsNothing);
+    expect(tester.widget<ButtonStyleButton>(buy).enabled, isTrue);
+
+    /*the button is in the header, the section further down*/
+    await tester.ensureVisible(buy);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(section).dy, greaterThan(tester.getTopLeft(buy).dy));
+
+    await tester.tap(buy);
+    await tester.pumpAndSettle();
+    /*the section is now at the top of the screen*/
+    final top = tester.getTopLeft(section).dy;
+    expect(top, greaterThanOrEqualTo(0));
+    expect(top, lessThan(120));
+  });
+
+  testWidgets('movie page on a phone: the purchase stays in a bar at the bottom', (tester) async {
+    await open(tester, '/movies/o-ultimo-algoritmo', size: const Size(400, 800));
+    final bar = find.byKey(const ValueKey('movie-buy-bar'));
+    expect(bar, findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.byKey(const ValueKey('movie-buy'))), findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.textContaining('a partir de')), findsOneWidget);
+    /*one button only: the header does not repeat it*/
+    expect(find.byKey(const ValueKey('movie-buy')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('movie-buy')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Escolha o cinema e o horário')).dy, lessThan(800));
+  });
+
+  testWidgets('movie page with no showtime on sale: "Vendas encerradas", disabled', (tester) async {
+    api.showtimesByPartner = {
+      partnerId: [
+        showtime(
+            id: '1',
+            title: 'Fim de Sessão',
+            startsAt: now.subtract(const Duration(hours: 2)),
+            endsAt: now.add(const Duration(minutes: 10))),
+      ],
+      centroId: [],
+    };
+    await open(tester, '/movies/fim-de-sessao');
+    final button = find.byKey(const ValueKey('movie-buy'));
+    expect(find.descendant(of: button, matching: find.text('Vendas encerradas')), findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(button).enabled, isFalse);
+  });
+
+  testWidgets('movie page without a sheet: only what exists, no empty block (R14)', (tester) async {
+    await open(tester, '/movies/cache-invalido');
+    expect(find.text('Cache Inválido'), findsWidgets);
+    expect(find.byKey(const ValueKey('movie-about')), findsNothing);
+    expect(find.byKey(const ValueKey('movie-trailer')), findsNothing);
+    expect(find.text('Sinopse'), findsNothing);
   });
 
   testWidgets('choosing a city in Cidades filters Em cartaz and is kept', (tester) async {
@@ -150,7 +263,11 @@ void main() {
 
   testWidgets('more than 20 movies: 20 per page, the page in the URL', (tester) async {
     api.showtimesByPartner = {
-      partnerId: [for (var i = 0; i < 25; i++) showtime(id: '$i', title: 'Filme ${i.toString().padLeft(2, '0')}', startsAt: now.add(Duration(minutes: 30 + i)))],
+      partnerId: [
+        for (var i = 0; i < 25; i++)
+          showtime(
+              id: '$i', title: 'Filme ${i.toString().padLeft(2, '0')}', startsAt: now.add(Duration(minutes: 30 + i)))
+      ],
       centroId: [],
     };
     await open(tester, '/');
@@ -164,6 +281,24 @@ void main() {
     expect(router.state.uri.toString(), '/?page=2');
     expect(find.byKey(const ValueKey('movie-filme-20')), findsOneWidget);
     expect(find.byKey(const ValueKey('movie-filme-00')), findsNothing);
+    /*the new page starts at the top*/
+    expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, 0);
+
+    /*back to the first page by its number and by "Anterior" (the page leaves the URL)*/
+    Future<void> tapPage(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await settle(tester);
+    }
+
+    await tapPage('page-1');
+    expect(router.state.uri.toString(), '/');
+    expect(find.byKey(const ValueKey('movie-filme-00')), findsOneWidget);
+    await tapPage('page-next');
+    expect(router.state.uri.toString(), '/?page=2');
+    await tapPage('page-previous');
+    expect(router.state.uri.toString(), '/');
+    expect(find.byKey(const ValueKey('movie-filme-00')), findsOneWidget);
   });
 
   testWidgets('up to 20 items: no pagination', (tester) async {
@@ -181,6 +316,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('page-next')));
     await settle(tester);
     expect(api.orderPages, [2, 3]);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('page-previous')));
+    await tester.tap(find.byKey(const ValueKey('page-previous')));
+    await settle(tester);
+    expect(api.orderPages, [2, 3, 2]);
+    await tester.ensureVisible(find.byKey(const ValueKey('page-1')));
+    await tester.tap(find.byKey(const ValueKey('page-1')));
+    await settle(tester);
+    expect(router.state.uri.toString(), '/orders');
+    expect(api.orderPages, [2, 3, 2, 1]);
   });
 
   testWidgets('on a phone the menu is a side menu', (tester) async {
@@ -194,8 +339,46 @@ void main() {
     expect(router.state.uri.path, '/cinemas');
   });
 
+  testWidgets('footer: menu, account links, terms of use and the demonstration notice', (tester) async {
+    api.showtimesByPartner = {
+      partnerId: [showtime(id: '1', title: 'Curto')],
+      centroId: []
+    };
+    await open(tester, '/cinemas', size: const Size(1400, 2400));
+    final footer = find.byKey(const ValueKey('app-footer'));
+    Finder inFooter(String text) => find.descendant(of: footer, matching: find.text(text));
+    expect(footer, findsOneWidget);
+    /*short page: the footer at the bottom of the screen*/
+    expect(tester.getBottomLeft(footer).dy, 2400);
+    for (final text in ['Em cartaz', 'Cinemas', 'Cidades', 'Preços', 'Entrar', 'Criar conta', 'Termo de uso']) {
+      expect(inFooter(text), findsOneWidget, reason: text);
+    }
+    expect(find.textContaining('Plataforma demonstrativa'), findsOneWidget);
+
+    await tester.tap(inFooter('Termo de uso'));
+    await settle(tester);
+    expect(find.text('Texto.'), findsOneWidget);
+    await tester.tap(find.text('Fechar'));
+    await settle(tester);
+
+    await tester.tap(inFooter('Cidades'));
+    await settle(tester);
+    expect(router.state.uri.path, '/cities');
+  });
+
+  testWidgets('footer of a logged-in customer: orders and profile', (tester) async {
+    await open(tester, '/cities', size: const Size(1400, 2400), loggedIn: true);
+    final footer = find.byKey(const ValueKey('app-footer'));
+    expect(find.descendant(of: footer, matching: find.text('Meus pedidos')), findsOneWidget);
+    expect(find.descendant(of: footer, matching: find.text('Perfil')), findsOneWidget);
+    expect(find.descendant(of: footer, matching: find.text('Entrar')), findsNothing);
+  });
+
   testWidgets('no highlight: the platform banner keeps the space', (tester) async {
-    api.showtimesByPartner = {partnerId: [showtime(id: '1', title: 'Sem Banner')], centroId: []};
+    api.showtimesByPartner = {
+      partnerId: [showtime(id: '1', title: 'Sem Banner')],
+      centroId: []
+    };
     await open(tester, '/');
     expect(find.byKey(const ValueKey('default-banner')), findsOneWidget);
     expect(find.text('Seu ingresso, na hora'), findsOneWidget);

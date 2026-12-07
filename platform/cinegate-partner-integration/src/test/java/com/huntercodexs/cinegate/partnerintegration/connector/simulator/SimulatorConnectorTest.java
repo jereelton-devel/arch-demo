@@ -13,8 +13,10 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -85,6 +87,28 @@ public class SimulatorConnectorTest {
 
         assertEquals("http://localhost:4300/media/posters/filme.png", showtime.getPosterUrl());
         assertEquals(null, showtime.getBannerUrl());
+    }
+
+    @Test
+    public void movieSheetIsPassedOnSanitizedFieldByFieldBySpec036() {
+        server.expect(requestTo(URL + "/showtimes")).andRespond(withSuccess(
+                "[{\"id\":3,\"movieTitle\":\"Filme\",\"room\":\"Sala 1\",\"startsAt\":\"2026-12-03T21:30:00\","
+                        + "\"price\":30,\"movie\":{\"synopsis\":\" Uma IA. \",\"ageRating\":\"15\","
+                        + "\"genres\":[\"Drama\",\"\",\"Suspense\"],\"releaseYear\":1500,"
+                        + "\"trailerUrl\":\"javascript:alert(1)\",\"unknownField\":true}},"
+                        + "{\"id\":4,\"movieTitle\":\"Outro\",\"room\":\"Sala 2\",\"startsAt\":\"2026-12-03T22:00:00\","
+                        + "\"price\":30,\"movie\":{\"ageRating\":\"99\"}}]", MediaType.APPLICATION_JSON));
+
+        List<Showtime> showtimes = connector.showtimes(partner);
+        MovieDetails movie = showtimes.get(0).getMovie();
+
+        assertEquals("Uma IA.", movie.getSynopsis());
+        assertNull(movie.getAgeRating());
+        assertEquals(Arrays.asList("Drama", "Suspense"), movie.getGenres());
+        assertNull(movie.getReleaseYear());
+        assertNull(movie.getTrailerUrl());
+        /*nothing valid: no sheet*/
+        assertNull(showtimes.get(1).getMovie());
     }
 
     @Test

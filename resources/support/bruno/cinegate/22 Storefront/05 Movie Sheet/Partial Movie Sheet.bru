@@ -1,0 +1,37 @@
+meta {
+  name: Partial Movie Sheet
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "synopsis": "Only the synopsis this time."
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only the synopsis", function () {
+    expect(res.body.movie.synopsis).to.equal("Only the synopsis this time.");
+  });
+  test("other fields empty", function () {
+    expect(res.body.movie.cast).to.equal(null);
+  });
+}
+
+docs {
+  No field is required: the app shows only what exists.
+}

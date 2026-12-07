@@ -1,6 +1,7 @@
 package com.huntercodexs.cinegate.partnersimulator.controller;
 
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
+import com.huntercodexs.cinegate.partnersimulator.dto.MovieDetailsDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.demo.ShowtimeMediaDto;
 import com.huntercodexs.cinegate.partnersimulator.service.BackOfficeService;
 import com.huntercodexs.cinegate.partnersimulator.service.ChargeService;
@@ -117,7 +118,7 @@ public class DemoController {
                 Money.of(request.getPrice() == null ? DEFAULT_PRICE : request.getPrice()),
                 RoomLayout.of(request.getRows() == null ? DEFAULT_ROWS : request.getRows(),
                         request.getSeatsPerRow() == null ? DEFAULT_SEATS_PER_ROW : request.getSeatsPerRow()),
-                request.getPosterUrl(), request.getBannerUrl());
+                request.getPosterUrl(), request.getBannerUrl(), request.getMovie());
         log.info("Demo showtime created: " + showtime.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(showtime);
     }
@@ -129,6 +130,15 @@ public class DemoController {
     public ShowtimeDetailDto updateMedia(@PathVariable Long id, @Valid @RequestBody ShowtimeMediaDto request) {
         ensureEnabled();
         return showtimes.updateMedia(id, request.getPosterUrl(), request.getBannerUrl());
+    }
+
+    @Operation(summary = "Change the movie sheet of a showtime (spec 036, R14; every field optional, empty = none)")
+    @ApiResponse(responseCode = "400", description = "Invalid movie details (9023)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PutMapping(path = "/showtimes/{id:\\d{1,18}}/movie", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ShowtimeDetailDto updateMovie(@PathVariable Long id, @RequestBody MovieDetailsDto request) {
+        ensureEnabled();
+        return showtimes.updateMovie(id, request);
     }
 
     @Operation(summary = "List the injected faults")

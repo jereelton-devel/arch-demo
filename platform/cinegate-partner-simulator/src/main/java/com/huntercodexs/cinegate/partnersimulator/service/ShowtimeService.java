@@ -9,6 +9,7 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
 import com.huntercodexs.cinegate.partnersimulator.domain.MediaUrl;
+import com.huntercodexs.cinegate.partnersimulator.dto.MovieDetailsDto;
 import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationStatus;
 import com.huntercodexs.cinegate.partnersimulator.domain.RoomLayout;
@@ -65,16 +66,18 @@ public class ShowtimeService {
     @Transactional
     public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
                                     Money price, RoomLayout layout) {
-        return create(movieTitle, room, startsAt, durationMinutes, price, layout, null, null);
+        return create(movieTitle, room, startsAt, durationMinutes, price, layout, null, null, null);
     }
 
     /** Spec 036: with the poster and the banner of the movie (null = none); belongs to the cinema of the request. */
     @Transactional
     public ShowtimeDetailDto create(String movieTitle, String room, LocalDateTime startsAt, int durationMinutes,
-                                    Money price, RoomLayout layout, String posterUrl, String bannerUrl) {
+                                    Money price, RoomLayout layout, String posterUrl, String bannerUrl,
+                                    MovieDetailsDto movie) {
         ShowtimeEntity showtime = ShowtimeEntity.create(movieTitle, room, startsAt, durationMinutes, price, layout)
                 .belongsTo(tenants.currentCode());
         media(showtime, posterUrl, bannerUrl);
+        movie(showtime, movie);
         return SimulatorMapper.toShowtimeDetail(repository.save(showtime));
     }
 
@@ -84,6 +87,22 @@ public class ShowtimeService {
         ShowtimeEntity showtime = find(id);
         media(showtime, posterUrl, bannerUrl);
         return SimulatorMapper.toShowtimeDetail(showtime);
+    }
+
+    /** Spec 036, R14: changes the movie sheet of a showtime (null or empty = none). */
+    @Transactional
+    public ShowtimeDetailDto updateMovie(Long id, MovieDetailsDto movie) {
+        ShowtimeEntity showtime = find(id);
+        movie(showtime, movie);
+        return SimulatorMapper.toShowtimeDetail(showtime);
+    }
+
+    private static void movie(ShowtimeEntity showtime, MovieDetailsDto movie) {
+        try {
+            showtime.movie(SimulatorMapper.toMovieDetails(movie));
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(ApiError.INVALID_MOVIE_DETAILS);
+        }
     }
 
     private static void media(ShowtimeEntity showtime, String posterUrl, String bannerUrl) {

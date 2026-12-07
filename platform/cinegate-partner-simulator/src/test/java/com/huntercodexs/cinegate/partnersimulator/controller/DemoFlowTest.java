@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnersimulator.controller;
 
+import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
+import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiExceptionHandler;
 import com.huntercodexs.cinegate.partnersimulator.config.security.ApiKeyInterceptor;
 import com.huntercodexs.cinegate.partnersimulator.demo.DemoSettings;
@@ -8,6 +10,7 @@ import com.huntercodexs.cinegate.partnersimulator.demo.FaultRegistry;
 import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.PartnerEventType;
 import com.huntercodexs.cinegate.partnersimulator.domain.RoomLayout;
+import com.huntercodexs.cinegate.partnersimulator.dto.MovieDetailsDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ReservationDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ShowtimeDetailDto;
 import com.huntercodexs.cinegate.partnersimulator.event.PartnerEvent;
@@ -135,7 +138,7 @@ public class DemoFlowTest {
     public void createShowtimeWithDefaults() throws Exception {
         ShowtimeDetailDto created = new ShowtimeDetailDto();
         created.setId(7L);
-        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(created);
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any(), any())).thenReturn(created);
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{}"))
                 .andExpect(status().isCreated())
@@ -144,14 +147,14 @@ public class DemoFlowTest {
         ArgumentCaptor<Money> price = ArgumentCaptor.forClass(Money.class);
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
         verify(showtimes).create(eq("Demo Movie"), eq("Demo Room"), eq(LocalDateTime.of(2026, 12, 7, 20, 0)), eq(120),
-                price.capture(), layout.capture(), isNull(), isNull());
+                price.capture(), layout.capture(), isNull(), isNull(), isNull());
         assertEquals(Money.of("30.00"), price.getValue());
         assertEquals(40, layout.getValue().seatCodes().size());
     }
 
     @Test
     public void createShowtimeWithChosenValues() throws Exception {
-        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
 
         mvc.perform(json(post(API + "/demo/showtimes"), "{\"movieTitle\":\"Scenario\",\"room\":\"Room 9\","
                 + "\"startsAt\":\"2026-12-24T19:30:00\",\"durationMinutes\":95,\"price\":\"20.00\",\"rows\":2,"
@@ -160,7 +163,7 @@ public class DemoFlowTest {
 
         ArgumentCaptor<RoomLayout> layout = ArgumentCaptor.forClass(RoomLayout.class);
         verify(showtimes).create(eq("Scenario"), eq("Room 9"), eq(LocalDateTime.of(2026, 12, 24, 19, 30)), eq(95),
-                eq(Money.of("20.00")), layout.capture(), isNull(), isNull());
+                eq(Money.of("20.00")), layout.capture(), isNull(), isNull(), isNull());
         assertEquals(6, layout.getValue().seatCodes().size());
     }
 
@@ -192,12 +195,52 @@ public class DemoFlowTest {
 
     @Test
     public void createShowtimePassesTheMedia() throws Exception {
-        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any(), any())).thenReturn(new ShowtimeDetailDto());
         mvc.perform(json(post(API + "/demo/showtimes"), "{\"posterUrl\":\"https://cdn/p.png\","
                 + "\"bannerUrl\":\"https://cdn/b.mp4\"}"))
                 .andExpect(status().isCreated());
         verify(showtimes).create(any(), any(), any(), anyInt(), any(), any(), eq("https://cdn/p.png"),
-                eq("https://cdn/b.mp4"));
+                eq("https://cdn/b.mp4"), isNull());
+    }
+
+    @Test
+    public void createShowtimePassesTheMovieSheetBySpec036() throws Exception {
+        when(showtimes.create(any(), any(), any(), anyInt(), any(), any(), any(), any(), any()))
+                .thenReturn(new ShowtimeDetailDto());
+        mvc.perform(json(post(API + "/demo/showtimes"), "{\"movie\":{\"synopsis\":\"Sinopse.\",\"ageRating\":\"12\","
+                + "\"genres\":[\"Drama\"]}}"))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<MovieDetailsDto> movie = ArgumentCaptor.forClass(MovieDetailsDto.class);
+        verify(showtimes).create(any(), any(), any(), anyInt(), any(), any(), isNull(), isNull(), movie.capture());
+        assertEquals("Sinopse.", movie.getValue().getSynopsis());
+        assertEquals("12", movie.getValue().getAgeRating());
+        assertEquals(Collections.singletonList("Drama"), movie.getValue().getGenres());
+    }
+
+    @Test
+    public void movieSheetIsChangedBySpec036() throws Exception {
+        MovieDetailsDto sheet = new MovieDetailsDto();
+        sheet.setSynopsis("Sinopse.");
+        sheet.setReleaseYear(2026);
+        ShowtimeDetailDto changed = new ShowtimeDetailDto();
+        changed.setId(7L);
+        changed.setMovie(sheet);
+        when(showtimes.updateMovie(eq(7L), any())).thenReturn(changed);
+
+        mvc.perform(json(put(API + "/demo/showtimes/7/movie"), "{\"synopsis\":\"Sinopse.\",\"releaseYear\":2026}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.movie.synopsis").value("Sinopse."))
+                .andExpect(jsonPath("$.movie.releaseYear").value(2026));
+
+        when(showtimes.updateMovie(eq(7L), any())).thenThrow(new ApiException(ApiError.INVALID_MOVIE_DETAILS));
+        mvc.perform(json(put(API + "/demo/showtimes/7/movie"), "{\"ageRating\":\"15\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(9023));
+
+        demo.enabled = false;
+        mvc.perform(json(put(API + "/demo/showtimes/7/movie"), "{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value(9010));
     }
 
     @Test

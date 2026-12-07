@@ -49,8 +49,10 @@
   do `APP-WEB`), validação do e-mail pelo link, login/refresh e perfil com termo novo. Vitrine (spec 036): menu Em
   cartaz / Cinemas / Cidades / Preços (drawer no celular), cidade escolhida no `localStorage`, Em cartaz por filme
   (mesmo filme em vários cinemas = um card), página do filme com a escolha do cinema e do horário, cinemas com endereço
-  e "Como chegar", Preços com o bloco VIP (em breve), cartaz 2:3 com placeholder, banner 16:9 em carrossel com imagem,
-  GIF ou vídeo (`video_player`) e paginação de 20 (Meus pedidos no servidor). Textos no ARB pt; 52 testes
+  e "Como chegar", ficha do filme enviada pelo parceiro (classificação indicativa, gêneros, duração, sinopse, direção,
+  elenco, trailer; todos os campos opcionais), Preços com o bloco VIP (em breve), cartaz 2:3 com placeholder, banner 16:9 em carrossel com imagem,
+  GIF ou vídeo (`video_player`), paginação de 20 (Meus pedidos no servidor), logotipo da faixa de filme e rodapé. Textos
+  no ARB pt; 61 testes
   (`flutter test`). O ROUTER responde o preflight CORS das origens de `router.cors.allowed-origins` e é o único dono
   dos headers CORS.
 - Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
@@ -59,7 +61,7 @@
   Back-office com a `X-Api-Key`: sessões e mapa da sala, bilheteria, reservas, cobranças (aprovar, recusar, atrasar,
   emitir nota), eventos (reenvio e envio perturbado) e controles de demonstração. Fala direto com o simulador (CORS
   `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
-  ilustrações próprias, spec 036) e o back-office edita o cartaz e o banner da sessão e mostra o cinema da chave. 37
+  ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave. 41
   testes (`ng test`, Vitest + jsdom).
 - Dois cinemas de demonstração (spec 036): **Cine Demo** (São Paulo – SP, `PTN-CINE-DEMO`) e **Cine Demo Centro** (Rio de
   Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`), servidos pelo mesmo simulador como
@@ -91,10 +93,10 @@
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
 | Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-07, spec 036 concluída) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 52 testes (2026-12-07, spec 036) |
-| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 37 testes; build sem avisos (2026-12-07, spec 036) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 61 testes (2026-12-07, spec 036) |
+| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 339 requisições / 724 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 344 requisições / 740 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

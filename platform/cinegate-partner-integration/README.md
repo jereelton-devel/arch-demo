@@ -16,7 +16,9 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
 - **Saída (plataforma → parceiro)**, via conector (`connectorType`, hoje `SIMULATOR`, header `X-Api-Key`):
   - `GET /partners/{id}/showtimes` e `/showtimes/{showtimeId}`: sessões (com o fim, `endsAt`, quando o parceiro o
     informa; spec 033), tipos de ingresso, mapa de assentos e a mídia enviada pelo parceiro (`posterUrl` 2:3 e
-    `bannerUrl` 16:9, spec 036: só URL absoluta `http(s)` de até 500 caracteres; outra vira `null`, sem baixar nada);
+    `bannerUrl` 16:9, spec 036: só URL absoluta `http(s)` de até 500 caracteres; outra vira `null`, sem baixar nada) e
+    a ficha do filme (`movie`, spec 036 R14: campos opcionais saneados um a um; campo fora do contrato vira `null`,
+    a sessão nunca é recusada por causa da ficha; ficha sem nenhum campo válido → `movie: null`);
   - `POST /partners/{id}/reservations` (com `Idempotency-Key`), `.../{code}/confirm`, `.../{code}/release`: usados
     pelo ORDER (o `confirm` deixou de ser usado pelo ORDER na spec 026: o parceiro vende os assentos ao cobrar);
   - cobrança (spec 026): `POST /partners/{id}/reservations/{code}/charge` (`{amount, method, expiresAt}`: só valor,

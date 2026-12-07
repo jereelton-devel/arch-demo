@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   BackOfficeCharge, BackOfficeReservation, Charge, ChargeStatus, DemoSettings, EventDelivery, Fault, FaultOperation,
-  NewEvent, NewShowtime, PartnerEvent, Showtime, ShowtimeDetail, ShowtimeMedia,
+  MovieDetails, NewEvent, NewShowtime, PartnerEvent, Showtime, ShowtimeDetail, ShowtimeMedia,
 } from '../models';
 
 /**
@@ -30,6 +30,11 @@ export class PartnerApi {
   /** Poster and banner of a showtime (spec 036). */
   updateMedia(id: number, media: ShowtimeMedia): Observable<ShowtimeDetail> {
     return this.http.put<ShowtimeDetail>(`${this.api}/demo/showtimes/${id}/media`, media);
+  }
+
+  /** Movie sheet of a showtime (spec 036, R14); every field null removes it. */
+  updateMovie(id: number, movie: MovieDetails): Observable<ShowtimeDetail> {
+    return this.http.put<ShowtimeDetail>(`${this.api}/demo/showtimes/${id}/movie`, movie);
   }
 
   cancelShowtime(id: number): Observable<Showtime> {

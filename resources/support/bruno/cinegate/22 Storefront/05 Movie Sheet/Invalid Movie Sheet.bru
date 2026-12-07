@@ -1,0 +1,35 @@
+meta {
+  name: Invalid Movie Sheet
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "ageRating": "15",
+    "releaseYear": 1500
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 9023", function () {
+    expect(res.body.errorCode).to.equal(9023);
+  });
+}
+
+docs {
+  Age rating L, 10, 12, 14, 16 or 18; year 1888 to 2100. The sheet of the previous request stays.
+}

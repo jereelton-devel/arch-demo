@@ -21308,6 +21308,309 @@
        "response": []
       }
      ]
+    },
+    {
+     "name": "05 Movie Sheet",
+     "item": [
+      {
+       "name": "Full Movie Sheet",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"sheet kept\", function () {",
+           "  pm.expect(pm.response.json().movie.ageRating).to.eql(\"14\");",
+           "});",
+           "pm.test(\"lists kept in order\", function () {",
+           "  pm.expect(pm.response.json().movie.cast[1]).to.eql(\"Lúcia Andrade\");",
+           "});",
+           "pm.test(\"trailer kept\", function () {",
+           "  pm.expect(pm.response.json().movie.trailerUrl).to.contain(\".webm\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "movie"
+         ]
+        },
+        "description": "The partner fills every field of the sheet.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"originalTitle\": \"Storefront Scenario\",\n  \"synopsis\": \"A fictional movie of the collection, with every field of the sheet.\",\n  \"ageRating\": \"14\",\n  \"contentDescriptors\": [\"Violência\", \"Linguagem imprópria\"],\n  \"genres\": [\"Suspense\", \"Drama\"],\n  \"director\": \"Helena Vasconcelos\",\n  \"cast\": [\"Rafael Monteiro\", \"Lúcia Andrade\", \"Tomás Ribeiro\"],\n  \"country\": \"Brasil\",\n  \"releaseYear\": 2026,\n  \"distributor\": \"Distribuidora Demo\",\n  \"trailerUrl\": \"{{partnerAppOrigin}}/media/banners/microsservicos-em-marte.webm\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid Movie Sheet",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 9023\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9023);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "movie"
+         ]
+        },
+        "description": "Age rating L, 10, 12, 14, 16 or 18; year 1888 to 2100. The sheet of the previous request stays.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"ageRating\": \"15\",\n  \"releaseYear\": 1500\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Movie Sheet In The Platform",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"synopsis reaches the app\", function () {",
+           "  pm.expect(pm.response.json().movie.synopsis).to.contain(\"fictional movie\");",
+           "});",
+           "pm.test(\"age rating and descriptors\", function () {",
+           "  pm.expect(pm.response.json().movie.contentDescriptors.length).to.eql(2);",
+           "});",
+           "pm.test(\"credits\", function () {",
+           "  pm.expect(pm.response.json().movie.director).to.eql(\"Helena Vasconcelos\");",
+           "});",
+           "pm.test(\"year and trailer\", function () {",
+           "  pm.expect(pm.response.json().movie.releaseYear).to.eql(2026);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{appAnonToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Code",
+          "value": "{{appAccessCode}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners/{{demoPartnerId}}/showtimes/{{storefrontShowtimeId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "huntercodexs",
+          "api",
+          "v1",
+          "cinegate",
+          "partners",
+          "{{demoPartnerId}}",
+          "showtimes",
+          "{{storefrontShowtimeId}}"
+         ]
+        },
+        "description": "PARTNER-INTEGRATION passes the sheet on (a field out of the contract would arrive as null, the showtime is never refused because of it)."
+       },
+       "response": []
+      },
+      {
+       "name": "Partial Movie Sheet",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"only the synopsis\", function () {",
+           "  pm.expect(pm.response.json().movie.synopsis).to.eql(\"Only the synopsis this time.\");",
+           "});",
+           "pm.test(\"other fields empty\", function () {",
+           "  pm.expect(pm.response.json().movie.cast).to.eql(null);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "movie"
+         ]
+        },
+        "description": "No field is required: the app shows only what exists.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"synopsis\": \"Only the synopsis this time.\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Remove The Movie Sheet",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"no sheet\", function () {",
+           "  pm.expect(pm.response.json().movie).to.eql(null);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes",
+          "{{storefrontShowtimeId}}",
+          "movie"
+         ]
+        },
+        "description": "An empty sheet removes it.",
+        "body": {
+         "mode": "raw",
+         "raw": "{}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
     }
    ]
   }

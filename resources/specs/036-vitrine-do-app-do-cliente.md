@@ -1,6 +1,7 @@
 # 036 — Vitrine do app do cliente: menu, cinemas por cidade, mídia dos filmes e paginação
 
-- **Status:** concluida (aprovada e implementada em 2026-12-07, D1–D7)
+- **Status:** concluida (R1–R13 em 2026-12-07, D1–D7; acréscimo **R14 — ficha do filme**, aprovado e concluído em
+  2026-12-07, D8)
 - **Data:** 2026-12-07
 - **Origem:** ajustes pedidos pelo usuário sobre o app da spec 014 (2026-12-07); RF007 (personalização da interface),
   RF003/RF004 em parte (localização do cinema e imagem do filme enviadas pelo parceiro, antes do catálogo da 008)
@@ -133,6 +134,23 @@ Decisões do usuário (2026-12-07), sobre as perguntas da análise:
   - Seeds no ROUTER, no AUTHORIZATOR e no PARTNER-INTEGRATION.
   - O back-office do Cine Demo escolhe o cinema pela chave usada no acesso.
 
+- [x] **R14 — Ficha do filme (acréscimo de 2026-12-07, D8).** Pedido do usuário: "faltou um componente para mostrar a
+  sinopse do filme"; escolhida a ficha completa, "o mais completo possível, porém nenhum campo obrigatório".
+  - O parceiro envia, junto da sessão, o bloco opcional `movie`: título original, sinopse, classificação indicativa
+    (`L`, `10`, `12`, `14`, `16`, `18`) com os descritores de conteúdo, gêneros, direção, elenco, país, ano,
+    distribuidora e trailer (URL `http(s)`, como o banner). Todos os campos são opcionais.
+  - Simulador: guarda a ficha na sessão, devolve em `GET /showtimes[/{id}]`, aceita no `POST /demo/showtimes` e altera
+    em `PUT /demo/showtimes/{id}/movie` (corpo vazio remove). Ficha inválida → 400 `9023`. Os filmes de demonstração
+    ganham fichas fictícias (nomes inventados), umas completas e outras parciais.
+  - PARTNER-INTEGRATION: repassa o bloco no `ShowtimeDto`, saneando campo a campo (campo inválido vira `null`, listas
+    limitadas, trailer só `http(s)`), sem rejeitar a sessão; ficha toda vazia → `movie: null`.
+  - App, página do filme: cartaz, título e título original, selo da classificação com as cores oficiais e os
+    descritores, gêneros, duração, ano e país, sinopse com "Ler mais", direção, elenco, distribuidora e o botão
+    "Trailer" (vídeo MP4/WebM toca num diálogo com controles; outra URL abre fora do app). Campo ausente não aparece.
+    Mesmo filme em vários cinemas: a ficha junta os campos enviados (o primeiro valor de cada campo).
+  - Cine Demo: editor da ficha no detalhe da sessão (back-office), com os mesmos limites.
+  - Formato e áudio da sessão (2D/3D, dublado/legendado) são da sessão, não do filme: ficam no BACKLOG.
+
 ## Contratos
 
 PARTNER-INTEGRATION (via ROUTER, rotas anônimas já existentes do `APP-WEB`):
@@ -163,6 +181,27 @@ GET /huntercodexs/api/v1/cinegate/partners/{partnerId}/showtimes
   demonstração; chave e segredo em `partner.api-keys[CODE]` e `partner.webhook-secrets[CODE]`);
   `partner.extra-tenants[n].*` (simulador: código, nome, chave, client OAuth2, Access-Code e segredo HMAC de cada cinema
   além do principal) e `partner.demo.media-base-url` (onde o simulador aponta a mídia de demonstração).
+- Ficha do filme (R14), no simulador e repassada pelo PARTNER-INTEGRATION (`GET .../partners/{id}/showtimes[/{id}]`):
+
+```
+"movie": {
+  "originalTitle": "The Last Algorithm",          ≤ 160
+  "synopsis": "...",                               ≤ 2000
+  "ageRating": "14",                               L | 10 | 12 | 14 | 16 | 18
+  "contentDescriptors": ["Violência"],             até 10, cada ≤ 60
+  "genres": ["Ficção científica", "Suspense"],     até 5, cada ≤ 40
+  "director": "Helena Vasconcelos",                ≤ 160
+  "cast": ["Rafael Monteiro", "Lúcia Andrade"],    até 20, cada ≤ 80
+  "country": "Brasil",                             ≤ 60
+  "releaseYear": 2026,                             1888..2100
+  "distributor": "Distribuidora Demo",             ≤ 80
+  "trailerUrl": "http://localhost:4300/media/trailers/x.webm"   ≤ 500, http(s)
+}
+```
+
+  Simulador: `PUT /demo/showtimes/{id}/movie` (`X-Api-Key`; corpo = o bloco; vazio remove) e o bloco no
+  `POST /demo/showtimes`; inválido → 400 `9023`. Banco: colunas `movie*` anuláveis em `showtimes` (listas numa coluna
+  `varchar`, um item por linha). PARTNER-INTEGRATION: sem erro novo (saneia).
 - App: dependência `video_player` (versão compatível com o Flutter 3.24.5, fixada no `pubspec.lock`); textos novos só
   no ARB.
 
@@ -226,12 +265,20 @@ Para aprovação:
 | 2026-12-07 | `GET /demo/settings` do simulador devolve `cinemaCode` e `cinemaName` (somente leitura); o back-office mostra "Cinema: <nome>" | R13: o back-office deixa claro qual cinema a chave abriu |
 | 2026-12-07 | Card do filme e card do horário viram **um único botão** na semântica (`MergeSemantics` + `button`): cartaz, título, cinemas, próxima sessão e preço lidos juntos | Na verificação com a semântica ligada, o nó do cartaz não tinha ação de toque (leitor de tela não abriria o filme) |
 | 2026-12-07 | Paginação: barra centralizada e número da página atual em destaque (cor de "desabilitado" do botão trocada) | Ajuste visto na captura da verificação |
+| 2026-12-07 | **Logotipo** definido pelo usuário (esboço): "CINEGATE" em degradê carmim → violeta sobre uma faixa de filme de dois quadros; widget vetorial `CineGateLogo` + `FilmStripPainter`, ícones e favicon com o quadro "CG" | Pedido do usuário depois da implementação; substitui o logo provisório (só o nome) |
+| 2026-12-07 | **Rodapé** em todas as telas (`AppFooter` no `AppShell`): marca, Navegue, Sua conta (conforme o login), Termo de uso (diálogo com o termo vigente) e aviso de plataforma demonstrativa; preso ao fim da tela em página curta (coluna com altura mínima da tela, sem medidas intrínsecas, que quebram com o `LayoutBuilder` da grade) | Pedido do usuário depois da implementação ("o CineGate não tem rodapé") |
+| 2026-12-07 | **D8 — Ficha do filme (R14):** ficha completa (título original, sinopse, classificação e descritores, gêneros, direção, elenco, país, ano, distribuidora, trailer), todos os campos opcionais, enviada pelo parceiro na sessão | Escolha do usuário ("o mais completo possível, porém não deve ser obrigatório todos os campos"). Até o catálogo canônico da 008, a ficha vem do parceiro como a mídia |
+| 2026-12-07 | **Botão "Comprar ingressos" na página do filme** | Pedido do usuário ("não existe um botão claro de COMPRAR"): botão principal no cabeçalho do filme, ao lado do Trailer, que rola até "Escolha o cinema e o horário" (a escolha do horário continua sendo a da compra); no celular, numa barra fixa no rodapé com "a partir de R$"; "Vendas encerradas", desativado, quando nenhuma sessão está à venda. Só tela, sem mudança de contrato |
+| 2026-12-07 | **Defeito na paginação** (relatado pelo usuário): avançar funcionava, mas "1" e "Anterior" não voltavam à página 1, porque `uri.replace(queryParameters: null)` do Dart **mantém** a query antiga (`/?page=2` de novo). `goToPage` passa a montar um `Uri` novo. Também: a troca de página volta ao topo da tela (antes ficava no fim, mostrando só os últimos itens e o rodapé) | Testes de widget que falhavam no código anterior: voltar pelo número e por "Anterior" em Em cartaz e em Meus pedidos, e a posição do scroll; conferido no navegador |
 | 2026-12-07 | Achado fora do escopo: o PARTNER-INTEGRATION não repassa o `status` da sessão, então sessão cancelada aparece à venda no app (já acontecia antes, ex.: "Showtime To Cancel" da pasta 14) | BACKLOG (não corrigido aqui) |
 
 ## Registro de execução
 
 | Data | O que foi feito | Verificação |
 |---|---|---|
+| 2026-12-07 | **Botão "Comprar ingressos"** (`BuyButton`, `_BuyBar` em `movie_screen.dart`; ARB `movieBuy`, `movieSalesClosed`; 3 testes de widget) | `flutter analyze` sem avisos; 61 testes; navegador: botão no cabeçalho (25) leva aos horários (26), barra fixa no celular (27) e depois do toque (28) |
+| 2026-12-07 | **R14, concluído:** PARTNER-INTEGRATION (`MovieDetails` saneado campo a campo, `movie` no `ShowtimeDto`); app (`MovieDetails`/`completedBy`, `Movie.details` e `duration`, `movie_sheet.dart`: selo da classificação com as cores oficiais, fatos, sinopse com "Ler mais", créditos, trailer em diálogo com controles e som, ou link externo); Cine Demo (editor da ficha no detalhe da sessão, `domain/movie.ts`, `error.9023`); Bruno `22 Storefront/05 Movie Sheet`; Postman | `./mvnw clean package` verde (simulador 166, PARTNER-INTEGRATION 96); `flutter analyze` sem avisos e 58 testes; Cine Demo 41 testes e `ng build` sem avisos; Bruno completa: 344 requisições / 740 asserts / 0 falhas; navegador: ficha completa e trailer tocando com som (19–20), ficha e "Ler mais" no celular (21–22), ficha parcial (23), editor no Cine Demo (24) |
+| 2026-12-07 | **R14, parte 1 (simulador):** `MovieDetails` (value object, campos opcionais e limites), colunas `movie*` em `showtimes`, `movie` no `ShowtimeDto`, `POST /demo/showtimes` com a ficha, `PUT /demo/showtimes/{id}/movie`, erro `9023`, fichas fictícias em `demo/movies.json` (`DemoDataLoader`). **Pendente:** PARTNER-INTEGRATION (repasse saneado), app (página do filme com a ficha e o trailer), Cine Demo (editor), Bruno, docs e verificação no navegador | `MovieDetailsTest`, `DemoDataLoaderTest`, `ShowtimeServiceTest`, `DemoFlowTest`: 166 testes verdes no simulador |
 | 2026-12-07 | **Simulador (R11, R13):** `Tenant`/`Tenants`/`TenantContext` (inquilino pela `X-Api-Key`), coluna `tenant` nas sessões e consultas filtradas (sessões, reservas, cobranças, back-office, falhas, eventos recentes); `PlatformNotifier` com as credenciais de cada cinema; `MediaUrl` (9022), `posterUrl`/`bannerUrl` na sessão, `PUT /demo/showtimes/{id}/media`; `DemoDataLoader` com 4 filmes fictícios por cinema e a mídia de demonstração; `cinemaCode`/`cinemaName` no `/demo/settings` | `TenantsTest`, `MediaUrlTest`, `TenantIsolationTest`, `PlatformNotifierTest` (credenciais do 2º cinema), `DemoFlowTest` (mídia, 9022, cinema da chave), `BackOfficeFlowTest`: 155 testes verdes |
 | 2026-12-07 | **PARTNER-INTEGRATION (R10, R11):** `CinemaAddress` (value object), 6 colunas de endereço no `partners`, `address` no `PartnerDto`, filtro `?city=&state=` (8000 para UF inválida), `DemoPartnerLoader` com `partner.demo.cinemas[n]` (Cine Demo em São Paulo – SP, Cine Demo Centro no Rio de Janeiro – RJ), mídia repassada e saneada (`MediaUrl.sanitize`) | `CinemaAddressTest`, `PartnerFlowTest` (endereço, filtros, 8000, mídia saneada), `SimulatorConnectorTest.showtimeMediaIsPassedOnSanitized`: 91 testes verdes |
 | 2026-12-07 | **ORDER e ROUTER (R12):** `GET /orders?page&size` (mais recente primeiro, `X-Total-Count`/`X-Page`; sem os parâmetros, como antes; `size` fora de 1–100 ou `page` negativo → 400 `5000`); `Access-Control-Expose-Headers: X-Total-Count, X-Page` no `CorsFilter` | `OrderFlowTest` (página do cliente, só `page` = 20 por página, operador, inválidos), `CorsFilterTest` |
@@ -239,4 +286,4 @@ Para aprovação:
 | 2026-12-07 | **Cine Demo:** mídia gerada (4 cartazes PNG 600×900, banners PNG 1280×720, `o-ultimo-algoritmo.gif` animado e `microsservicos-em-marte.webm` de 6 s) em `public/media`, servida com CORS; back-office com URLs de mídia no "criar sessão", editor de mídia com pré-visualização (imagem, GIF e vídeo) no detalhe e "Cinema: <nome>" na barra | `npm test` 37 verdes (`media.spec`, editor de mídia), `ng build` sem avisos |
 | 2026-12-07 | **App (R1–R9):** menu (barra no desktop, drawer abaixo de 720 px, item ativo), `CityChoice` (`localStorage`, convite na 1ª visita), Em cartaz por filme (`Catalog`/`Movie`, título normalizado), páginas do filme, Cinemas, cinema ("Como chegar"), Cidades e Preços (faixa por tipo + bloco VIP), `Poster` (2:3, placeholder com a inicial, fade, semântica), `BannerCarousel` (16:9, 6 s, pausa no mouse/toque, indicadores, imagem/GIF/vídeo com `video_player` 2.9.2), `PaginationBar` (20 por página, `?page=`), Meus pedidos paginado no servidor; textos no ARB | `flutter analyze` sem avisos; `flutter test` 52 verdes (`storefront_test`, `storefront_screens_test`, `api_client_test` com `X-Total-Count`) |
 | 2026-12-07 | **Bruno:** pasta `22 Storefront` (cinemas e cidades, mídia da sessão com 9022 e CORS da mídia, 2º cinema isolado com evento aceito, pedidos paginados), variáveis novas no mapa `providers` e `partnerCentroApiKey` no ambiente; Postman regenerada | Collection completa: **339 requisições, 724 asserções, 0 falhas**; a pasta 22 roda também sozinha |
-| 2026-12-07 | **Verificação final** | `./mvnw clean package` verde (todos os módulos); navegador (Chrome headless + CDP) no desktop e no celular: menu e drawer, troca de cidade gravada no `localStorage`, filme → cinema → horário → assentos, banner com imagem, GIF e vídeo (WebM tocando sem som), Cinemas, Preços, back-office com o editor de mídia, Em cartaz com 24 filmes paginado (20 + 4, `?page=2`; sessões "Pagination Demo" criadas e depois canceladas pelo controle de demonstração) e a jornada filme → cinema (Cine Demo Centro) → horário → assentos. Capturas em `evidencias/036/` (01–13) |
+| 2026-12-07 | **Verificação final** | `./mvnw clean package` verde (todos os módulos); navegador (Chrome headless + CDP) no desktop e no celular: menu e drawer, troca de cidade gravada no `localStorage`, filme → cinema → horário → assentos, banner com imagem, GIF e vídeo (WebM tocando sem som), Cinemas, Preços, back-office com o editor de mídia, Em cartaz com 24 filmes paginado (20 + 4, `?page=2`; sessões "Pagination Demo" criadas e depois canceladas pelo controle de demonstração) e a jornada filme → cinema (Cine Demo Centro) → horário → assentos. Capturas em `evidencias/036/` (01–13; logotipo novo em 14–15, desktop e celular; rodapé em 16–18: página curta, fim da página e celular). `flutter test`: 54 (2 testes do rodapé) |

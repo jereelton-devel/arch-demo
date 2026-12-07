@@ -80,7 +80,8 @@ public/media/     mídia de demonstração dos filmes (spec 036): posters/<slug>
 - **Mídia dos filmes** (spec 036): o nginx serve `/media/` com `Access-Control-Allow-Origin: *` (o app CineGate, em
   outra origem, lê as imagens por XHR) e os tipos declarados (`video/webm`). O simulador aponta as sessões de
   demonstração para `partner.demo.media-base-url` (padrão `http://localhost:4300/media`). No back-office, o detalhe da
-  sessão edita o cartaz e o banner com pré-visualização (`PUT /demo/showtimes/{id}/media`), e a barra mostra o cinema
+  sessão edita o cartaz e o banner com pré-visualização (`PUT /demo/showtimes/{id}/media`) e a ficha do filme
+  (`PUT /demo/showtimes/{id}/movie`, todos os campos opcionais; listas uma por linha), e a barra mostra o cinema
   da chave usada (Cine Demo com `cine-demo-api-key-0001`, Cine Demo Centro com `cine-centro-api-key-0001`).
 
 - O simulador grava `LocalDateTime` em UTC sem zona: o app lê esses horários como UTC (`parseUtc`) e mostra no fuso

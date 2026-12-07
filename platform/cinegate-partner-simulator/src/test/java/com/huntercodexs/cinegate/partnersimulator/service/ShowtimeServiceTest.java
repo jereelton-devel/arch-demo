@@ -6,6 +6,7 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
 import com.huntercodexs.cinegate.partnersimulator.domain.*;
+import com.huntercodexs.cinegate.partnersimulator.dto.MovieDetailsDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.ShowtimeDetailDto;
 import com.huntercodexs.cinegate.partnersimulator.event.PartnerEvent;
 import com.huntercodexs.cinegate.partnersimulator.event.PartnerEvents;
@@ -20,6 +21,7 @@ import java.util.Collections;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -43,6 +45,34 @@ public class ShowtimeServiceTest {
         showtime = ShowtimeEntity.create("Filme", "Sala 1", LOCAL_NOW.plusDays(1), Money.of("30"), RoomLayout.of(2, 2));
         ReflectionTestUtils.setField(showtime, "id", 1L);
         when(service.repository.findById(1L)).thenReturn(Optional.of(showtime));
+    }
+
+    @Test
+    public void movieSheetIsKeptChangedAndRemovedBySpec036() {
+        assertNull(service.get(1L).getMovie());
+
+        MovieDetailsDto sheet = new MovieDetailsDto();
+        sheet.setSynopsis(" Uma IA encontra a última linha. ");
+        sheet.setAgeRating("14");
+        sheet.setContentDescriptors(Arrays.asList("Violência", "Drogas lícitas"));
+        sheet.setCast(Arrays.asList("Rafael Monteiro", "Lúcia Andrade"));
+        sheet.setReleaseYear(2026);
+        ShowtimeDetailDto dto = service.updateMovie(1L, sheet);
+
+        assertEquals("Uma IA encontra a última linha.", dto.getMovie().getSynopsis());
+        assertEquals("14", dto.getMovie().getAgeRating());
+        assertEquals(Arrays.asList("Violência", "Drogas lícitas"), dto.getMovie().getContentDescriptors());
+        assertEquals(Arrays.asList("Rafael Monteiro", "Lúcia Andrade"), dto.getMovie().getCast());
+        assertNull(dto.getMovie().getGenres());
+        /*the list survives the column (one item per line)*/
+        assertEquals("Rafael Monteiro\nLúcia Andrade", ReflectionTestUtils.getField(showtime, "movieCast"));
+
+        MovieDetailsDto invalid = new MovieDetailsDto();
+        invalid.setAgeRating("15");
+        ReservationServiceTest.assertError(9023, () -> service.updateMovie(1L, invalid));
+        assertEquals("14", service.get(1L).getMovie().getAgeRating());
+
+        assertNull(service.updateMovie(1L, new MovieDetailsDto()).getMovie());
     }
 
     @Test

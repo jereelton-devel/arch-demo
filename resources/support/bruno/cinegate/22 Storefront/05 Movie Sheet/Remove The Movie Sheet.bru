@@ -1,0 +1,32 @@
+meta {
+  name: Remove The Movie Sheet
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("no sheet", function () {
+    expect(res.body.movie).to.equal(null);
+  });
+}
+
+docs {
+  An empty sheet removes it.
+}

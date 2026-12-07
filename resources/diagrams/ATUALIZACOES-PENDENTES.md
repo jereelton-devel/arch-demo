@@ -239,6 +239,9 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **VT2 — Mídia dos filmes:** o navegador do app CineGate carrega o cartaz e o banner **direto do site do cinema**
   (Cine Demo, `localhost:4300/media`, com CORS), fora do ROUTER; a plataforma só repassa a URL
   (simulador → PARTNER-INTEGRATION → app). Seta pontilhada app → Cine Demo "mídia (`posterUrl`/`bannerUrl`)".
+- [ ] **VT4 — Ficha do filme (R14):** o bloco `movie` da sessão vai do sistema do parceiro ao app pelo mesmo caminho
+  da mídia (simulador → PARTNER-INTEGRATION → ROUTER → app); o trailer, como o banner, é carregado do site do cinema.
+  Sem seta nova; opcional como nota na legenda.
 - [ ] **VT3 — Endereço do cinema no PARTNER-INTEGRATION** (`GET /partners?city=&state=`) e paginação de
   `GET /orders` com `X-Total-Count`/`X-Page` expostos pelo CORS do ROUTER. Opcional, como nota.
 

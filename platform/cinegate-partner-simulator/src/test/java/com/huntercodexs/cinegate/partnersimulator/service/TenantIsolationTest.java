@@ -135,7 +135,7 @@ public class TenantIsolationTest {
     public void aShowtimeIsCreatedInTheCinemaOfTheRequestWithItsMedia() {
         TenantTesting.as(TenantTesting.CENTRO, () -> {
             ShowtimeDetailDto created = showtimes.create("Novo", "Sala 3", LocalDateTime.of(2026, 12, 5, 20, 0), 90,
-                    Money.of("20"), RoomLayout.of(1, 1), "https://cdn.example.com/p.png", " ");
+                    Money.of("20"), RoomLayout.of(1, 1), "https://cdn.example.com/p.png", " ", null);
             assertEquals("https://cdn.example.com/p.png", created.getPosterUrl());
             assertNull(created.getBannerUrl());
         });

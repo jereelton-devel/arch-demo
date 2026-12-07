@@ -1,0 +1,50 @@
+meta {
+  name: Full Movie Sheet
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{partnerSimulatorUrl}}/demo/showtimes/{{storefrontShowtimeId}}/movie
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "originalTitle": "Storefront Scenario",
+    "synopsis": "A fictional movie of the collection, with every field of the sheet.",
+    "ageRating": "14",
+    "contentDescriptors": ["Violência", "Linguagem imprópria"],
+    "genres": ["Suspense", "Drama"],
+    "director": "Helena Vasconcelos",
+    "cast": ["Rafael Monteiro", "Lúcia Andrade", "Tomás Ribeiro"],
+    "country": "Brasil",
+    "releaseYear": 2026,
+    "distributor": "Distribuidora Demo",
+    "trailerUrl": "{{partnerAppOrigin}}/media/banners/microsservicos-em-marte.webm"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("sheet kept", function () {
+    expect(res.body.movie.ageRating).to.equal("14");
+  });
+  test("lists kept in order", function () {
+    expect(res.body.movie.cast[1]).to.equal("Lúcia Andrade");
+  });
+  test("trailer kept", function () {
+    expect(res.body.movie.trailerUrl).to.contain(".webm");
+  });
+}
+
+docs {
+  The partner fills every field of the sheet.
+}

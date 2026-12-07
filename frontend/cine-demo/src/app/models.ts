@@ -44,6 +44,24 @@ export interface Showtime {
   /** Media shown by the CineGate app (spec 036): poster 2:3 and landscape banner (image, GIF or video). */
   posterUrl?: string | null;
   bannerUrl?: string | null;
+  /** Movie sheet shown by the CineGate app (spec 036, R14); null = none. */
+  movie?: MovieDetails | null;
+}
+
+/** Movie sheet sent with the showtime (spec 036, R14): every field optional. */
+export interface MovieDetails {
+  originalTitle?: string | null;
+  synopsis?: string | null;
+  /** L, 10, 12, 14, 16 or 18. */
+  ageRating?: string | null;
+  contentDescriptors?: string[] | null;
+  genres?: string[] | null;
+  director?: string | null;
+  cast?: string[] | null;
+  country?: string | null;
+  releaseYear?: number | null;
+  distributor?: string | null;
+  trailerUrl?: string | null;
 }
 
 export interface Seat {

@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.dto.demo;
 
+import com.huntercodexs.cinegate.partnersimulator.dto.MovieDetailsDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -56,4 +57,7 @@ public class DemoShowtimeRequestDto {
             example = "http://localhost:4300/media/banners/cache-invalido.png")
     @Size(max = 500)
     private String bannerUrl;
+
+    @Schema(description = "Movie sheet, every field optional (none); invalid = 9023")
+    private MovieDetailsDto movie;
 }

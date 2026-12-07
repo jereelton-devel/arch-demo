@@ -44,7 +44,8 @@ void goToPage(BuildContext context, int page) {
   } else {
     query['page'] = '$page';
   }
-  context.go(uri.replace(queryParameters: query.isEmpty ? null : query).toString());
+  /*a new Uri, not uri.replace: replace(queryParameters: null) keeps the old query, so page 1 never came back*/
+  context.go(Uri(path: uri.path, queryParameters: query.isEmpty ? null : query).toString());
 }
 
 /// Columns of ~[itemWidth] px that fit, filling the width (one or two on a phone).

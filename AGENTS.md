@@ -68,7 +68,9 @@ Cinemas de demonstração (spec 036): `CINE-DEMO` (São Paulo – SP, `PTN-CINE-
 (dados, falhas e eventos isolados; cada um assina os eventos com as próprias credenciais). Um parceiro = um cinema, com
 o endereço no PARTNER-INTEGRATION (`GET /partners?city=&state=`), até a hierarquia parceiro → cinemas da 008/029.
 A mídia dos filmes (`posterUrl`/`bannerUrl` da sessão) é só URL enviada pelo parceiro: a plataforma repassa, sem
-baixar nem guardar.
+baixar nem guardar. A ficha do filme (bloco `movie` da sessão: sinopse, classificação indicativa, gêneros, direção,
+elenco, trailer...) também vem do parceiro, com todos os campos opcionais, e o PARTNER-INTEGRATION a repassa saneando
+campo a campo.
 
 Cliente final (spec 015): app com client OAuth2 `cinegate_customer_app` (scope `customer`: `client_credentials` =
 token anônimo; `password` + `refresh_token` = cliente logado, `user_name = customer:{userId}`, com o id público do usuário) e Access-Code `APP-WEB`

@@ -1,0 +1,42 @@
+{
+  "_comment": "Movie sheets of the fictional demo movies (spec 036, R14): every name is invented. Key = movie title; {media} = partner.demo.media-base-url. Some sheets are partial on purpose (every field is optional).",
+  "O Ultimo Algoritmo": {
+    "originalTitle": "The Last Algorithm",
+    "synopsis": "Num data center prestes a ser desligado, uma inteligência artificial esquecida encontra a última linha de código escrita pela engenheira que a criou. Para entender o que ela significa, a IA precisa convencer a equipe de manutenção a mantê-la ligada por mais uma noite, enquanto o prazo do desligamento corre e cada nova linha revela um segredo sobre o passado da empresa.",
+    "ageRating": "12",
+    "contentDescriptors": ["Violência", "Linguagem imprópria"],
+    "genres": ["Ficção científica", "Drama"],
+    "director": "Helena Vasconcelos",
+    "cast": ["Rafael Monteiro", "Lúcia Andrade", "Tomás Ribeiro", "Bianca Sato", "Jorge Almeida"],
+    "country": "Brasil",
+    "releaseYear": 2026,
+    "distributor": "Distribuidora Demo"
+  },
+  "Microsservicos em Marte": {
+    "originalTitle": "Microservices on Mars",
+    "synopsis": "A primeira colônia em Marte depende de treze serviços que conversam o tempo todo. Quando uma tempestade de areia derruba o roteador principal, uma engenheira recém-chegada e um robô de suporte com senso de humor duvidoso precisam reconectar a colônia antes que o oxigênio acabe. Uma aventura sobre trabalho em equipe, filas de mensagens e o valor de um bom log.",
+    "ageRating": "10",
+    "contentDescriptors": ["Violência fantasiosa"],
+    "genres": ["Ficção científica", "Aventura", "Comédia"],
+    "director": "Otávio Prates e Marina Kowalski",
+    "cast": ["Camila Duarte", "Pedro Henrique Luz", "Ana Beatriz Fontes", "Victor Nakamura", "Sofia Lemos", "Caio Ferraz", "Renata Guedes"],
+    "country": "Brasil, Portugal",
+    "releaseYear": 2026,
+    "distributor": "Galáxia Filmes",
+    "trailerUrl": "{media}/banners/microsservicos-em-marte.webm"
+  },
+  "Cache Invalido": {
+    "synopsis": "Um detetive de sistemas investiga por que os dados de uma cidade inteira mostram um passado que nunca aconteceu. Quanto mais perto ele chega da verdade, mais a memória da cidade parece guardar o que não devia.",
+    "ageRating": "14",
+    "genres": ["Suspense"]
+  },
+  "A Ultima Sessao do Servidor": {
+    "synopsis": "Na véspera de ser aposentado, um velho servidor de cinema reúne os outros equipamentos da cabine de projeção para exibir um último filme para a cidade. Uma animação para toda a família sobre amizade, despedidas e a magia da sala escura.",
+    "ageRating": "L",
+    "genres": ["Animação", "Família"],
+    "director": "Lívia Carvalho",
+    "cast": ["Henrique Bastos (voz)", "Clara Menezes (voz)", "Davi Torres (voz)"],
+    "country": "Brasil",
+    "releaseYear": 2025
+  }
+}

@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.partnersimulator.mapper;
 
 import com.huntercodexs.cinegate.partnersimulator.database.model.ChargeEntity;
 import com.huntercodexs.cinegate.partnersimulator.domain.ChargeMethod;
+import com.huntercodexs.cinegate.partnersimulator.domain.MovieDetails;
 import com.huntercodexs.cinegate.partnersimulator.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEntity;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
@@ -125,6 +126,46 @@ public final class SimulatorMapper {
         return dto;
     }
 
+    /** Spec 036, R14: the movie sheet (null = none). */
+    public static MovieDetailsDto toMovie(MovieDetails movie) {
+        if (movie == null) {
+            return null;
+        }
+        MovieDetailsDto dto = new MovieDetailsDto();
+        dto.setOriginalTitle(movie.getOriginalTitle());
+        dto.setSynopsis(movie.getSynopsis());
+        dto.setAgeRating(movie.getAgeRating());
+        dto.setContentDescriptors(movie.getContentDescriptors());
+        dto.setGenres(movie.getGenres());
+        dto.setDirector(movie.getDirector());
+        dto.setCast(movie.getCast());
+        dto.setCountry(movie.getCountry());
+        dto.setReleaseYear(movie.getReleaseYear());
+        dto.setDistributor(movie.getDistributor());
+        dto.setTrailerUrl(movie.getTrailerUrl());
+        return dto;
+    }
+
+    /** Spec 036, R14: the sheet sent in a request; invalid = IllegalArgumentException. */
+    public static MovieDetails toMovieDetails(MovieDetailsDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return MovieDetails.builder()
+                .originalTitle(dto.getOriginalTitle())
+                .synopsis(dto.getSynopsis())
+                .ageRating(dto.getAgeRating())
+                .contentDescriptors(dto.getContentDescriptors())
+                .genres(dto.getGenres())
+                .director(dto.getDirector())
+                .cast(dto.getCast())
+                .country(dto.getCountry())
+                .releaseYear(dto.getReleaseYear())
+                .distributor(dto.getDistributor())
+                .trailerUrl(dto.getTrailerUrl())
+                .build();
+    }
+
     private static <T extends ShowtimeDto> T fill(T dto, ShowtimeEntity entity) {
         dto.setId(entity.getId());
         dto.setMovieTitle(entity.getMovieTitle());
@@ -135,6 +176,7 @@ public final class SimulatorMapper {
         dto.setStatus(entity.getStatus().name());
         dto.setPosterUrl(entity.getPosterUrl());
         dto.setBannerUrl(entity.getBannerUrl());
+        dto.setMovie(toMovie(entity.getMovie()));
         dto.setTicketTypes(entity.getTicketTypes().stream()
                 .map(type -> new TicketTypeDto(type.getCode().value(), type.getLabel(), type.getPrice().amount()))
                 .collect(Collectors.toList()));

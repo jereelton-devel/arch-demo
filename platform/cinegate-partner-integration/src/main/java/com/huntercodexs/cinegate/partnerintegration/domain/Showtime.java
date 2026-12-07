@@ -24,6 +24,8 @@ public class Showtime {
     /*media sent by the partner (spec 036), sanitized: null = none*/
     String posterUrl;
     String bannerUrl;
+    /*movie sheet sent by the partner (spec 036, R14), sanitized: null = none*/
+    MovieDetails movie;
 
     public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, Money price,
                     List<TicketType> ticketTypes, List<Seat> seats) {
@@ -35,9 +37,16 @@ public class Showtime {
         this(id, movieTitle, room, startsAt, endsAt, price, ticketTypes, seats, null, null);
     }
 
-    /** Spec 036: with the poster and the banner told by the partner (invalid addresses are dropped). */
     public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, LocalDateTime endsAt,
                     Money price, List<TicketType> ticketTypes, List<Seat> seats, String posterUrl, String bannerUrl) {
+        this(id, movieTitle, room, startsAt, endsAt, price, ticketTypes, seats, posterUrl, bannerUrl, null);
+    }
+
+    /** Spec 036: with the poster, the banner and the movie sheet told by the partner (invalid values are dropped). */
+    public Showtime(ShowtimeId id, String movieTitle, String room, LocalDateTime startsAt, LocalDateTime endsAt,
+                    Money price, List<TicketType> ticketTypes, List<Seat> seats, String posterUrl, String bannerUrl,
+                    MovieDetails movie) {
+        this.movie = movie == null ? null : movie.orNull();
         this.posterUrl = MediaUrl.sanitize(posterUrl);
         this.bannerUrl = MediaUrl.sanitize(bannerUrl);
         if (endsAt != null && startsAt != null && !endsAt.isAfter(startsAt)) {

@@ -80,6 +80,12 @@ estado tem também ícone ou padrão, para quem não distingue cores.
   - **Seletor de cidade:** pino dourado, "Você está em:" e uma pílula `surfaceHigh` com a cidade. O convite da
     primeira visita usa uma caixa neon translúcida.
   - **Paginação:** centralizada; "Anterior / 1 2 … / Próxima", com a página atual num círculo carmim.
+  - **Rodapé:** fundo `surface` com borda `divider` em cima; logo e frase da marca, colunas Navegue / Sua conta /
+    Institucional (títulos em Bebas Neue, links em `textSecondary`), e a linha final com o © e o aviso de plataforma
+    demonstrativa. Em página curta fica no fim da tela; no celular as colunas quebram em linhas.
+  - **Comprar ingressos (página do filme):** botão principal (`primary`, ícone de ingresso) no cabeçalho, ao lado do
+    Trailer (contornado); no celular vai para uma barra fixa `surface` no rodapé da tela, com "a partir de R$" em
+    `accent`. Desativado, "Vendas encerradas", sem sessão à venda.
   - **Preços VIP:** bloco com o degradê dourado → neon translúcido e a medalha dourada.
 
 ## Parceiro simulado "Cine Demo" (034)
@@ -100,7 +106,15 @@ ambiente do cinema parceiro (checkout do cartão e PIX):
 Usa os tokens do app numa versão mais densa: tabelas, filtros, painel lateral e `secondary` (violeta) como cor de
 navegação. O carmim fica só para ações que mudam dados.
 
-## Logo provisório
+## Logo
 
-O nome "CineGate" em Bebas Neue, com o "G" formado por um ingresso dobrado no gradiente carmim → violeta. É só um
-marcador até o usuário definir a marca.
+Definido pelo usuário em 2026-12-07 (esboço próprio): o nome **CINEGATE** em Bebas Neue, com o degradê horizontal
+carmim (`#E63950`) → violeta (`#8B5CF6`), impresso numa **faixa de filme** preta de dois quadros, com perfurações
+brancas nas bordas de cima e de baixo.
+
+- No app é desenhado em código (`lib/ui/widgets/logo.dart`: `CineGateLogo(size:)`, com `size` = altura das letras, e
+  `FilmStripPainter`), então é vetorial e nítido em qualquer tamanho. Barra do topo e menu lateral: `size: 30`;
+  banner padrão: `size: 64`.
+- Ícones (favicon 32 px, `Icon-192/512` e as versões *maskable* com margem sobre `background`): um quadro de filme
+  quadrado com "CG" no mesmo degradê, porque o nome inteiro não cabe num ícone.
+- Fundo preto da faixa mesmo no tema escuro: as perfurações brancas desenham o contorno.

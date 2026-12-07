@@ -11,6 +11,7 @@ import com.huntercodexs.cinegate.partnerintegration.domain.BaseUrl;
 import com.huntercodexs.cinegate.partnerintegration.domain.CinemaAddress;
 import com.huntercodexs.cinegate.partnerintegration.domain.ConnectorType;
 import com.huntercodexs.cinegate.partnerintegration.domain.Money;
+import com.huntercodexs.cinegate.partnerintegration.domain.MovieDetails;
 import com.huntercodexs.cinegate.partnerintegration.domain.Showtime;
 import com.huntercodexs.cinegate.partnerintegration.domain.ShowtimeId;
 import com.huntercodexs.cinegate.partnerintegration.service.PartnerService;
@@ -119,5 +120,42 @@ public class PartnerFlowTest {
                 .andExpect(jsonPath("$[0].posterUrl").value("http://localhost:4300/media/posters/filme.png"))
                 .andExpect(jsonPath("$[0].bannerUrl").value(nullValue()))
                 .andExpect(jsonPath("$[1].posterUrl").value(nullValue()));
+    }
+
+    @Test
+    public void showtimesCarryTheMovieSheetOfThePartnerBySpec036() throws Exception {
+        MovieDetails sheet = MovieDetails.sanitized()
+                .originalTitle("The Last Algorithm")
+                .synopsis("Uma IA encontra a última linha.")
+                .ageRating("12")
+                .contentDescriptors(Arrays.asList("Violência"))
+                .genres(Arrays.asList("Ficção científica", "Drama"))
+                .director("Helena Vasconcelos")
+                .cast(Arrays.asList("Rafael Monteiro", "Lúcia Andrade"))
+                .country("Brasil")
+                .releaseYear(2026)
+                .distributor("Distribuidora Demo")
+                .trailerUrl("http://localhost:4300/media/banners/x.webm")
+                .build();
+        when(connector.showtimes(any())).thenReturn(Arrays.asList(
+                new Showtime(ShowtimeId.of("1"), "Filme", "Sala 1", LocalDateTime.of(2026, 12, 8, 20, 0),
+                        LocalDateTime.of(2026, 12, 8, 22, 0), Money.of("30"), null, null, null, null, sheet),
+                new Showtime(ShowtimeId.of("2"), "Outro", "Sala 2", LocalDateTime.of(2026, 12, 8, 21, 0),
+                        Money.of("25"), null, null)));
+
+        mvc.perform(get(API + "/partners/" + demo.getPublicId() + "/showtimes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].movie.originalTitle").value("The Last Algorithm"))
+                .andExpect(jsonPath("$[0].movie.synopsis").value("Uma IA encontra a última linha."))
+                .andExpect(jsonPath("$[0].movie.ageRating").value("12"))
+                .andExpect(jsonPath("$[0].movie.contentDescriptors[0]").value("Violência"))
+                .andExpect(jsonPath("$[0].movie.genres.length()").value(2))
+                .andExpect(jsonPath("$[0].movie.director").value("Helena Vasconcelos"))
+                .andExpect(jsonPath("$[0].movie.cast[1]").value("Lúcia Andrade"))
+                .andExpect(jsonPath("$[0].movie.country").value("Brasil"))
+                .andExpect(jsonPath("$[0].movie.releaseYear").value(2026))
+                .andExpect(jsonPath("$[0].movie.distributor").value("Distribuidora Demo"))
+                .andExpect(jsonPath("$[0].movie.trailerUrl").value("http://localhost:4300/media/banners/x.webm"))
+                .andExpect(jsonPath("$[1].movie").value(nullValue()));
     }
 }

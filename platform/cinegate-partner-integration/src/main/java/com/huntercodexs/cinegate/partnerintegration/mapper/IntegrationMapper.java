@@ -6,7 +6,9 @@ import com.huntercodexs.cinegate.partnerintegration.domain.Charge;
 import com.huntercodexs.cinegate.partnerintegration.dto.ChargeDto;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.domain.Reservation;
+import com.huntercodexs.cinegate.partnerintegration.domain.MovieDetails;
 import com.huntercodexs.cinegate.partnerintegration.domain.Showtime;
+import com.huntercodexs.cinegate.partnerintegration.dto.MovieDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.PartnerDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.ReservationDto;
 import com.huntercodexs.cinegate.partnerintegration.dto.SeatDto;
@@ -68,6 +70,26 @@ public final class IntegrationMapper {
         return dto;
     }
 
+    /** Spec 036, R14: the movie sheet (null = none). */
+    public static MovieDto toMovie(MovieDetails movie) {
+        if (movie == null) {
+            return null;
+        }
+        MovieDto dto = new MovieDto();
+        dto.setOriginalTitle(movie.getOriginalTitle());
+        dto.setSynopsis(movie.getSynopsis());
+        dto.setAgeRating(movie.getAgeRating());
+        dto.setContentDescriptors(movie.getContentDescriptors());
+        dto.setGenres(movie.getGenres());
+        dto.setDirector(movie.getDirector());
+        dto.setCast(movie.getCast());
+        dto.setCountry(movie.getCountry());
+        dto.setReleaseYear(movie.getReleaseYear());
+        dto.setDistributor(movie.getDistributor());
+        dto.setTrailerUrl(movie.getTrailerUrl());
+        return dto;
+    }
+
     private static <T extends ShowtimeDto> T fill(T dto, Showtime showtime) {
         dto.setId(showtime.getId().value());
         dto.setMovieTitle(showtime.getMovieTitle());
@@ -76,6 +98,7 @@ public final class IntegrationMapper {
         dto.setEndsAt(showtime.getEndsAt());
         dto.setPosterUrl(showtime.getPosterUrl());
         dto.setBannerUrl(showtime.getBannerUrl());
+        dto.setMovie(toMovie(showtime.getMovie()));
         dto.setPrice(showtime.getPrice().amount());
         dto.setTicketTypes(showtime.getTicketTypes().stream()
                 .map(type -> new TicketTypeDto(type.getCode().value(), type.getLabel(), type.getPrice().amount()))

@@ -9,7 +9,10 @@ void main() {
   const sp = City('São Paulo', 'SP');
   const rj = City('Rio de Janeiro', 'RJ');
 
-  Catalog catalog() => Catalog([cineDemo, cineCentro], {
+  Catalog catalog() => Catalog([
+        cineDemo,
+        cineCentro
+      ], {
         partnerId: [
           showtime(id: '1', title: 'O Último Algoritmo', bannerUrl: 'http://m/b.gif'),
           showtime(id: '2', title: 'Cache Inválido', startsAt: now.add(const Duration(hours: 3))),
@@ -123,7 +126,14 @@ void main() {
       'id': centroId,
       'code': 'CINE-CENTRO',
       'name': 'Cine Demo Centro',
-      'address': {'postalCode': '20050-008', 'street': 'Rua da Carioca', 'number': '50', 'district': 'Centro', 'city': 'Rio de Janeiro', 'state': 'RJ'},
+      'address': {
+        'postalCode': '20050-008',
+        'street': 'Rua da Carioca',
+        'number': '50',
+        'district': 'Centro',
+        'city': 'Rio de Janeiro',
+        'state': 'RJ'
+      },
     });
     expect(partner.address!.city, 'Rio de Janeiro');
     expect(Partner.fromJson({'id': 'x', 'name': 'Sem endereço', 'address': null}).address, isNull);
@@ -137,5 +147,67 @@ void main() {
     }, centroId);
     expect(s.posterUrl, 'http://m/p.png');
     expect(s.bannerUrl, isNull);
+    expect(s.movie, isNull);
+  });
+
+  test('movie sheet from the JSON: optional fields, blank items dropped (R14)', () {
+    final s = Showtime.fromJson({
+      'id': 8,
+      'movieTitle': 'Cache Invalido',
+      'startsAt': '2026-12-08T18:00:00',
+      'price': 30,
+      'movie': {
+        'synopsis': ' Um detetive. ',
+        'ageRating': '14',
+        'genres': ['Suspense', ' ', 3],
+        'releaseYear': 2026,
+        'cast': null,
+      },
+    }, centroId);
+    final movie = s.movie!;
+    expect(movie.synopsis, 'Um detetive.');
+    expect(movie.ageRating, '14');
+    expect(movie.genres, ['Suspense']);
+    expect(movie.cast, isEmpty);
+    expect(movie.director, isNull);
+    expect(movie.releaseYear, 2026);
+  });
+
+  test('the sheet of a movie joins the fields of its cinemas; the length is the longest showtime (R14)', () {
+    final catalog = Catalog(const [
+      cineDemo,
+      cineCentro
+    ], {
+      partnerId: [
+        showtime(
+            id: '1',
+            title: 'O Último Algoritmo',
+            endsAt: now.add(const Duration(hours: 3)),
+            movie: const MovieDetails(synopsis: 'Sinopse do Demo.', genres: ['Drama'])),
+      ],
+      centroId: [
+        showtime(
+            id: '9',
+            title: 'O Ultimo Algoritmo',
+            partner: centroId,
+            startsAt: now.add(const Duration(hours: 2)),
+            endsAt: now.add(const Duration(hours: 4, minutes: 5)),
+            movie: const MovieDetails(synopsis: 'Outra.', ageRating: '12', director: 'Helena Vasconcelos')),
+      ],
+    });
+    final movie = catalog.movie('o-ultimo-algoritmo', now)!;
+    expect(movie.details!.synopsis, 'Sinopse do Demo.');
+    expect(movie.details!.ageRating, '12');
+    expect(movie.details!.director, 'Helena Vasconcelos');
+    expect(movie.details!.genres, ['Drama']);
+    expect(movie.duration, const Duration(hours: 2, minutes: 5));
+
+    final plain = Catalog(const [
+      cineDemo
+    ], {
+      partnerId: [showtime(title: 'Sem Ficha')]
+    }).movie('sem-ficha', now)!;
+    expect(plain.details, isNull);
+    expect(plain.duration, isNull);
   });
 }

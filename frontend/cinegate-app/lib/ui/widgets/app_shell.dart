@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n_gen.dart';
 import '../../session/session.dart';
 import '../../theme/tokens.dart';
+import 'app_footer.dart';
 import 'logo.dart';
 
 /// Item of the main menu (spec 036, R1).
@@ -22,7 +23,7 @@ class _MenuItem {
 }
 
 /// Page frame: top bar with the logo and the main menu (a side menu below 720 px), content centered up to the max
-/// width.
+/// width, and the footer (at the bottom of the screen when the page is short).
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child, this.scroll = true, this.bottom, this.header});
 
@@ -112,7 +113,7 @@ class AppShell extends StatelessWidget {
                 ),
               )
             : null,
-        title: InkWell(onTap: () => context.go('/'), child: const CineGateLogo()),
+        title: InkWell(onTap: () => context.go('/'), child: const CineGateLogo(size: 30)),
         actions: [
           if (!compact) for (final item in items) topItem(item, iconOnly: width < 1000),
           if (!compact) const SizedBox(width: 8),
@@ -130,7 +131,9 @@ class AppShell extends StatelessWidget {
               backgroundColor: Tokens.surface,
               child: SafeArea(
                 child: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
-                  const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 16), child: CineGateLogo()),
+                  const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: Align(alignment: Alignment.centerLeft, child: CineGateLogo(size: 30))),
                   for (final item in [...items, ...accountItems])
                     Builder(
                       builder: (context) => ListTile(
@@ -151,7 +154,19 @@ class AppShell extends StatelessWidget {
               ),
             )
           : null,
-      body: scroll ? SingleChildScrollView(child: content) : content,
+      body: scroll
+          ? LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [content, const AppFooter()],
+                  ),
+                ),
+              ),
+            )
+          : content,
       bottomNavigationBar: bottom,
     );
   }

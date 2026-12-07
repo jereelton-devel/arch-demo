@@ -101,6 +101,7 @@ class Showtime {
     required this.seats,
     this.posterUrl,
     this.bannerUrl,
+    this.movie,
   });
 
   final String id;
@@ -121,6 +122,9 @@ class Showtime {
   final String? posterUrl;
   final String? bannerUrl;
 
+  /// Movie sheet sent by the partner (spec 036, R14); null = none.
+  final MovieDetails? movie;
+
   double get lowestPrice =>
       ticketTypes.isEmpty ? price : ticketTypes.map((t) => t.price).reduce((a, b) => a < b ? a : b);
 
@@ -136,5 +140,88 @@ class Showtime {
         seats: listOf(json['seats'], Seat.fromJson),
         posterUrl: json['posterUrl'] as String?,
         bannerUrl: json['bannerUrl'] as String?,
+        movie: json['movie'] is Map<String, dynamic> ? MovieDetails.fromJson(json['movie']) : null,
+      );
+}
+
+/// Movie sheet sent by the partner with the showtime (spec 036, R14): every field optional.
+class MovieDetails {
+  const MovieDetails({
+    this.originalTitle,
+    this.synopsis,
+    this.ageRating,
+    this.contentDescriptors = const [],
+    this.genres = const [],
+    this.director,
+    this.cast = const [],
+    this.country,
+    this.releaseYear,
+    this.distributor,
+    this.trailerUrl,
+  });
+
+  final String? originalTitle;
+  final String? synopsis;
+
+  /// Brazilian age rating: L, 10, 12, 14, 16 or 18.
+  final String? ageRating;
+  final List<String> contentDescriptors;
+  final List<String> genres;
+  final String? director;
+  final List<String> cast;
+  final String? country;
+  final int? releaseYear;
+  final String? distributor;
+  final String? trailerUrl;
+
+  static List<String> _strings(Object? value) => value is List
+      ? [
+          for (final item in value)
+            if (item is String && item.trim().isNotEmpty) item
+        ]
+      : const [];
+
+  static String? _text(Object? value) => value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+  factory MovieDetails.fromJson(Map<String, dynamic> json) => MovieDetails(
+        originalTitle: _text(json['originalTitle']),
+        synopsis: _text(json['synopsis']),
+        ageRating: _text(json['ageRating']),
+        contentDescriptors: _strings(json['contentDescriptors']),
+        genres: _strings(json['genres']),
+        director: _text(json['director']),
+        cast: _strings(json['cast']),
+        country: _text(json['country']),
+        releaseYear: json['releaseYear'] is int ? json['releaseYear'] as int : null,
+        distributor: _text(json['distributor']),
+        trailerUrl: _text(json['trailerUrl']),
+      );
+
+  bool get isEmpty =>
+      originalTitle == null &&
+      synopsis == null &&
+      ageRating == null &&
+      contentDescriptors.isEmpty &&
+      genres.isEmpty &&
+      director == null &&
+      cast.isEmpty &&
+      country == null &&
+      releaseYear == null &&
+      distributor == null &&
+      trailerUrl == null;
+
+  /// The fields of this sheet, completed by the fields of [other] that this one lacks.
+  MovieDetails completedBy(MovieDetails other) => MovieDetails(
+        originalTitle: originalTitle ?? other.originalTitle,
+        synopsis: synopsis ?? other.synopsis,
+        ageRating: ageRating ?? other.ageRating,
+        contentDescriptors: contentDescriptors.isNotEmpty ? contentDescriptors : other.contentDescriptors,
+        genres: genres.isNotEmpty ? genres : other.genres,
+        director: director ?? other.director,
+        cast: cast.isNotEmpty ? cast : other.cast,
+        country: country ?? other.country,
+        releaseYear: releaseYear ?? other.releaseYear,
+        distributor: distributor ?? other.distributor,
+        trailerUrl: trailerUrl ?? other.trailerUrl,
       );
 }

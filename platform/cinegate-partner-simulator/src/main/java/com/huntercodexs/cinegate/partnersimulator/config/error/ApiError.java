@@ -34,6 +34,7 @@ public enum ApiError {
     PAYMENT_METHOD_MISMATCH(HttpStatus.CONFLICT, 9020, "The charge is paid with another payment method"),
     PIX_CODE_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, 9021, "The PIX code does not match a charge"),
     INVALID_MEDIA_URL(HttpStatus.BAD_REQUEST, 9022, "Invalid media URL (absolute http or https, at most 500 characters)"),
+    INVALID_MOVIE_DETAILS(HttpStatus.BAD_REQUEST, 9023, "Invalid movie details (see the limits of each field)"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

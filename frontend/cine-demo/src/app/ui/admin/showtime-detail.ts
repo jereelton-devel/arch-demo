@@ -5,12 +5,16 @@ import { Observable } from 'rxjs';
 import { errorMessage } from '../../api/api-error';
 import { PartnerApi } from '../../api/partner-api';
 import { mediaKind } from '../../domain/media';
+import { AGE_RATINGS, MovieForm, movieDetails, movieForm } from '../../domain/movie';
 import { countByStatus, seatRows } from '../../domain/seat-map';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { BackOfficeReservation, Seat, ShowtimeDetail } from '../../models';
 import { DateTimePipe, MoneyPipe, TimePipe } from '../pipes';
 
-/** A showtime in the back-office: room map, box office sale, reservations (release at the box office), cancel. */
+/**
+ * A showtime in the back-office: room map, box office sale, media and movie sheet shown by the CineGate app (spec 036),
+ * reservations (release at the box office), cancel.
+ */
 @Component({
   selector: 'app-showtime-detail',
   imports: [FormsModule, RouterLink, TPipe, MoneyPipe, DateTimePipe, TimePipe],
@@ -91,6 +95,61 @@ import { DateTimePipe, MoneyPipe, TimePipe } from '../pipes';
           </div>
           <button type="submit" [disabled]="busy()">{{ 'showtime.saveMedia' | t }}</button>
         </form>
+        <form class="card movie" (ngSubmit)="saveMovie(s)">
+          <h2>{{ 'movie.title' | t }}</h2>
+          <p class="muted small">{{ 'movie.hint' | t }}</p>
+          <div class="grid">
+            <div class="field">
+              <label for="mv-original">{{ 'movie.originalTitle' | t }}</label>
+              <input id="mv-original" name="originalTitle" maxlength="160" [(ngModel)]="movie.originalTitle" />
+            </div>
+            <div class="field">
+              <label for="mv-rating">{{ 'movie.ageRating' | t }}</label>
+              <select id="mv-rating" name="ageRating" [(ngModel)]="movie.ageRating">
+                <option value="">{{ 'movie.noRating' | t }}</option>
+                @for (rating of ratings; track rating) { <option [value]="rating">{{ ('movie.rating.' + rating) | t }}</option> }
+              </select>
+            </div>
+            <div class="field wide">
+              <label for="mv-synopsis">{{ 'movie.synopsis' | t }}</label>
+              <textarea id="mv-synopsis" name="synopsis" rows="5" maxlength="2000" [(ngModel)]="movie.synopsis"></textarea>
+            </div>
+            <div class="field">
+              <label for="mv-genres">{{ 'movie.genres' | t }}</label>
+              <textarea id="mv-genres" name="genres" rows="3" [(ngModel)]="movie.genres"></textarea>
+            </div>
+            <div class="field">
+              <label for="mv-descriptors">{{ 'movie.contentDescriptors' | t }}</label>
+              <textarea id="mv-descriptors" name="contentDescriptors" rows="3" [(ngModel)]="movie.contentDescriptors"></textarea>
+            </div>
+            <div class="field">
+              <label for="mv-director">{{ 'movie.director' | t }}</label>
+              <input id="mv-director" name="director" maxlength="160" [(ngModel)]="movie.director" />
+            </div>
+            <div class="field">
+              <label for="mv-cast">{{ 'movie.cast' | t }}</label>
+              <textarea id="mv-cast" name="cast" rows="3" [(ngModel)]="movie.cast"></textarea>
+            </div>
+            <div class="field">
+              <label for="mv-country">{{ 'movie.country' | t }}</label>
+              <input id="mv-country" name="country" maxlength="60" [(ngModel)]="movie.country" />
+            </div>
+            <div class="field">
+              <label for="mv-year">{{ 'movie.releaseYear' | t }}</label>
+              <input id="mv-year" name="releaseYear" inputmode="numeric" maxlength="4" [(ngModel)]="movie.releaseYear" />
+            </div>
+            <div class="field">
+              <label for="mv-distributor">{{ 'movie.distributor' | t }}</label>
+              <input id="mv-distributor" name="distributor" maxlength="80" [(ngModel)]="movie.distributor" />
+            </div>
+            <div class="field">
+              <label for="mv-trailer">{{ 'movie.trailerUrl' | t }}</label>
+              <input id="mv-trailer" name="trailerUrl" type="url" placeholder="https://" maxlength="500" [(ngModel)]="movie.trailerUrl" />
+            </div>
+          </div>
+          <p class="muted small">{{ 'movie.listsHint' | t }}</p>
+          <button type="submit" [disabled]="busy()">{{ 'movie.save' | t }}</button>
+        </form>
         <div class="card table-wrap">
           <h2>{{ 'showtime.reservationsTitle' | t }}</h2>
           @if (reservations().length === 0) { <p class="muted">{{ 'showtime.noReservations' | t }}</p> }
@@ -133,6 +192,9 @@ import { DateTimePipe, MoneyPipe, TimePipe } from '../pipes';
     .dot.selected { background: var(--accent); } .dot.RESERVED { background: var(--accent-soft); } .dot.SOLD { background: #D9DDE1; }
     .media { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(240px, 2.4fr); gap: 1rem; margin-bottom: 1rem; }
     @media (max-width: 640px) { .media { grid-template-columns: 1fr; } }
+    .movie .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem 1rem; }
+    .movie .wide { grid-column: 1 / -1; }
+    .movie textarea { width: 100%; resize: vertical; font: inherit; }
     .preview { margin-top: .5rem; border: 1px dashed var(--border); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--bg, #f4f6f8); }
     .preview.poster { aspect-ratio: 2 / 3; max-width: 220px; }
     .preview.banner { aspect-ratio: 16 / 9; }
@@ -150,6 +212,8 @@ export class ShowtimeDetailPage implements OnInit {
   protected readonly counts = computed(() => countByStatus(this.showtime()?.seats ?? []));
   protected posterUrl = '';
   protected bannerUrl = '';
+  protected movie: MovieForm = movieForm(null);
+  protected readonly ratings = AGE_RATINGS;
   private readonly api = inject(PartnerApi);
   private readonly i18n = inject(I18n);
   private mediaSaved = false;
@@ -165,6 +229,7 @@ export class ShowtimeDetailPage implements OnInit {
         if (this.showtime()?.id !== showtime.id || this.mediaSaved) {
           this.posterUrl = showtime.posterUrl ?? '';
           this.bannerUrl = showtime.bannerUrl ?? '';
+          this.movie = movieForm(showtime.movie);
           this.mediaSaved = false;
         }
         this.showtime.set(showtime);
@@ -186,6 +251,10 @@ export class ShowtimeDetailPage implements OnInit {
   protected saveMedia(showtime: ShowtimeDetail): void {
     const media = { posterUrl: this.posterUrl.trim() || null, bannerUrl: this.bannerUrl.trim() || null };
     this.run(this.api.updateMedia(showtime.id, media), 'showtime.mediaSaved', () => (this.mediaSaved = true));
+  }
+
+  protected saveMovie(showtime: ShowtimeDetail): void {
+    this.run(this.api.updateMovie(showtime.id, movieDetails(this.movie)), 'movie.saved', () => (this.mediaSaved = true));
   }
 
   protected isSelected(seat: Seat): boolean {

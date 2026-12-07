@@ -39,4 +39,7 @@ public class ShowtimeDto {
     @Schema(description = "Banner (landscape image, animation or video) of the movie, spec 036; null = none",
             example = "http://localhost:4300/media/banners/o-ultimo-algoritmo.png")
     private String bannerUrl;
+
+    @Schema(description = "Movie sheet sent by the partner, spec 036 (R14); null = none")
+    private MovieDetailsDto movie;
 }

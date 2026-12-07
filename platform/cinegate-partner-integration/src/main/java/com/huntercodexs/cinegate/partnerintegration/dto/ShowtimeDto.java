@@ -35,4 +35,7 @@ public class ShowtimeDto {
     @Schema(description = "Banner (landscape image, animation or MP4/WebM video) sent by the partner, spec 036; "
             + "null = none", example = "http://localhost:4300/media/banners/o-ultimo-algoritmo.gif")
     private String bannerUrl;
+
+    @Schema(description = "Movie sheet sent by the partner, spec 036 (R14); null = none")
+    private MovieDto movie;
 }

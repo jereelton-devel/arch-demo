@@ -14,6 +14,18 @@ CREATE TABLE IF NOT EXISTS `showtimes` (
   `tenant` varchar(40) NOT NULL DEFAULT 'CINE-DEMO',
   `posterUrl` varchar(500) DEFAULT NULL,
   `bannerUrl` varchar(500) DEFAULT NULL,
+  -- spec 036 (R14): movie sheet sent by the partner, every field optional; lists one item per line
+  `movieOriginalTitle` varchar(160) DEFAULT NULL,
+  `movieSynopsis` varchar(2000) DEFAULT NULL,
+  `movieAgeRating` varchar(2) DEFAULT NULL,
+  `movieContentDescriptors` varchar(700) DEFAULT NULL,
+  `movieGenres` varchar(250) DEFAULT NULL,
+  `movieDirector` varchar(160) DEFAULT NULL,
+  `movieCast` varchar(1700) DEFAULT NULL,
+  `movieCountry` varchar(60) DEFAULT NULL,
+  `movieReleaseYear` int DEFAULT NULL,
+  `movieDistributor` varchar(80) DEFAULT NULL,
+  `movieTrailerUrl` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_showtimes_tenant` (`tenant`, `startsAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

@@ -55,6 +55,12 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
   - `PUT /demo/showtimes/{id}/media` (`{posterUrl, bannerUrl}`, spec 036): troca ou remove (`null`) a mídia da sessão,
     devolvida em `GET /showtimes[/{id}]`; só URL absoluta `http(s)` até 500 caracteres (senão `9022`). Os filmes de
     demonstração usam a mídia do Cine Demo (`partner.demo.media-base-url`);
+  - `PUT /demo/showtimes/{id}/movie` (spec 036, R14): ficha do filme da sessão (`originalTitle`, `synopsis`,
+    `ageRating` L/10/12/14/16/18, `contentDescriptors`, `genres`, `director`, `cast`, `country`, `releaseYear`,
+    `distributor`, `trailerUrl`), todos os campos opcionais; corpo vazio remove; inválida → `9023`. Também aceita no
+    `POST /demo/showtimes` e é devolvida em `GET /showtimes[/{id}]` (`movie`). Os filmes de demonstração recebem as
+    fichas fictícias de `src/main/resources/demo/movies.json` (as colunas `movie*` nascem pelo Hibernate em bancos
+    antigos);
   - `PUT|GET|DELETE /demo/faults` e `DELETE /demo/faults/{operation}`: injeta uma falha por operação chamada pela
     plataforma (`SHOWTIMES`, `SHOWTIME`, `RESERVE`, `CONFIRM`, `RELEASE`, `CHARGE`, `CHARGE_STATUS`,
     `CHARGE_REFUND`) no modo `DELAY` (`delayMs`), `ERROR` (`status`, `errorCode` `9012`) ou `REJECT` (recusa de
@@ -84,7 +90,7 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
 ## Erros
 Faixa `9000`–`9099` (cobrança: `9013` não encontrada, `9014` reserva não cobrável, `9015` não estornável, `9016`
 cobrança expirada, `9017` não pendente, `9018` não paga; checkout: `9019` dados do cartão inválidos, `9020` meio de
-pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida).
+pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida, `9023` ficha do filme inválida).
 
 ## Testes
 Testes unitários e de fluxo (inclui `DemoFlowTest`, `FaultTest`, `ChargeServiceTest`, `ChargeFlowTest`,

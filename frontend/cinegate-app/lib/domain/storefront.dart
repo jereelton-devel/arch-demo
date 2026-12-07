@@ -67,6 +67,29 @@ class Movie {
 
   String? get bannerUrl => _first((s) => s.bannerUrl);
 
+  /// Movie sheet (R14): the fields sent by the cinemas joined, the first value of each field; null = none.
+  MovieDetails? get details {
+    MovieDetails? joined;
+    for (final item in showtimes) {
+      final sheet = item.showtime.movie;
+      if (sheet == null) continue;
+      joined = joined == null ? sheet : joined.completedBy(sheet);
+    }
+    return joined == null || joined.isEmpty ? null : joined;
+  }
+
+  /// Length of the movie: the longest showtime with an end told by the partner (it may include the trailers).
+  Duration? get duration {
+    Duration? longest;
+    for (final item in showtimes) {
+      final end = item.showtime.endsAt;
+      if (end == null) continue;
+      final length = end.difference(item.showtime.startsAt);
+      if (longest == null || length > longest) longest = length;
+    }
+    return longest;
+  }
+
   String? _first(String? Function(Showtime) of) {
     for (final item in showtimes) {
       final value = of(item.showtime);
