@@ -89,7 +89,8 @@ Ribbon, Hystrix, Sleuth, Spring Security OAuth2 (legado), JPA/Hibernate 5.2 + My
 springdoc-openapi 1.6.4, JUnit 4 + Mockito.
 
 O planning-0001 prevê Java 11, JWT, API-first (openapi-generator), Prometheus/Grafana/OpenTelemetry, Kubernetes e
-frontend em Flutter (web e mobile; decisão do usuário, 2026-12-06). Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
+frontend em Flutter (web e mobile; decisão do usuário, 2026-12-06; **urgente**, bloco 1 do ROADMAP, identidade visual
+proposta em `resources/planning/identidade-visual-frontend.md`). Essas divergências estão no `resources/specs/ROADMAP.md` como specs futuras e **não** devem
 ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 004 (caminho A, mantendo Eureka e Zuul).
 
 ## Build Maven: o POM agregador da raiz
@@ -216,7 +217,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   `CANCELED` e `PAID → REFUNDED` (`OrderStatus.canChangeTo`). O `pay` pede a cobrança ao parceiro (uma por reserva);
   o parceiro vende os assentos junto com o pagamento (sem `confirm` separado) e avisa por `CHARGE_PAID` /
   `CHARGE_REFUSED` / `CHARGE_EXPIRED` / `CHARGE_REFUNDED` / `INVOICE_ISSUED`; pagamento depois do prazo é estornado
-  (o ORDER pede o `refundCharge`). Passos comuns (expirar, aprovar, compensar, estornar) em
+  (o ORDER pede o `refundCharge`). Horário da sessão (spec 033, `SalesRules`): venda até 40 min antes do fim
+  (`endsAt`), depois do início só com aceite e sala ≥ 60% livre; o cliente cancela o pedido `PAID` em até 15 min com
+  motivo (`REFUNDED` + estorno). Passos comuns (expirar, aprovar, compensar, estornar) em
   `OrderSettlement`. Chamadas que podem ser repetidas são idempotentes: `Idempotency-Key` no `POST /orders` (também
   enviada à reserva do parceiro), callbacks `/internal/` (o chamador reenvia em qualquer não-2xx; eventos do parceiro
   deduplicados por `partnerId`+`eventId`) e estorno (`refundRequestedAt`/`refundedAt`, reenviado pela reconciliação).
@@ -225,7 +228,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 - Um banco por serviço, sem FK entre serviços e sem consulta a banco de outro serviço (o código precisa continuar
   funcionando com os bancos em servidores diferentes; ver `resources/planning/arquitetura-de-dados.md`). Dentro do banco
   de um serviço, as tabelas relacionadas usam FK (levantamento no `BACKLOG.md`). Jobs
-  `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas (bloqueio distribuído: spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
+  `@Scheduled` novos devem ser idempotentes e prontos para várias réplicas: a rodada só roda com o `job/JobLock` do
+  serviço (tabela `scheduled_locks` no próprio banco, relógio do banco; copie a classe e a `ScheduledLockEntity` do
+  `cinegate-order`, spec 018). DDL de referência em `src/main/resources/database.sql` e criação do
   banco em `resources/support/docker/mysql/init/00-cinegate.sh`.
 - Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:cinegate_users_pwd}`.
   Cada serviço usa o próprio usuário MySQL (`cinegate_<serviço>`, `GRANT` só no próprio banco, spec 016); serviço
@@ -276,10 +281,14 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
 - Upgrades de Java/Spring Boot/Spring Cloud ou troca do Zuul/OAuth2 só via spec. Spec 004 = **caminho A** (decisão do
   usuário, 2026-12-04): Java 11 + Boot 2.3 + Hoxton, **mantendo Eureka, Zuul e o OAuth2 legado**, sem mudar o
   comportamento da plataforma. Não proponha trocar o Zuul ou o Eureka dentro da 004.
-- **Negócio antes da técnica (decisão do usuário, 2026-12-04):** primeiro as regras de negócio e todo o funcional da
-  plataforma (bloco 1 do ROADMAP). **Nenhuma versão de stack sobe** (nem de biblioteca, salvo correção de segurança
-  bloqueante, com spec) e nenhuma ferramenta nova entra até a plataforma estar 100% funcional: bloco 1 concluído,
-  `./mvnw clean package` verde e a collection Bruno completa sem falhas. Dependências novas de uma spec de negócio
+- **Frontend e negócio antes da técnica (decisões do usuário, 2026-12-04 e 2026-12-06):** primeiro os **frontends
+  funcionais** sobre o backend atual (bloco 1 do ROADMAP: app do cliente 014, parceiro simulado 034, console de
+  operação 035, e o cadastro do cinema na plataforma, 029 etapa 1), depois as regras de negócio e os requisitos funcionais (bloco 2), e a evolução técnica por último
+  (bloco 3). Spec de negócio que muda o que o cliente, o operador ou o parceiro veem atualiza também as telas.
+  **Nenhuma versão de stack sobe** (nem de biblioteca, salvo correção de segurança bloqueante, com spec) e nenhuma
+  ferramenta nova entra até a plataforma estar 100% funcional: blocos 1 e 2 concluídos, `./mvnw clean package` verde
+  e a collection Bruno completa sem falhas. **Exceção:** o Flutter (e o necessário para servir os frontends) entra já
+  no bloco 1; o backend segue na stack atual. Dependências novas de uma spec de negócio
   usam versões compatíveis com a stack atual (Java 8, Boot 2.0.1).
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:

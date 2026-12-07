@@ -1,7 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-06 (spec 026 concluída: o parceiro vende e cobra o ingresso; próxima spec do bloco 1:
-  018, consistência do pós-venda)
+- **Atualizado em:** 2026-12-06 (spec 033 concluída: venda com a sessão em andamento e cancelamento pelo cliente; próxima spec: 014, frontend do cliente final em Flutter; ROADMAP reorganizado em 2026-12-06: frontends
+  funcionais 014 → 034 → 035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir da 024, técnica por último)
 - Arquitetura detalhada: [`000-baseline-arquitetura.md`](000-baseline-arquitetura.md). Próximos passos:
   [`ROADMAP.md`](ROADMAP.md).
 
@@ -24,7 +24,15 @@
   assentos junto) → ingressos por e-mail; nota emitida pelo parceiro (`INVOICE_ISSUED`). Recusa e expiração da
   cobrança, cancelamento, pagamento tardio estornado (`lateChargeAt`), estorno de sessão cancelada pedido ao parceiro
   (`REFUNDED`). Eventos do parceiro (webhook via ROUTER com HMAC) e reconciliação do ORDER (60 s, consulta a cobrança
-  no parceiro). PAYMENT e INVOICE fora do fluxo de compra (mantidos para o modo `PLATFORM` e o faturamento). Conta de
+  no parceiro). Pós-venda (spec 018): a reconciliação reenvia o e-mail de ingressos que falhou (até 10 tentativas),
+  busca no parceiro a nota que não chegou (`invoiceOverdue` depois de 1 dia) e o cancelamento da nota de um pedido
+  estornado (`INVOICE_CANCELED`, `invoiceCanceledAt`); o MAILER grava `FAILED` em toda falha de envio; os jobs do
+  ORDER e do PARTNER-INTEGRATION rodam numa réplica por vez (`JobLock`, tabela `scheduled_locks`, relógio do banco).
+  Horário da sessão (spec 033): venda até 40 min antes do fim (`endsAt` do parceiro; sem ele, só até o início);
+  com o filme começado, só com aceite do cliente (`lateEntryAccepted`) e a sala ≥ 60% livre; cobrança até 30 min
+  antes do fim; o cliente cancela a compra paga em até 15 min após a confirmação, com motivo (`REFUNDED`, estorno e
+  nota cancelada pelo parceiro); termo de uso 1.3.
+  PAYMENT e INVOICE fora do fluxo de compra (mantidos para o modo `PLATFORM` e o faturamento). Conta de
   serviço interna (`cinegate_internal` + `SYS-INTERNAL`) para callbacks e jobs.
 - Conta do cliente final (spec 015): app com client `cinegate_customer_app` + Access-Code `APP-WEB`; cadastro com
   termo, CEP e CPF (compensação entre USERS, USER-ADDRESSES, AUTHORIZATOR e MAILER), validação por e-mail, login com
@@ -52,9 +60,9 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 664 testes, sem banco/rede (2026-12-06, spec 026 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS: 715 testes, sem banco/rede (2026-12-06, spec 033 concluída) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 026: 276 requisições / 580 asserts, 0 falhas, após `down -v` e de novo sem `down -v`) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–20 em ordem) | asserts verdes (2026-12-06, spec 033: 292 requisições / 622 asserts, 0 falhas, sem `down -v` e de novo após `down -v`; uma corrida `5020` em 20/04 na 1ª rodada, no BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
@@ -69,12 +77,12 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   (INVOICE) são simulados; PAYMENT e INVOICE estão fora do fluxo de compra desde a spec 026.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
 - Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
-- Sem frontend do cliente final (o app é simulado pela collection) → spec 014. Login do cliente diferencia "e-mail sem
+- Sem frontends (o app, o checkout do parceiro e a operação são simulados pela collection) → specs 014, 034 e 035, urgentes (bloco 1). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem
   conta" de "senha errada" e não limita tentativas por IP (BACKLOG).
 - Bancos criados antes das specs 003/015 precisam de ALTERs no ORDER e dos seeds novos (conta interna, client do app,
   `APP-WEB`) (README, "Como rodar localmente").
-- Pedido `PAID` sem a nota do parceiro (o `INVOICE_ISSUED` não chegou) não é cobrado do parceiro → spec 018. A
-  expiração de reserva é testada na collection com o tempo de reserva do simulador em segundos (pastas 18 e 20).
+- Nota do parceiro atrasada fica só marcada no pedido (`invoiceOverdue`), sem aviso ao parceiro (spec 018, D3; portal
+  do parceiro 032 ou relatórios 011). A expiração de reserva é testada na collection com o tempo de reserva do simulador em segundos (pastas 18 e 20).
 - Pagamento tardio decidido pelo relógio do ORDER (`paidAt` do parceiro ≥ prazo da cobrança); uma cobrança por
   reserva, sem troca de meio depois de pedida (BACKLOG).
 - Simulador do parceiro com controles de demonstração (`/partner-simulator/api/demo/*`), em memória e só nele.

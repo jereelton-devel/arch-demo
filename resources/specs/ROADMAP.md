@@ -15,7 +15,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | RF004 | Catálogo de filmes | não iniciado | — | 008 |
 | RF005 | Integração com terceiros (pagamento, fidelidade, marketing) | parcial | `PartnerConnector` bidirecional (eventos do parceiro via ROUTER com HMAC; spec 003) com a cobrança do parceiro (`requestCharge`, `charge`, `refundCharge`, eventos `CHARGE_*`/`INVOICE_ISSUED`; spec 026); `PaymentGateway` e `InvoiceIssuer` simulados, fora do fluxo de compra | BACKLOG (modo `PLATFORM`) |
 | RF006 | Relatórios e estatísticas | não iniciado | — | 011 |
-| RF007 | Personalização da interface | não iniciado | — | 014 |
+| RF007 | Personalização da interface | não iniciado | — | 014 (urgente, bloco 1) |
 | RF008 | Promoções, cupons, códigos promocionais | não iniciado | — | 010 |
 | RF009 | Redes sociais | não iniciado | — | BACKLOG |
 | RF010 | Acessibilidade (legendas, audiodescrição, UI adaptada) | parcial | tipo de ingresso `PCD` e assentos `WHEELCHAIR`/`COMPANION` do parceiro (spec 003) | 008 (metadados) / 014 (UI) |
@@ -41,7 +41,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | Testes unitários, de integração e de carga (JUnit, Mockito, Selenium) | 577 testes unitários e de fluxo (JUnit 4 + Mockito/MockMvc) | 002 (unit/fluxo), BACKLOG (carga, Selenium) |
 | Docker em dev; homologação; produção com **Kubernetes** | Docker só para MySQL/Mailpit; serviços rodam no host | 012 |
 | HTTPS, OWASP, cookies seguros, rotação de chaves, backup | HTTP local, segredos de demonstração por env var | 013 |
-| Frontend Flutter (web e mobile; decisão do usuário, 2026-12-06) | não existe | 014 |
+| Frontend Flutter (web e mobile; decisão do usuário, 2026-12-06) | não existe | 014, 034, 035 (urgentes, bloco 1; exceção ao portão de ferramentas) |
 | PostgreSQL ou MySQL (começar com MySQL) | MySQL 8 | mantido; migração só via spec |
 
 ## Ordem sugerida das próximas specs
@@ -49,14 +49,23 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 Cada linha é escrita com a skill `spec` quando chegar a vez (número reservado). O **número é só identificação**; a
 ordem de execução é a das tabelas abaixo.
 
-**Critério (decisão do usuário, 2026-12-04):** primeiro as regras de negócio e o funcionamento da plataforma; a
-evolução técnica e a modernização ficam por último. Exceção só quando uma spec de negócio for impossível sem uma
-técnica (hoje nenhuma é).
+**Critério (decisão do usuário, 2026-12-06, revisa a de 2026-12-04):**
+1. **Urgente, primeiro: frontends funcionais** sobre o backend atual (bloco 1), para enxergar o produto inteiro e
+   testar visualmente cada cenário: **cadastro do cliente (o cinema se cadastrando na plataforma)**, **cadastro do
+   usuário (a pessoa que cria a conta para comprar)**, venda do ingresso, pagamento no ambiente do parceiro,
+   cancelamentos, falhas e o lado do parceiro simulado (esclarecimento do usuário, 2026-12-06).
+2. **Urgente, em seguida: regras de negócio e requisitos funcionais** (bloco 2). Cada spec desse bloco que muda o que
+   o cliente, o operador ou o parceiro veem **atualiza também as telas** dos frontends do bloco 1 (a tela faz parte do
+   aceite, junto com os testes e a collection Bruno).
+3. **Por último: evolução técnica e modernização** (bloco 3).
 
-**Portão para o bloco técnico (decisão do usuário, 2026-12-04):** nenhuma versão de stack (Java, Spring Boot,
-Spring Cloud, bibliotecas) é atualizada e nenhuma ferramenta nova (observabilidade, containers, gerador de contratos)
-é incluída antes de a plataforma estar **100% funcional**: todas as specs do bloco 1 concluídas, `./mvnw clean package`
-verde e a collection Bruno completa sem falhas, com os bancos recriados. Só então começa o bloco 2, a partir da 004.
+**Portão para o bloco técnico (decisão do usuário, 2026-12-04; exceção de 2026-12-06):** nenhuma versão de stack (Java,
+Spring Boot, Spring Cloud, bibliotecas) é atualizada e nenhuma ferramenta nova (observabilidade, containers, gerador de
+contratos) é incluída antes de a plataforma estar **100% funcional**: blocos 1 e 2 concluídos, `./mvnw clean package`
+verde e a collection Bruno completa sem falhas, com os bancos recriados. Só então começa o bloco 3, a partir da 004.
+**Exceção (2026-12-06):** o **Flutter** (SDK, pacotes do app e o que for preciso para servir os frontends localmente)
+entra já no bloco 1, por decisão do usuário. O backend continua na stack atual: o que os frontends exigirem dele (ex.:
+CORS no ROUTER, link de validação do e-mail apontando para o app) é feito com as versões de hoje, na spec do frontend.
 
 Concluídas:
 
@@ -72,51 +81,71 @@ Concluídas:
 | 021 | [Tradução geral para o inglês](021-traducao-geral-para-ingles.md) (**concluída**, 2026-12-06) | Comentários, configuração, SQL, scripts, testes e collection em inglês (regra "Idioma do projeto"), sem mudança de comportamento; conteúdo do cliente, dados de exemplo e identificadores de contrato ficam (D1–D4) | — (melhoria técnica / idioma, pedido do usuário) | — |
 | 023 | [CEP somente síncrono](023-cep-somente-sincrono.md) (**concluída**, 2026-12-06) | O POSTAL-CODE responde sempre na mesma requisição: removidos o modo assíncrono com `webhook` (202 + POST à URL) e a validação contra SSRF; campo `webhook` antigo ignorado; webhooks do parceiro sem mudança | — (melhoria técnica, pedido do usuário) | — |
 | 025 | [Ids públicos (UUID)](025-ids-publicos-uuid.md) (**concluída**, 2026-12-06) | O id `AUTO_INCREMENT` não sai do banco de cada serviço: coluna `publicId` UUID nas entidades expostas (USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE), rotas/respostas/referências entre serviços com o id público, token `customer:{publicId}` e `X-Customer-Id` UUID | RF011, IMPL015/033 (segurança; achado do usuário) | — |
+| 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) (**concluída**, 2026-12-06) | O ORDER pede a cobrança ao parceiro (`PartnerConnector.requestCharge`), o cliente paga no ambiente do parceiro, o status chega por evento HMAC + reconciliação; estorno pedido ao parceiro; nota fiscal do ingresso emitida pelo parceiro; PAYMENT e INVOICE fora do fluxo padrão (mantidos) | IMPL009 | 003, 016, 022, 025 |
+| 018 | [Consistência do pós-venda](018-consistencia-do-pos-venda.md) (**concluída**, 2026-12-06) | O que sobra depois da 026: MAILER grava `FAILED` em toda falha de envio, nota do parceiro × estorno, pedido pago sem nota do parceiro, **bloqueio distribuído dos jobs `@Scheduled`** (ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 026 |
+| 033 | [Venda com a sessão em andamento e cancelamento pelo cliente](033-venda-tardia-e-cancelamento-pelo-cliente.md) (**concluída**, 2026-12-06) | Venda até 40 min antes do fim da sessão (`endsAt` do parceiro); com o filme começado, só com aceite do cliente e sala ≥ 60% livre; cliente cancela a compra paga em até 15 min com motivo (estorno pelo parceiro); termo 1.3 | IMPL009 | 026, 018 |
 
-### 1. Negócio e funcionamento da plataforma (próximas)
+### 1. Frontends funcionais (urgente, primeiro)
+
+Os frontends usam **só o que o backend já tem** e crescem junto com o bloco 2. **Exceção:** o cadastro do cinema
+(029, etapa 1) é negócio novo e entra aqui porque, sem ele, o produto não pode ser visto inteiro (decisão do usuário,
+2026-12-06). Proposta de identidade visual (paleta, tipografia, componentes, cores do mapa de assentos):
+[`../planning/identidade-visual-frontend.md`](../planning/identidade-visual-frontend.md), a aprovar na spec 014.
+
+| Ordem | Nº | Título | Objetivo | IMPL | Depende de |
+|---|---|---|---|---|---|
+| 1 | 014 | Frontend do cliente final (app CineGate) | App **Flutter** (web primeiro; mobile com o mesmo código depois) sobre as APIs atuais via ROUTER (`APP-WEB` + `cinegate_customer_app`): parceiros e sessões, mapa de assentos (`code`/`status`/`kind`; grade simples até o layout da 009), reserva com contagem dos 10 min, tipos de ingresso, confirmação, pagamento (abre o checkout ou o PIX do parceiro e acompanha o status), venda com o filme começado (aceite) e cancelamento da compra paga com motivo (033), cadastro com termo, CEP e CPF, validação do e-mail, login/refresh, perfil, aceite de termo novo, histórico de pedidos e ingressos. Inclui o que o backend precisar para um app no navegador (CORS no ROUTER, link de validação para o app), scripts para subir o app e a doc de uso | IMPL006/011, RF001, RF007, RF010 (UI) | 015, 026, 033 (concluídas) |
+| 2 | 034 | Frontend do parceiro simulado (Cine Demo) | Telas do **sistema externo simulado** (CINEGATE-PARTNER-SIMULATOR, identidade visual própria, para ficar claro que o cliente saiu da plataforma): **checkout do cartão e página do PIX** onde o cliente paga (a `checkoutUrl` da cobrança passa a abrir essa tela), sessões e mapa da sala, bilheteria, cobranças, estornos e notas, eventos enviados, e os controles de demonstração (criar sessão, injetar falha, tempo de reserva, expirar, reenviar evento) para rodar os cenários das pastas 18–20 pela tela | — (demonstração; spec 022/026) | 014 (visual e base do app), 026 |
+| 3 | 035 | Console de operação da plataforma | Telas do **operador** da plataforma (token `cinegate`, Access-Code de operação): consulta de usuários (clientes finais) e endereços, parceiros, pedidos e eventos do parceiro, e-mails enviados (MAILER), pedidos com nota atrasada ou estorno pendente; base do back-office (recebe a aprovação dos cinemas na 029) | IMPL005/015 (gestão), RF006 (consulta, sem relatórios) | 014 |
+| 4 | 029 | Cadastro do cinema na plataforma (onboarding, **etapa 1**) | O cinema (cliente da plataforma) se cadastra pelo **portal do parceiro** (início do 032): empresa (razão social, CNPJ), responsável e contato com validação do e-mail, cinemas e endereços (CEP), cada cinema com uma **sala padrão** de N assentos (grade retangular: filas × assentos por fila informados no cadastro, com padrão configurável; sem cadastro de salas nesta etapa, decisão do usuário, 2026-12-06), termo do parceiro, dados da integração com o sistema dele (tipo de sistema/conector, URL, chave de acesso); **aprovação pelo operador** no console (035); na aprovação, a plataforma cria o parceiro no PARTNER-INTEGRATION e emite as credenciais (client OAuth2 `partner`, Access-Code com `partnerCode`, segredo HMAC dos eventos), exibidas uma vez; parceiro aprovado aparece no app (014) para venda. Dados do responsável seguem a LGPD (cifra/máscara como na 016). Hoje o parceiro de demonstração nasce por seed | — (onboarding; análise 0002) | 014, 034, 035 |
+
+Etapa 2 da 029 (no bloco 2, depois da 009 e da 030): cadastro das salas reais pelo estúdio (009), substituindo a sala padrão, escolha do plano (030) e rotação das
+credenciais pelo próprio parceiro.
+
+Por que esta ordem: **014** primeiro porque é a jornada do produto (cadastro → compra → ingresso) e define a base
+visual e técnica do Flutter; **034** logo depois, porque sem o checkout do parceiro a compra não fecha pela tela;
+**035** dá ao operador onde acompanhar a plataforma e aprovar cadastros; **029 (etapa 1)** fecha o ciclo: um cinema
+novo se cadastra, é aprovado, aparece no app e vende.
+
+### 2. Regras de negócio e requisitos funcionais (urgente, em seguida)
 
 Ordem aprovada pelo usuário em 2026-12-06 (a partir da [análise 0002](../business/analise-0002.md), com os números
-renumerados; 019, 020, 016 e 022 concluídas ficam no histórico acima e na tabela "Concluídas").
+renumerados). Concluídas neste bloco: 026, 018 e 033 (ficam no fim da tabela "Concluídas"). Toda spec abaixo inclui
+as telas afetadas nos frontends do bloco 1.
 
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
-| 1 | 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) (**concluída**, 2026-12-06) | O ORDER pede a cobrança ao parceiro (`PartnerConnector.requestCharge`), o cliente paga no ambiente do parceiro, o status chega por evento HMAC + reconciliação; estorno pedido ao parceiro; nota fiscal do ingresso emitida pelo parceiro; PAYMENT e INVOICE fora do fluxo padrão (mantidos) | IMPL009 | 003, 016, 022, 025 |
-| 2 | 018 | Consistência do pós-venda (revista) | O que sobra depois da 026: MAILER grava `FAILED` em toda falha de envio, nota do parceiro × estorno, pedido pago sem nota do parceiro, **bloqueio distribuído dos jobs `@Scheduled`** (ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 026 |
-| 3 | 024 | Serviço de auditoria (CINEGATE-AUDIT) | Auditoria da plataforma: exclusão dos dados do usuário (exigida pela 017), acessos a dado pessoal (migra os `personal_data_access_log` do USERS e do INVOICE) e outras ações sensíveis; append-only, sem dado pessoal, gravação por rotas `/internal/`; desenho no `BACKLOG.md` | IMPL015/033 | 016 |
-| 3 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos, exportação e exclusão da conta (art. 18 da LGPD), limpeza de dados órfãos; a exclusão afeta **todos os serviços** com dado do usuário (por API ou evento) e fica registrada no CINEGATE-AUDIT (decisão do usuário, 2026-12-06; ver `AGENTS.md`) | IMPL005/015 | 015, 016, 024 |
-| 4 | 027 | Idioma do cliente (i18n) | Idioma preferido na conta; textos do cliente (e-mails, termo, ingresso, comprovante) em recursos por idioma, padrão pt-BR (BACKLOG "Idioma do cliente") | — | 017 |
-| 5 | 008 | Catálogo e modelo de integração do parceiro | **Decisões primeiro:** modelo híbrido (`connectorType=PLATFORM`) e hierarquia parceiro → cinemas → salas. Depois: catálogo canônico de filmes, vínculo das sessões dos parceiros, consulta "filme → cinemas → sessões"; fecha a questão aberta 1 (catálogo e sessões) | IMPL008/014 | 003 |
-| 6 | 009 | Salas, sessões e disponibilidade | Novo serviço **CINEGATE-ROOM-EDITOR** (faixa 12000–12099): estúdio de salas, biblioteca de modelos (compartilhamento obrigatório e anônimo), importação de planta por imagem com IA e vínculo dos códigos com o sistema do parceiro; **layout da sala** (geometria, `layoutVersion`, evento `ROOM_LAYOUT_CHANGED`) separado da **disponibilidade por sessão** (contrato atual + `BLOCKED`); gestão hospedada para parceiros sem sistema (ver BACKLOG "Estúdio de salas" e "Layout da sala para o mapa de assentos") | IMPL007 | 008 |
-| 7 | 028 | Ingresso PDF/QR, comprovante e check-in | Ingresso com QR (só o código) e PDF sob demanda, resumo da compra e **comprovante simbólico verificável** (dados de pagamento informados pelo parceiro, 026), no idioma do cliente; check-in pelo parceiro sem dado pessoal (`ISSUED → USED`, `CANCELED`); junta os itens do BACKLOG "Ingresso em PDF/QR" | IMPL009 | 026, 027 |
-| 8 | 029 | Onboarding do parceiro | Autocadastro (cinemas, salas, integração e plano), aprovação pela plataforma, emissão e rotação das credenciais (client OAuth2, Access-Code, API key, segredo HMAC) | — | 008, 009 |
-| 9 | 010 | Promoções e cupons | Cupons no pedido; quem paga o desconto (se for a plataforma, vira crédito na fatura) | IMPL012 | 008 |
-| 9 | 011 | Relatórios | Vendas, ocupação e desempenho por parceiro; recurso de plano/premium | IMPL010 | 008, 009, 028 |
-| 10 | 030 | Planos e faturamento | Planos e recursos premium, assinatura do parceiro, **medição** (mensalidade + taxa por ingresso + premium), fechamento da fatura e nota da plataforma ao parceiro (CINEGATE-INVOICE); decidir o destino do RULES | — | 026, 029, 011 |
-| 10 | 031 | Cobrança da fatura | Emissão da cobrança, vencimento, baixa do pagamento, inadimplência (bloqueio de premium/vendas) | — | 030 |
-| 11 | 014 | Frontend do cliente final | Aplicação **Flutter** (web e mobile; decisão do usuário, 2026-12-06): jornada "filme primeiro", carrinho só no frontend (BACKLOG), conta, compra, mapa de assentos, ingresso com QR | IMPL006/011 | 008, 009, 017, 027, 028 |
-| 11 | 032 | Portal do parceiro | Frontend do parceiro: onboarding, estúdio de salas, sessões hospedadas, check-in, relatórios, fatura | — | 029, 030, 011 |
+| 4 | 024 | Serviço de auditoria (CINEGATE-AUDIT) | Auditoria da plataforma: exclusão dos dados do usuário (exigida pela 017), acessos a dado pessoal (migra os `personal_data_access_log` do USERS e do INVOICE) e outras ações sensíveis; append-only, sem dado pessoal, gravação por rotas `/internal/`; desenho no `BACKLOG.md`; consulta no console (035) | IMPL015/033 | 016 |
+| 5 | 017 | Autoatendimento da conta e direitos do titular (LGPD) | Recuperação e troca de senha, troca de e-mail com nova validação, histórico de pedidos, exportação e exclusão da conta (art. 18 da LGPD), limpeza de dados órfãos; a exclusão afeta **todos os serviços** com dado do usuário (por API ou evento) e fica registrada no CINEGATE-AUDIT (decisão do usuário, 2026-12-06; ver `AGENTS.md`); telas no app (014) | IMPL005/015 | 015, 016, 024 |
+| 6 | 027 | Idioma do cliente (i18n) | Idioma preferido na conta; textos do cliente (e-mails, termo, ingresso, comprovante **e o app**) em recursos por idioma, padrão pt-BR (BACKLOG "Idioma do cliente") | — | 017 |
+| 7 | 008 | Catálogo e modelo de integração do parceiro | **Decisões primeiro:** modelo híbrido (`connectorType=PLATFORM`) e hierarquia parceiro → cinemas → salas. Depois: catálogo canônico de filmes, vínculo das sessões dos parceiros, consulta "filme → cinemas → sessões" (jornada "filme primeiro" no app); fecha a questão aberta 1 (catálogo e sessões) | IMPL008/014 | 003 |
+| 8 | 009 | Salas, sessões e disponibilidade | Novo serviço **CINEGATE-ROOM-EDITOR** (faixa 12000–12099): estúdio de salas, biblioteca de modelos (compartilhamento obrigatório e anônimo), importação de planta por imagem com IA e vínculo dos códigos com o sistema do parceiro; **layout da sala** (geometria, `layoutVersion`, evento `ROOM_LAYOUT_CHANGED`) separado da **disponibilidade por sessão** (contrato atual + `BLOCKED`); mapa de assentos desenhado no app; gestão hospedada para parceiros sem sistema (ver BACKLOG "Estúdio de salas" e "Layout da sala para o mapa de assentos") | IMPL007 | 008 |
+| 9 | 028 | Ingresso PDF/QR, comprovante e check-in | Ingresso com QR (só o código) e PDF sob demanda, resumo da compra e **comprovante simbólico verificável** (dados de pagamento informados pelo parceiro, 026), no idioma do cliente; check-in pelo parceiro sem dado pessoal (`ISSUED → USED`, `CANCELED`; ingresso de pedido `REFUNDED` não entra, 033); junta os itens do BACKLOG "Ingresso em PDF/QR" | IMPL009 | 026, 027 |
+| 10 | 029 | Onboarding do parceiro, **etapa 2** | Cadastro das salas reais pelo estúdio (009), no lugar da sala padrão da etapa 1, escolha do plano (depois da 030) e rotação das credenciais pelo parceiro no portal; a etapa 1 (cadastro, aprovação, credenciais) está no bloco 1 | — | 029 (etapa 1), 008, 009 |
+| 11 | 010 | Promoções e cupons | Cupons no pedido; quem paga o desconto (se for a plataforma, vira crédito na fatura) | IMPL012 | 008 |
+| 11 | 011 | Relatórios | Vendas, ocupação e desempenho por parceiro; recurso de plano/premium | IMPL010 | 008, 009, 028 |
+| 12 | 030 | Planos e faturamento | Planos e recursos premium, assinatura do parceiro, **medição** (mensalidade + taxa por ingresso + premium), fechamento da fatura e nota da plataforma ao parceiro (CINEGATE-INVOICE); decidir o destino do RULES | — | 026, 029, 011 |
+| 12 | 031 | Cobrança da fatura | Emissão da cobrança, vencimento, baixa do pagamento, inadimplência (bloqueio de premium/vendas) | — | 030 |
+| 13 | 032 | Portal do parceiro | Frontend do parceiro **real** (o 034 é o sistema simulado): onboarding, estúdio de salas, sessões hospedadas, check-in, relatórios, fatura | — | 029, 030, 011, 035 |
 
 Por que esta ordem:
-1. **026** primeiro: corrige o fluxo de venda que já existe (a plataforma cobra hoje, contra a decisão de 2026-12-06), e
-   tudo o que vem depois (ingresso, comprovante, check-in, medição da taxa) depende de "pago informado pelo parceiro".
-2. **018** depois da 026, porque metade dela (estorno na adquirente da plataforma) deixa de existir.
-3. **024 → 017** completam a conta do cliente e os direitos do titular.
-4. **027** (idioma) antes do ingresso/comprovante, para eles já nascerem em recursos por idioma.
-5. **008 → 009** são o núcleo do produto (RF002–RF004); **028** e **029** fecham a operação com o parceiro.
-6. **010/011** crescem sobre pedido, catálogo e sessões; **030/031** precisam de plano (029), relatórios (011) e fatos
+1. **024 → 017** completam a conta do cliente e os direitos do titular.
+2. **027** (idioma) antes do ingresso/comprovante, para eles já nascerem em recursos por idioma.
+3. **008 → 009** são o núcleo do produto (RF002–RF004); **028** e **029 (etapa 2)** fecham a operação com o parceiro.
+4. **010/011** crescem sobre pedido, catálogo e sessões; **030/031** precisam de plano (029), relatórios (011) e fatos
    de venda confiáveis (026, 028).
-7. **014/032** (frontends) por último no negócio: precisam do catálogo, das sessões e do ingresso para ter o que mostrar.
+5. **032** (portal do parceiro real) no fim do bloco: precisa do onboarding, da fatura e dos relatórios.
 
-### 2. Evolução técnica e modernização (por último)
+### 3. Evolução técnica e modernização (por último)
 
 | Ordem | Nº | Título | Objetivo | IMPL | Depende de |
 |---|---|---|---|---|---|
-| 12 | 004 | Upgrade de stack (**caminho A**, decidido em 2026-12-04) | Upgrade conservador: Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, **mantendo Eureka, Zuul (com o `AccessControlRouterFilter`), Ribbon/Hystrix e o Spring Security OAuth2 legado**. Sem mudança de contrato HTTP nem de código de erro; aceite = os 577 testes e a collection Bruno completa (108/108) iguais antes e depois, um serviço por vez, em branch própria. Troca do Zuul/OAuth2 fora desta spec (BACKLOG; OAuth2 → 006) | IMPL002/003 | 002 |
-| 13 | 006 | Autenticação JWT | Tokens JWT assinados (com rotação de chave) e validação local no ROUTER, mantendo Access-Code | IMPL005/015 | 004 |
-| 14 | 013 | Segurança | HTTPS, OWASP (XSS/CSRF/SQLi), cookies seguros, rotação de segredos, backup/restore, monitoramento de segurança; usuário MySQL por serviço, se não entrar na 016 (D4) | IMPL015/033 | 006; recebe da 016 a cifra do CPF no USERS e a rotação de chaves |
-| 15 | 005 | API-first | Contratos OpenAPI YAML por serviço + openapi-generator (interfaces/DTOs); substituir springdoc gerado | IMPL026 | 004 |
-| 16 | 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs; atualizar a previsão de hardware (`resources/planning/requisitos-de-hardware.md`, +1–2 GB de observabilidade) | IMPL017/031/032/035 | 004 |
-| 17 | 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s; transformar a previsão de Kubernetes de `resources/planning/requisitos-de-hardware.md` em requests/limits medidos; bancos conforme `resources/planning/arquitetura-de-dados.md`: 4 grupos de instâncias gerenciadas (Acesso, Clientes, Vendas, Apoio) com primário + réplica e failover, fora do cluster; usuário por serviço; pools dimensionados por réplicas | IMPL016/027–030/036 | 004, 007 (recomendado), 013 (HTTPS) |
+| 14 | 004 | Upgrade de stack (**caminho A**, decidido em 2026-12-04) | Upgrade conservador: Java 11 + Spring Boot 2.3.x + Spring Cloud Hoxton, **mantendo Eureka, Zuul (com o `AccessControlRouterFilter`), Ribbon/Hystrix e o Spring Security OAuth2 legado**. Sem mudança de contrato HTTP nem de código de erro; aceite = os 577 testes e a collection Bruno completa (108/108) iguais antes e depois, um serviço por vez, em branch própria. Troca do Zuul/OAuth2 fora desta spec (BACKLOG; OAuth2 → 006) | IMPL002/003 | 002 |
+| 15 | 006 | Autenticação JWT | Tokens JWT assinados (com rotação de chave) e validação local no ROUTER, mantendo Access-Code | IMPL005/015 | 004 |
+| 16 | 013 | Segurança | HTTPS, OWASP (XSS/CSRF/SQLi), cookies seguros, rotação de segredos, backup/restore, monitoramento de segurança; usuário MySQL por serviço, se não entrar na 016 (D4) | IMPL015/033 | 006; recebe da 016 a cifra do CPF no USERS e a rotação de chaves |
+| 17 | 005 | API-first | Contratos OpenAPI YAML por serviço + openapi-generator (interfaces/DTOs); substituir springdoc gerado | IMPL026 | 004 |
+| 18 | 007 | Observabilidade | Prometheus + Grafana (docker), dashboards por serviço; avaliar OpenTelemetry para métricas/traces/logs; atualizar a previsão de hardware (`resources/planning/requisitos-de-hardware.md`, +1–2 GB de observabilidade) | IMPL017/031/032/035 | 004 |
+| 19 | 012 | Containerização e ambientes | Imagens Docker por serviço, compose completo, homologação, manifests K8s; transformar a previsão de Kubernetes de `resources/planning/requisitos-de-hardware.md` em requests/limits medidos; bancos conforme `resources/planning/arquitetura-de-dados.md`: 4 grupos de instâncias gerenciadas (Acesso, Clientes, Vendas, Apoio) com primário + réplica e failover, fora do cluster; usuário por serviço; pools dimensionados por réplicas | IMPL016/027–030/036 | 004, 007 (recomendado), 013 (HTTPS) |
 
 Por que esta ordem: **004** é a base das demais (Java 11). **006 → 013** fecham segurança (JWT, HTTPS, OWASP,
 segredos), que é a parte técnica com mais impacto para o negócio. **005** (API-first) reescreve contratos já
