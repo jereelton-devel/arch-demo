@@ -25,6 +25,10 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
 - `/admin/**` → Spring Boot Admin do CINEGATE-DISCOVERY (spec 038): atalho no filtro, sem Access-Code, token nem status
   check; a proteção é o basic auth do discovery (o mesmo login do Eureka). Só `/admin` e `/admin/...` (ex.:
   `/administrator` segue o fluxo normal) e com as mesmas proteções de path (`50008`).
+- `EventStreamResponseFilter` (spec 038), filtro `post` logo antes do `SendResponseFilter` do Zuul: em respostas
+  `text/event-stream` (Server-Sent Events, como as atualizações ao vivo do Spring Boot Admin) envia os headers na hora
+  e faz o `flush` a cada leitura. O `SendResponseFilter` copia sem `flush`, e os eventos ficavam presos no buffer do
+  Tomcat. As demais respostas não mudam.
 
 ## Access-Codes (seed)
 `XYZ-123`/`XYZ-456` (operador, todas as rotas), `PTN-CINE-DEMO` e `PTN-CINE-CENTRO` (parceiros, só `/partners`;
@@ -42,8 +46,10 @@ Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do servi
 `50008`–`50014` (regras acima).
 
 ## Testes
-77 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados; o `CorsFilter`
-(`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços descartados).
+87 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
+`/admin`, spec 038); o `CorsFilter` (`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços
+descartados); o `EventStreamResponseFilter` (`EventStreamResponseFilterTest`: headers enviados antes do primeiro
+evento e `flush` a cada leitura, numa resposta que só entrega ao cliente no `flush`, como o Tomcat).
 
 ## Pontos de atenção
 - Zuul e Spring Cloud Finchley.M9 estão fora de suporte; a spec 004 (caminho A) mantém o Zuul (Hoxton).

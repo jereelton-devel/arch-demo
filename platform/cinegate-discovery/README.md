@@ -27,7 +27,7 @@ Admin (`AdminServerTest`: UI e API em `/admin` só com o login, base relativa, E
 ## Pontos de atenção
 - Instância única, sem modo cluster. O `fetchRegistry=true` existe para o Spring Boot Admin enxergar os serviços.
 - O Admin guarda os eventos em memória: o histórico do painel começa a cada subida do discovery.
-- Pelo ROUTER, o painel não se atualiza sozinho: o Zuul 1 não faz `flush` dos eventos SSE do Admin (BACKLOG). Direto
-  em `:33000/admin`, atualiza ao vivo.
+- As atualizações ao vivo do painel são Server-Sent Events; pelo ROUTER, passam pelo `EventStreamResponseFilter`
+  (spec 038), que faz o `flush` a cada evento.
 - O CINEGATE-PARTNER-SIMULATOR não aparece no painel: é o sistema externo do parceiro, fora do Eureka (spec 038, D3).
 - Futuro (spec 012): em Kubernetes, avaliar se o Eureka continua ou se o DNS do cluster substitui (fora da 004, que mantém o Eureka).

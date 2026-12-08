@@ -116,8 +116,6 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   (INVOICE) são simulados; PAYMENT e INVOICE estão fora do fluxo de compra desde a spec 026.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
 - Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
-- Spring Boot Admin pelo ROUTER não se atualiza sozinho (o Zuul 1 não faz `flush` dos eventos SSE); direto em
-  `:33000/admin`, atualiza ao vivo → `BACKLOG.md` (spec 038).
 - A operação da plataforma ainda não tem tela → spec 035, urgente (bloco 1). O back-office do Cine Demo (034) usa a
   `X-Api-Key` digitada, sem login de operador do cinema (portal real na 032). App do cliente só web (mobile no BACKLOG), com o
   token no `localStorage` e o segredo do client no app (spec 014, D4; PKCE/cookies no BACKLOG). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem

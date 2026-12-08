@@ -1013,9 +1013,9 @@ Bruno 14.
 - O operador vê todos os serviços registrados no Eureka, com o status de cada um
 - O operador abre um serviço e vê a saúde com detalhes (banco, disco, Eureka), as informações e as métricas
 
-**Situação:** ✅ spec 038. Pelo ROUTER o painel não se atualiza sozinho (recarregar); direto, atualiza ao vivo
-(BACKLOG). Abas de env, loggers e threads vazias: o actuator dos serviços expõe só `health,info,metrics,prometheus`.
-**Cobertura:** Fluxo `AdminServerTest` (discovery), `AccessControlRouterFilterTest`/`FlowTest` (atalho `/admin`) ·
+**Situação:** ✅ spec 038. O painel se atualiza ao vivo, pelo ROUTER ou direto. Abas de env, loggers e threads vazias: o actuator dos serviços expõe só `health,info,metrics,prometheus`.
+**Cobertura:** Fluxo `AdminServerTest` (discovery), `AccessControlRouterFilterTest`/`FlowTest` (atalho `/admin`),
+`EventStreamResponseFilterTest` (eventos ao vivo pelo ROUTER) ·
 Bruno 23 · Tela `evidencias/038/`.
 
 **Como testar:**
@@ -1023,7 +1023,7 @@ Bruno 23 · Tela `evidencias/038/`.
 1. Abra `http://localhost:33001/admin` e entre com o login do Eureka.
 2. Confira a lista: 12 aplicações, todas UP, inclusive o CINEGATE-DISCOVERY.
 3. Clique em CINEGATE-USERS → Details: Info e Health (db, diskSpace, discoveryComposite); depois Metrics.
-4. Abra `http://localhost:33000/admin` (direto) e pare um serviço
+4. Com o painel aberto, pare um serviço
    (`kill $(cat resources/support/.run/cinegate-mailer.pid)`): o status muda sozinho em segundos. Suba-o de novo com
    `resources/support/scripts/start-all.sh`.
 5. Bruno: `23 Admin`.

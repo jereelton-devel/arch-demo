@@ -266,8 +266,7 @@ Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demon
 O Spring Boot Admin (spec 038) roda dentro do CINEGATE-DISCOVERY e descobre os serviços pelo Eureka. Como o actuator
 dos serviços expõe só `health`, `info`, `metrics` e `prometheus`, as abas de env, loggers e threads ficam vazias.
 O CINEGATE-PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka).
-Pelo ROUTER, o painel mostra o estado do momento em que abriu (recarregue para atualizar): o Zuul não repassa os
-eventos ao vivo (SSE) do Admin, ver `BACKLOG.md`. Para acompanhar ao vivo, use o acesso direto em `:33000/admin`. Prometheus e Grafana estão
+O painel se atualiza ao vivo também pelo ROUTER (eventos SSE repassados pelo `EventStreamResponseFilter`). Prometheus e Grafana estão
 na spec 007.
 
 **Swagger UI** (pelo ROUTER, exceto o simulador). As chamadas da plataforma exigem `Authorization: Bearer` e

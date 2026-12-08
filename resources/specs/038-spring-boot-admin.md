@@ -61,6 +61,8 @@ detalhes, informações e métricas).
   `/admin/...` (ex.: `/administrator` continua no fluxo normal).
 - [x] R6 — A UI funciona pelo ROUTER. ~~`spring.boot.admin.ui.public-url`~~: a propriedade só existe a partir do Admin
   2.1; na 2.0.6 a UI usa base relativa (`<base href="/admin/">`), que já resolve pelo ROUTER (ver Riscos e decisões).
+- [x] R8 — (pedido do usuário depois da conclusão, 2026-12-08) As atualizações ao vivo do painel (Server-Sent Events)
+  chegam também pelo ROUTER: filtro `post` `EventStreamResponseFilter`, só para `text/event-stream`.
 - [x] R7 — Exposição do actuator dos serviços conforme a decisão D2 (a): a regra `health,info,metrics,prometheus` fica; nenhum serviço muda.
 
 ## Contratos
@@ -134,7 +136,7 @@ detalhes, informações e métricas).
 | 2026-12-08 | Seguir o desenho do `spring-boot-admin-demo` | Decisão do usuário |
 | 2026-12-08 | SBA 2.0.x, não 2.1.x | O 2.1 exige Boot 2.1; a stack (Boot 2.0.1) não sobe |
 | 2026-12-08 | Risco R-SSE: a UI usa Server-Sent Events (`/admin/instances/events`); pelo Zuul (Finchley.M9) a resposta pode ficar presa no buffer ou cair no timeout do Hystrix/Ribbon | Verificar no passo 5. Se falhar, ajustar o timeout da rota `admin` ou documentar o acesso direto em `:33000/admin` como principal |
-| 2026-12-08 | **R-SSE confirmado:** pelo ROUTER, o stream SSE não entrega nem os headers em 75 s (direto, o `:ping` chega em segundos). Causa: o `SendResponseFilter` do Zuul 1 copia a resposta sem `flush`, e os eventos ficam no buffer de 8 KB do Tomcat. Timeout não resolve. A UI abre pelo ROUTER com o estado do momento (as listas vêm por JSON), mas não se atualiza sozinha | Documentado: pelo ROUTER, recarregar a página; acesso direto `:33000/admin` para acompanhar ao vivo. Correção (filtro `post` com `flush` para `text/event-stream`) no `BACKLOG.md`, a decidir pelo usuário |
+| 2026-12-08 | **R-SSE confirmado:** pelo ROUTER, o stream SSE não entrega nem os headers em 75 s (direto, o `:ping` chega em segundos). Causa: o `SendResponseFilter` do Zuul 1 copia a resposta sem `flush`, e os eventos ficam no buffer de 8 KB do Tomcat. Timeout não resolve. A UI abre pelo ROUTER com o estado do momento (as listas vêm por JSON), mas não se atualiza sozinha | Primeiro documentado (recarregar pelo ROUTER) e levado ao BACKLOG; **corrigido no mesmo dia a pedido do usuário** com o `EventStreamResponseFilter` (R8) |
 | 2026-12-08 | Risco das dependências: o Admin 2.0.6 traz WebFlux/reactor-netty e Thymeleaf | `dependency:tree` conferido: o servlet continua sendo o Tomcat 8.5.29 (com web + webflux, o Boot escolhe o servlet); Eureka inalterado (`AdminServerTest.eurekaKeepsWorkingNextToTheAdmin` + `SecurityConfigTest`) |
 | 2026-12-08 | `spring.boot.admin.ui.public-url` do demo não existe na linha 2.0 | Removida; a base relativa `/admin/` funciona direto e pelo ROUTER (teste `adminUiUsesARelativeBaseSoItWorksThroughTheRouter`) |
 | 2026-12-08 | `eureka.client.fetchRegistry=true` no discovery (antes `false`, "instância única") | O Admin descobre as aplicações pelo `DiscoveryClient`, que precisa do registro buscado (como no demo) |
@@ -152,3 +154,7 @@ detalhes, informações e métricas).
 | 2026-12-08 | Collection Bruno completa (pastas 01–23), runner mínimo em Node | 349 requisições / 750 asserts: 1 falha de ambiente (`22 .../Media Is Served With CORS`: os containers dos frontends tinham sido parados pelo `stop-all.sh`); com o `start-app.sh --no-build`, a pasta 22 passou (22/22). Pasta 23: 5/5 |
 | 2026-12-08 | Memória medida: discovery 432 MB de RSS (antes 351), 101 threads, metaspace 79 MB | `requisitos-de-hardware.md` atualizado |
 | 2026-12-08 | Docs: README (Acessos pelo navegador, tabela de serviços), READMEs do discovery e do ROUTER, `AGENTS.md` (tabela e exceção ao portão), ESTADO-ATUAL, ROADMAP (prioridade 0), CASOS-DE-USO (UC-0068), BACKLOG (SSE pelo ROUTER), ATUALIZACOES-PENDENTES (SB1–SB2), skill `run-local`, Postman regenerada | — |
+| 2026-12-08 | Commit `63b287b` (Admin no discovery, atalho `/admin`) | — |
+| 2026-12-08 | R8, a pedido do usuário: `EventStreamResponseFilter` no ROUTER (filtro `post`, ordem `SEND_RESPONSE_FILTER_ORDER - 1`): para `text/event-stream` sem gzip, escreve os headers, `flushBuffer()` e copia o stream com `flush` a cada leitura; fecha o stream do serviço e esvazia o contexto (o `SendResponseFilter` não roda). Demais respostas inalteradas | `EventStreamResponseFilterTest` (6 testes; sem o `flush`, o teste do defeito falha); ROUTER: 87 testes verdes |
+| 2026-12-08 | Verificação no ar: pelo ROUTER, headers na hora e `:ping` a cada poucos segundos; com o stream aberto, o MAILER derrubado chegou como `UNKNOWN` em ~16 s; a UI aberta pelo ROUTER com o MAILER fora passou sozinha a "12 aplicações, all up" quando ele voltou, sem recarregar | Captura `evidencias/038/04-atualizacao-ao-vivo-pelo-router.png` |
+| 2026-12-08 | Collection Bruno completa com o `EventStreamResponseFilter` no ar | 349 requisições / 750 asserts, 0 falhas |
