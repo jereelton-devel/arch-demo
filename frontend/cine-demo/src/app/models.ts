@@ -180,4 +180,8 @@ export interface DemoSettings {
   /** Cinema of the key used (spec 036: one simulator serves several cinemas). */
   cinemaCode?: string;
   cinemaName?: string;
+  /** Where the cinema of the key is: shown next to the name, so the key in use is clear. */
+  cinemaDistrict?: string | null;
+  cinemaCity?: string | null;
+  cinemaState?: string | null;
 }

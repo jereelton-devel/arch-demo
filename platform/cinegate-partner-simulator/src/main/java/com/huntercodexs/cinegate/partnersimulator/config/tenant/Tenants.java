@@ -33,10 +33,21 @@ public class Tenants {
                    @Value("${partner.platform.client-id:}") String clientId,
                    @Value("${partner.platform.client-secret:}") String clientSecret,
                    @Value("${partner.platform.access-code:}") String accessCode,
-                   @Value("${partner.platform.webhook-secret:}") String webhookSecret) {
-        this(new Tenant(code, name, apiKey, clientId, clientSecret, accessCode, webhookSecret),
+                   @Value("${partner.platform.webhook-secret:}") String webhookSecret,
+                   @Value("${partner.district:}") String district,
+                   @Value("${partner.city:}") String city,
+                   @Value("${partner.state:}") String state) {
+        this(located(new Tenant(code, name, apiKey, clientId, clientSecret, accessCode, webhookSecret),
+                        district, city, state),
                 Binder.get(environment).bind("partner.extra-tenants", Bindable.listOf(Tenant.class))
                         .orElse(Collections.emptyList()));
+    }
+
+    private static Tenant located(Tenant tenant, String district, String city, String state) {
+        tenant.setDistrict(district.isEmpty() ? null : district);
+        tenant.setCity(city.isEmpty() ? null : city);
+        tenant.setState(state.isEmpty() ? null : state);
+        return tenant;
     }
 
     public Tenants(Tenant main, List<Tenant> extra) {

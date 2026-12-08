@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.controller;
 
+import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantTesting;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiExceptionHandler;
@@ -52,7 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class DemoFlowTest {
 
     private static final String API = "/partner-simulator/api";
-    private static final String KEY = "test-api-key";
+    private static final String KEY = TenantTesting.DEMO.getApiKey();
     private static final Instant NOW = Instant.parse("2026-12-06T12:00:00Z");
 
     private ShowtimeService showtimes;
@@ -87,7 +88,7 @@ public class DemoFlowTest {
 
         mvc = MockMvcBuilders.standaloneSetup(demo, showtimeController, reservationController)
                 .addPlaceholderValue("api.prefix", API)
-                .addMappedInterceptors(new String[]{API + "/**"}, new ApiKeyInterceptor(KEY))
+                .addMappedInterceptors(new String[]{API + "/**"}, new ApiKeyInterceptor(TenantTesting.tenants()))
                 .addMappedInterceptors(new String[]{API + "/**"}, new FaultInterceptor(faults, API))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
@@ -350,7 +351,17 @@ public class DemoFlowTest {
                 .andExpect(jsonPath("$.effectiveHoldSeconds").value(600))
                 /*spec 036: the cinema of the key, shown by the back-office*/
                 .andExpect(jsonPath("$.cinemaCode").value("CINE-DEMO"))
-                .andExpect(jsonPath("$.cinemaName").value("Cine Demo"));
+                .andExpect(jsonPath("$.cinemaName").value("Cine Demo"))
+                .andExpect(jsonPath("$.cinemaDistrict").value("Bela Vista"))
+                .andExpect(jsonPath("$.cinemaCity").value("S\u00e3o Paulo"))
+                .andExpect(jsonPath("$.cinemaState").value("SP"));
+
+        /*the other cinema of the simulator: its own name and city*/
+        mvc.perform(get(API + "/demo/settings").header("X-Api-Key", TenantTesting.CENTRO.getApiKey()))
+                .andExpect(jsonPath("$.cinemaName").value("Cine Demo Centro"))
+                .andExpect(jsonPath("$.cinemaDistrict").value("Centro"))
+                .andExpect(jsonPath("$.cinemaCity").value("Rio de Janeiro"))
+                .andExpect(jsonPath("$.cinemaState").value("RJ"));
 
         mvc.perform(json(put(API + "/demo/settings"), "{\"holdSeconds\":3}"))
                 .andExpect(status().isOk())

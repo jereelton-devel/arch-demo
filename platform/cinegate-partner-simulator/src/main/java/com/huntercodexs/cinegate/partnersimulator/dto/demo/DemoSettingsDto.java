@@ -26,4 +26,16 @@ public class DemoSettingsDto {
     @Schema(description = "Name of the cinema of the X-Api-Key used (answer only)", example = "Cine Demo",
             accessMode = Schema.AccessMode.READ_ONLY)
     private String cinemaName;
+
+    @Schema(description = "District of the cinema of the X-Api-Key used (answer only)", example = "Bela Vista",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private String cinemaDistrict;
+
+    @Schema(description = "City of the cinema of the X-Api-Key used (answer only)", example = "São Paulo",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private String cinemaCity;
+
+    @Schema(description = "State (UF) of the cinema of the X-Api-Key used (answer only)", example = "SP",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    private String cinemaState;
 }

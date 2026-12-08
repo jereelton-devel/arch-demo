@@ -183,6 +183,9 @@ public class DemoController {
         if (TenantContext.current() != null) {
             dto.setCinemaCode(TenantContext.current().getCode());
             dto.setCinemaName(TenantContext.current().getName());
+            dto.setCinemaDistrict(TenantContext.current().getDistrict());
+            dto.setCinemaCity(TenantContext.current().getCity());
+            dto.setCinemaState(TenantContext.current().getState());
         }
         return dto;
     }

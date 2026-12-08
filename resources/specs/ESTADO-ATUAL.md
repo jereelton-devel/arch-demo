@@ -61,7 +61,7 @@
   Back-office com a `X-Api-Key`: sessões e mapa da sala, bilheteria, reservas, cobranças (aprovar, recusar, atrasar,
   emitir nota), eventos (reenvio e envio perturbado) e controles de demonstração. Fala direto com o simulador (CORS
   `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
-  ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave. 41
+  ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave com a cidade. 45
   testes (`ng test`, Vitest + jsdom).
 - Dois cinemas de demonstração (spec 036): **Cine Demo** (São Paulo – SP, `PTN-CINE-DEMO`) e **Cine Demo Centro** (Rio de
   Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`), servidos pelo mesmo simulador como
@@ -94,7 +94,7 @@
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
 | Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-07, spec 036 concluída) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
-| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-07, spec 036) |
+| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
 | Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 344 requisições / 740 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 

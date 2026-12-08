@@ -20958,6 +20958,10 @@
            "pm.test(\"CINE-CENTRO\", function () {",
            "  pm.expect(pm.response.json().cinemaCode).to.eql(\"CINE-CENTRO\");",
            "  pm.expect(pm.response.json().cinemaName).to.eql(\"Cine Demo Centro\");",
+           "});",
+           "pm.test(\"where the cinema is\", function () {",
+           "  pm.expect(pm.response.json().cinemaCity).to.eql(\"Rio de Janeiro\");",
+           "  pm.expect(pm.response.json().cinemaState).to.eql(\"RJ\");",
            "});"
           ]
          }
@@ -20982,7 +20986,7 @@
           "settings"
          ]
         },
-        "description": "The back-office of the Cine Demo shows the cinema of the key used."
+        "description": "The back-office of the Cine Demo shows the cinema of the key used and where it is (district, city and state)."
        },
        "response": []
       },

@@ -10,6 +10,15 @@ public final class TenantTesting {
     public static final Tenant CENTRO = new Tenant("CINE-CENTRO", "Cine Demo Centro", "centro-key", "centro-client",
             "centro-secret", "PTN-CINE-CENTRO", "centro-webhook-secret");
 
+    static {
+        DEMO.setDistrict("Bela Vista");
+        DEMO.setCity("S\u00e3o Paulo");
+        DEMO.setState("SP");
+        CENTRO.setDistrict("Centro");
+        CENTRO.setCity("Rio de Janeiro");
+        CENTRO.setState("RJ");
+    }
+
     private TenantTesting() {
     }
 

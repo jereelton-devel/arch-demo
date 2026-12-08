@@ -49,10 +49,17 @@ public class TenantsTest {
                 .withProperty("partner.extra-tenants[0].code", "CINE-CENTRO")
                 .withProperty("partner.extra-tenants[0].name", "Cine Demo Centro")
                 .withProperty("partner.extra-tenants[0].api-key", "centro-key")
-                .withProperty("partner.extra-tenants[0].access-code", "PTN-CINE-CENTRO");
+                .withProperty("partner.extra-tenants[0].access-code", "PTN-CINE-CENTRO")
+                .withProperty("partner.extra-tenants[0].city", "Rio de Janeiro")
+                .withProperty("partner.extra-tenants[0].state", "RJ");
         Tenants fromProperties = new Tenants(environment, "CINE-DEMO", "Cine Demo", "demo-key", "c", "s", "PTN-CINE-DEMO",
-                "w");
+                "w", "Bela Vista", "S\u00e3o Paulo", "SP");
         assertEquals(2, fromProperties.all().size());
+        /*where each cinema is, shown in the back-office*/
+        assertEquals("S\u00e3o Paulo", fromProperties.main().getCity());
+        assertEquals("Bela Vista", fromProperties.main().getDistrict());
+        assertEquals("RJ", fromProperties.byCode("CINE-CENTRO").get().getState());
+        assertNull(fromProperties.byCode("CINE-CENTRO").get().getDistrict());
         assertEquals("PTN-CINE-CENTRO", fromProperties.byApiKey("centro-key").get().getAccessCode());
         assertEquals("Tenant[CINE-CENTRO]", fromProperties.byCode("CINE-CENTRO").get().toString());
     }

@@ -22,8 +22,12 @@ tests {
     expect(res.body.cinemaCode).to.equal("CINE-CENTRO");
     expect(res.body.cinemaName).to.equal("Cine Demo Centro");
   });
+  test("where the cinema is", function () {
+    expect(res.body.cinemaCity).to.equal("Rio de Janeiro");
+    expect(res.body.cinemaState).to.equal("RJ");
+  });
 }
 
 docs {
-  The back-office of the Cine Demo shows the cinema of the key used.
+  The back-office of the Cine Demo shows the cinema of the key used and where it is (district, city and state).
 }

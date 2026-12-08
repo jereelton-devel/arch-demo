@@ -82,7 +82,8 @@ public/media/     mídia de demonstração dos filmes (spec 036): posters/<slug>
   demonstração para `partner.demo.media-base-url` (padrão `http://localhost:4300/media`). No back-office, o detalhe da
   sessão edita o cartaz e o banner com pré-visualização (`PUT /demo/showtimes/{id}/media`) e a ficha do filme
   (`PUT /demo/showtimes/{id}/movie`, todos os campos opcionais; listas uma por linha), e a barra mostra o cinema
-  da chave usada (Cine Demo com `cine-demo-api-key-0001`, Cine Demo Centro com `cine-centro-api-key-0001`).
+  da chave usada e onde ele fica: "Cinema: Cine Demo · Bela Vista, São Paulo – SP" com `cine-demo-api-key-0001`,
+  "Cinema: Cine Demo Centro · Centro, Rio de Janeiro – RJ" com `cine-centro-api-key-0001`.
 
 - O simulador grava `LocalDateTime` em UTC sem zona: o app lê esses horários como UTC (`parseUtc`) e mostra no fuso
   do navegador.

@@ -24,6 +24,47 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
   `npm test`); **Bruno** = pasta da collection `resources/support/bruno/cinegate`, com a plataforma no ar; **Tela** =
   capturas da verificação no navegador em `evidencias/<spec>/`.
 - **Antes:** ids da matriz antiga (UC1, CP3, VT9...), que specs concluídas e pastas Bruno ainda citam.
+- **Como testar** (casos ✅ e ⚠️): o roteiro manual, passo a passo, e o **Esperado**. Prepare o ambiente antes
+  (seção abaixo).
+
+## Preparação para os testes
+
+1. Suba a plataforma e os frontends (detalhes na skill `run-local`):
+   ```bash
+   docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL + Mailpit
+   resources/support/scripts/start-all.sh                                # serviços + simulador do cinema
+   resources/support/scripts/start-app.sh                                # app :4200 e Cine Demo :4300
+   resources/support/scripts/status.sh                                   # confere que tudo está UP
+   ```
+2. Endereços:
+
+   | O quê | Onde |
+   |---|---|
+   | App CineGate (usuário) | `http://localhost:4200` |
+   | Cine Demo: site, checkout do cartão e banco PIX | `http://localhost:4300`, `/checkout/<id>`, `/pix` |
+   | Cine Demo: back-office do cinema | `http://localhost:4300/admin/login` |
+   | Mailpit (todos os e-mails enviados) | `http://localhost:8025` |
+   | ROUTER (API) | `http://localhost:33001` |
+
+3. Chaves do back-office, uma por cinema:
+
+   | Chave (`X-Api-Key`) | Cinema | Cidade | Endereço | Código na plataforma |
+   |---|---|---|---|---|
+   | `cine-demo-api-key-0001` | Cine Demo (`CINE-DEMO`) | São Paulo – SP | Bela Vista | `PTN-CINE-DEMO` |
+   | `cine-centro-api-key-0001` | Cine Demo Centro (`CINE-CENTRO`) | Rio de Janeiro – RJ | Centro | `PTN-CINE-CENTRO` |
+
+   O back-office mostra o cinema da chave em uso e onde ele fica, no alto à direita: "Cinema: Cine Demo Centro ·
+   Centro, Rio de Janeiro – RJ".
+4. Cartões de teste no checkout: `4111 1111 1111 1111` aprovado; `4000 0000 0000 0002` recusado;
+   `4000 0000 0000 0010` aprovado sem nota (a nota é emitida depois pelo back-office). Validade futura e qualquer CVV.
+5. Conta de usuário: crie a sua pelo app (UC-0003) com um e-mail fictício (`@example.com`); o link de validação chega
+   no Mailpit. Para testes com duas pessoas, use uma janela anônima e uma segunda conta.
+6. Sessões novas: no back-office do Cine Demo, **Sessões** → **Nova sessão** (início, duração, preço, filas). Use uma
+   sessão nova quando o teste vender ou bloquear assentos.
+7. **Controles de demonstração** (back-office → Demonstração): falhas injetadas, tempo de reserva e "Expirar agora".
+   Remova as falhas e volte o tempo de reserva ao padrão ao terminar cada teste.
+8. Bruno: abra `resources/support/bruno/cinegate` no app Bruno, escolha o ambiente `local` e rode a pasta indicada
+   (Run folder). As pastas criam os próprios dados e podem ser repetidas sem resetar o banco.
 
 ## Índice
 
@@ -114,8 +155,32 @@ derivadas do endereço do cinema, sem cadastro próprio (decisão do usuário, 2
 - Cada cinema assina os próprios eventos e a plataforma os aceita com as credenciais dele
 
 **Situação:** ✅ (spec 036: dois cinemas no mesmo simulador, escolhidos pela `X-Api-Key`).
-**Cobertura:** Fluxo `TenantIsolationTest`, `TenantsTest`, `PlatformNotifierTest` · Bruno 22 (03) · Tela 036/11.
+**Cobertura:** Fluxo `TenantIsolationTest`, `TenantsTest`, `PlatformNotifierTest`, `DemoFlowTest`,
+`admin-layout.spec.ts`, `cinema.spec.ts` · Bruno 22 (03) · Tela 036/11, 034/15–16.
 **Antes:** VT8.
+
+**Como testar:**
+
+Os dois cinemas da demonstração (mesma tabela da preparação):
+
+| Chave (`X-Api-Key`) | Cinema | Cidade |
+|---|---|---|
+| `cine-demo-api-key-0001` | Cine Demo | São Paulo – SP (Bela Vista) |
+| `cine-centro-api-key-0001` | Cine Demo Centro | Rio de Janeiro – RJ (Centro) |
+
+1. No back-office do Cine Demo (`/admin/login`), entre com `cine-centro-api-key-0001` (Rio de Janeiro).
+2. Confira o cabeçalho "Cinema: Cine Demo Centro · Centro, Rio de Janeiro – RJ" e anote os ids e filmes das sessões
+   listadas.
+3. No app, escolha a cidade **Rio de Janeiro – RJ** em Cidades: todos os horários mostrados são do Cine Demo Centro e
+   estão na lista do passo 2 (o app mostra só as sessões ainda à venda; o back-office lista todas).
+4. Saia do back-office e entre com `cine-demo-api-key-0001` (São Paulo): o cabeçalho muda para "Cinema: Cine Demo ·
+   Bela Vista, São Paulo – SP" e nenhuma sessão do passo 2 aparece.
+5. No app, troque a cidade para **São Paulo – SP**: só os horários do Cine Demo.
+6. Reserve uma sessão do Cine Demo pelo app: a reserva aparece no back-office do Cine Demo, nunca no do Centro.
+7. Bruno: pasta `22 Storefront/03 Second Cinema`.
+
+**Esperado:** cada chave vê só o próprio cinema; sessão do outro cinema → 404; o evento do Centro é aceito pela
+plataforma (`ACCEPTED`).
 
 ---
 
@@ -138,6 +203,19 @@ derivadas do endereço do cinema, sem cadastro próprio (decisão do usuário, 2
 **Cobertura:** Fluxo `AccountFlowTest`, `TermsFlowTest` · Bruno 16, 18 (02, 07) · Tela 014/02–04.
 **Antes:** UC1, UC1b.
 
+**Como testar:**
+
+1. No app, **Criar conta** (`/sign-up`). Use um e-mail fictício (`@example.com`): todo e-mail cai no Mailpit.
+2. Preencha nome, CPF válido, CEP (o endereço se completa), número e senha; aceite os termos e crie a conta.
+3. A tela "Confira seu e-mail" aparece. Abra o Mailpit (`:8025`) e clique no link de validação.
+4. Entre com o e-mail e a senha (UC-0008).
+5. Variação: crie a conta, valide e saia sem comprar; a conta continua funcionando.
+6. Erros para provocar: e-mail já cadastrado, CPF inválido, senha fraca, termos não aceitos, entrar antes de validar
+   (o app oferece o reenvio do e-mail).
+7. Bruno: `16 Customer Account` (Sign Up, Verify Email...) e `18 Journeys/02` e `/07`.
+
+**Esperado:** conta criada só com o e-mail validado; o link usado de novo não valida outra vez.
+
 ### UC-0008 - Login do usuário
 
 - O usuário informa o e-mail e a senha
@@ -150,6 +228,17 @@ derivadas do endereço do cinema, sem cadastro próprio (decisão do usuário, 2
 **Cobertura:** Fluxo `AccountFlowTest`; OAuth2 fora dos testes de fluxo (UC-0057) · Bruno 16, 18 (03) · Tela 014/06.
 **Antes:** UC2.
 
+**Como testar:**
+
+1. Em `/login`, entre com a conta do UC-0003.
+2. Erre a senha 5 vezes: a conta fica bloqueada por 15 min (`auth.customer.max-failed-attempts` e `lock-minutes` do
+   AUTHORIZATOR).
+3. Fique no app por mais tempo que a validade do token: a sessão se renova sem pedir login.
+4. Saia pelo menu e confira que Meus pedidos volta a pedir login.
+5. Bruno: `16 Customer Account` (Customer Login, Customer Refresh Token, Login Before Verification).
+
+**Esperado:** senha errada não revela se o e-mail existe; bloqueio temporário depois de 5 erros.
+
 ### UC-0009 - Usuário vê e atualiza o perfil
 
 - O usuário abre o perfil
@@ -160,6 +249,14 @@ derivadas do endereço do cinema, sem cadastro próprio (decisão do usuário, 2
 **Cobertura:** Fluxo `AccountFlowTest` · Bruno 16 · Tela 014/14.
 **Antes:** UC4.
 
+**Como testar:**
+
+1. Logado, abra **Perfil** (`/profile`).
+2. Altere o nome, o celular e o endereço (troque o CEP) e salve; recarregue a página.
+3. Bruno: `16 Customer Account` (My Account, Update My Account).
+
+**Esperado:** os dados alterados ficam salvos; o CPF aparece mascarado (`***.982.247-**`) e não pode ser alterado.
+
 ### UC-0010 - Usuário aceita a nova versão dos termos de uso
 
 - A plataforma publica uma nova versão dos termos
@@ -169,6 +266,15 @@ derivadas do endereço do cinema, sem cadastro próprio (decisão do usuário, 2
 **Situação:** ✅ (specs 015 e 016).
 **Cobertura:** Fluxo `TermsAcceptanceFlowTest` · Bruno 16 · Tela: só no teste de widget.
 **Antes:** UC4.
+
+**Como testar:**
+
+1. Pela API: Bruno `17 Buyer Data (LGPD)` (Terms 1.3, Accept Current Terms, Accept Old Terms → `2003`).
+2. Na tela: crie a conta (aceita a versão vigente), publique uma versão nova (arquivo `terms/terms-<versão>.md` no USERS
+   + `USERS_TERMS_VERSION`) e reinicie o USERS; entre de novo no app.
+
+**Esperado:** o app mostra o aviso e o diálogo com a versão nova; só a versão vigente pode ser aceita. O passo 2
+exige mudar configuração; sem isso, o aviso fica coberto pelo teste de widget.
 
 ### UC-0011 - Usuário recupera ou troca a senha e troca o e-mail
 
@@ -205,6 +311,13 @@ pelas specs 017 e 024 (CINEGATE-AUDIT).
 **Cobertura:** Fluxo `InternalCustomerFlowTest` (parcial).
 **Antes:** UC4.
 
+**Como testar:**
+
+1. Só pela API, até a spec 017: Bruno `16 Customer Account` (Delete Customer, Login After Delete) e
+   `17 Buyer Data (LGPD)/Delete Buyer`.
+
+**Esperado:** depois da exclusão, o login da conta é recusado. Não há tela nem auditoria ainda.
+
 ---
 
 ## 3. Usuário: vitrine
@@ -222,6 +335,16 @@ pelas specs 017 e 024 (CINEGATE-AUDIT).
 **Cobertura:** Fluxo `storefront_screens_test` (menu, gaveta, rodapé, paginação) · Tela 036/01, 07–08, 14–18.
 **Antes:** VT1, VT7.
 
+**Como testar:**
+
+1. Abra o app (`:4200`) no desktop: menu Em cartaz, Cinemas, Cidades e Preços; o item ativo fica destacado.
+2. Reduza a janela para a largura de celular (ou use o modo dispositivo do navegador): o menu vai para a gaveta (☰).
+3. Role até o rodapé e use os links (Termo de uso abre o diálogo).
+4. Paginação: com mais de 20 itens aparecem os números de página; avance, volte pelo número e por "Anterior", e
+   abra direto `/?page=2`. A página volta ao topo a cada troca.
+
+**Esperado:** a navegação funciona igual no desktop e no celular; sem mais de 20 itens, não há paginação.
+
 ### UC-0015 - Visitante escolhe a cidade
 
 - Na primeira visita, o app convida o visitante a escolher a cidade
@@ -233,6 +356,16 @@ pelas specs 017 e 024 (CINEGATE-AUDIT).
 **Cobertura:** Fluxo `PartnerFlowTest` (`?city=&state=`, `8000`), `storefront_test`, `storefront_screens_test` ·
 Bruno 22 (01) · Tela 036/02–03, 05.
 **Antes:** VT2.
+
+**Como testar:**
+
+1. Abra o app numa janela anônima: aparece o convite para escolher a cidade.
+2. Escolha **São Paulo – SP**: Em cartaz, Cinemas e Preços mostram só o Cine Demo.
+3. Troque para **Rio de Janeiro – RJ** pela página Cidades: só o Cine Demo Centro.
+4. Recarregue a página: a cidade continua escolhida. Limpe a cidade: tudo volta a aparecer.
+5. Bruno: `22 Storefront/01 Cinemas And Cities` (inclui estado inválido → `8000`).
+
+**Esperado:** a escolha vale em todas as telas e fica guardada no navegador.
 
 ### UC-0016 - Visitante vê a página do filme
 
@@ -252,6 +385,18 @@ Bruno 22 (01) · Tela 036/02–03, 05.
 `storefront_test`, `storefront_screens_test` · Bruno 22 (05) · Tela 036/12–13, 19–23.
 **Antes:** VT3, VT9.
 
+**Como testar:**
+
+1. Em Em cartaz, clique em **Microsserviços em Marte**.
+2. Confira: banner em vídeo, título original, selo "10" azul, gêneros, duração, ano, países, descritores.
+3. No desktop, a sinopse fica à direita; no celular, embaixo. Em **O Último Algoritmo** no celular, use "Ler mais".
+4. Clique em **Trailer**: o vídeo abre num diálogo com play/pausa, barra e som.
+5. Abra **Cache Inválido**: ficha parcial (só sinopse, "14" e gênero), sem blocos vazios.
+6. Com a cidade escolhida, os cinemas dela vêm primeiro; os demais em "Outras cidades".
+7. Bruno: `22 Storefront/05 Movie Sheet`.
+
+**Esperado:** só aparece o que o cinema enviou; campo inválido nunca derruba a página.
+
 ### UC-0017 - Visitante vê os cinemas e como chegar
 
 - O visitante abre Cinemas e vê cada cinema com o endereço
@@ -262,6 +407,15 @@ Bruno 22 (01) · Tela 036/02–03, 05.
 **Cobertura:** Fluxo `CinemaAddressTest`, `PartnerFlowTest`, `storefront_screens_test` · Bruno 22 (01) · Tela 036/05.
 **Antes:** VT4.
 
+**Como testar:**
+
+1. Abra **Cinemas**: cada cinema com o endereço.
+2. Clique em **Como chegar**: abre o mapa externo numa nova aba.
+3. Abra a página do cinema: as sessões agrupadas por filme.
+4. Bruno: `22 Storefront/01 Cinemas And Cities` (Cinemas With The Address).
+
+**Esperado:** endereço completo e sessões só daquele cinema.
+
 ### UC-0018 - Visitante consulta os preços
 
 - O visitante abre Preços
@@ -271,6 +425,13 @@ Bruno 22 (01) · Tela 036/02–03, 05.
 **Situação:** ✅ (spec 036). A regra do VIP fica para a spec 037.
 **Cobertura:** Fluxo `storefront_test` (faixas), `storefront_screens_test` · Tela 036/06.
 **Antes:** VT5.
+
+**Como testar:**
+
+1. Abra **Preços**: a faixa por tipo de ingresso em cada cinema.
+2. Confira o bloco VIP marcado como "em breve".
+
+**Esperado:** os preços batem com os da sessão (a partir de) no cartão do horário.
 
 ### UC-0019 - Mídia do filme enviada pelo cliente
 
@@ -283,6 +444,17 @@ Bruno 22 (01) · Tela 036/02–03, 05.
 **Cobertura:** Fluxo `MediaUrlTest`, `DemoFlowTest`, `SimulatorConnectorTest`, `PartnerFlowTest`,
 `storefront_screens_test`, `media.spec.ts` · Bruno 22 (02) · Tela 036/01, 04, 11.
 **Antes:** VT6.
+
+**Como testar:**
+
+1. No back-office do Cine Demo, abra uma sessão e, em **Mídia no app CineGate**, troque o banner por um vídeo
+   (`.webm`) ou GIF e salve.
+2. Abra o filme no app: o novo banner aparece (o vídeo toca mudo, em loop).
+3. Tente uma URL inválida (`javascript:...`): o Cine Demo recusa (`9022`).
+4. Apague as duas URLs: o app mostra o cartaz e o banner padrão.
+5. Bruno: `22 Storefront/02 Showtime Media`.
+
+**Esperado:** o app mostra exatamente a mídia que o cinema enviou, ou o padrão.
 
 ---
 
@@ -327,6 +499,22 @@ aprovação do checkout simulado.
 (01–03), 21 · Tela 014/01–10, 034/02–06, 036/25–27.
 **Antes:** UC1, UC2, CP1, CP2, CP3, SP1, VT3, VT10.
 
+**Como testar:**
+
+1. Escolha a cidade, o filme, o cinema e clique em **Comprar** abaixo do horário.
+2. Escolha 2 assentos no mapa e clique em reservar (sem login, ver UC-0020).
+3. Escolha os tipos de ingresso (inteira, meia) e confira o total; acompanhe o cronômetro da reserva.
+4. Finalize com **cartão**: o checkout do Cine Demo abre em outra aba. Use `4111 1111 1111 1111`, validade futura e
+   qualquer CVV.
+5. Volte ao app: em poucos segundos o pedido fica pago, com os ingressos.
+6. No Mailpit (`:8025`), abra o e-mail dos ingressos: titular mascarado.
+7. No back-office do Cine Demo (**Cobranças**), a cobrança aparece paga, sem nenhum dado pessoal; emita a nota
+   (**Emitir nota**) e confira o número dela no pedido do app.
+8. Bruno: `09 Purchase`, `16 Customer Account`, `18 Journeys/01` a `/03`, `21 Partner Checkout`.
+
+**Esperado:** pedido `PAID`, assentos vendidos no mapa (para os outros usuários), e-mail recebido. Ainda não há QR nem
+PDF (spec 028).
+
 ### UC-0020 - Visitante tenta comprar sem login
 
 - O visitante escolhe os assentos e clica em reservar
@@ -337,6 +525,15 @@ aprovação do checkout simulado.
 **Situação:** ✅ (specs 014 e 015; o ROUTER recusa a rota com `50013`).
 **Cobertura:** Fluxo `AccessControlRouterFilterChecksFlowTest` · Bruno 16, 18 (01) · Tela 014/05–06b.
 **Antes:** UC3.
+
+**Como testar:**
+
+1. Sem login, escolha os assentos e clique em reservar.
+2. O app pede o login ("Entre para reservar"); entre (ou crie a conta).
+3. O app volta à sessão com os mesmos assentos escolhidos.
+4. Bruno: `16 Customer Account/Order Without Login` (`50013`), `18 Journeys/01`.
+
+**Esperado:** nenhuma reserva é feita antes do login; os assentos escolhidos não se perdem.
 
 ### UC-0021 - Usuário paga com PIX
 
@@ -353,6 +550,17 @@ aprovação do checkout simulado.
 `pix.spec.ts` · Bruno 13, 18, 21 (04) · Tela 014/09–10, 034/07–08.
 **Antes:** CP5, SP2.
 
+**Como testar:**
+
+1. Faça a compra do UC-0004 escolhendo **PIX**.
+2. Copie o "copia e cola" mostrado no app.
+3. Abra o banco simulado (`:4300/pix`), cole o código e clique em **Pagar**.
+4. Volte ao app: o pedido fica pago sozinho. Tente cancelar antes de pagar: o app não permite.
+5. Variações: **Recusar** no banco (UC-0023); colar o código de outra cobrança (`9021`).
+6. Bruno: `13 PIX`, `21 Partner Checkout/04`.
+
+**Esperado:** pago em poucos segundos; a nota pode chegar depois (emitir pelo back-office).
+
 ### UC-0022 - Usuário reserva e desiste (cancela antes de pagar)
 
 - O usuário reserva os assentos
@@ -362,6 +570,14 @@ aprovação do checkout simulado.
 **Situação:** ✅
 **Cobertura:** Fluxo `OrderFlowTest` · Bruno 08, 18 (04) · Tela 014/18–19.
 **Antes:** UC2b.
+
+**Como testar:**
+
+1. Reserve assentos e, antes de pagar, abra o pedido e clique em cancelar.
+2. Abra a sessão de novo: os assentos estão livres.
+3. Bruno: `08 Orders`, `18 Journeys/04`.
+
+**Esperado:** pedido `CANCELED`, assentos livres no mapa e no back-office do Cine Demo.
 
 ### UC-0023 - Pagamento recusado
 
@@ -373,6 +589,15 @@ aprovação do checkout simulado.
 **Situação:** ✅ (o motivo na tela não foi visto no navegador).
 **Cobertura:** Fluxo `OrderFlowTest`, `OrderEventServiceTest` · Bruno 10.
 **Antes:** CP4.
+
+**Como testar:**
+
+1. Faça a compra com o cartão `4000 0000 0000 0002`, ou com PIX e **Recusar** no banco simulado.
+2. Volte ao app e abra o pedido.
+3. Alternativa: no back-office (**Cobranças**), clique em **Recusar** numa cobrança pendente.
+4. Bruno: `10 Refused Payment`.
+
+**Esperado:** pedido cancelado com o motivo, assentos liberados.
 
 ### UC-0024 - Reserva ou cobrança expira
 
@@ -387,6 +612,17 @@ aprovação do checkout simulado.
 `InternalOrderFlowTest`, `ChargeServiceTest` · Bruno 18 (05), 20.
 **Antes:** UC2c, CP6.
 
+**Como testar:**
+
+1. No back-office do Cine Demo (**Demonstração**), reduza o **Tempo de reserva** (por exemplo, 60 s).
+2. No app, reserve e espere o cronômetro zerar sem pagar: o pedido é cancelado e a tela recarrega.
+3. Ou reserve e use **Expirar agora** no back-office.
+4. Para a cobrança: finalize com PIX e expire a reserva antes de pagar (`CHARGE_EXPIRED`).
+5. Volte o tempo de reserva ao padrão no fim.
+6. Bruno: `18 Journeys/05`, `20 Concurrency and Time`.
+
+**Esperado:** pedido cancelado sem ação do usuário; assentos livres de novo.
+
 ### UC-0025 - Pagamento depois do prazo (estorno automático)
 
 - O usuário paga depois do prazo ou com o pedido já cancelado
@@ -398,6 +634,16 @@ aprovação do checkout simulado.
 **Cobertura:** Fluxo `OrderEventServiceTest`, `OrderFlowTest` (`lateChargeIsRefundedByThePartner`),
 `ChargeServiceTest` · Bruno 20 (06).
 **Antes:** CP8.
+
+**Como testar:**
+
+1. Finalize com PIX e espere a reserva expirar (UC-0024) sem pagar.
+2. Depois, no back-office (**Cobranças**), clique em **Aprovar atrasado**.
+3. Abra o pedido no app.
+4. Bruno: `20 Concurrency and Time/06 Late Payment Refunded`.
+
+**Esperado:** assentos não vendidos, pedido cancelado com o aviso do pagamento tardio, cobrança estornada no
+back-office, nota cancelada.
 
 ### UC-0026 - Compra com a sessão em andamento
 
@@ -413,6 +659,16 @@ aprovação do checkout simulado.
 teste de widget.
 **Antes:** CP10.
 
+**Como testar:**
+
+1. No back-office do Cine Demo (**Sessões** → **Nova sessão**), crie uma sessão com início 10 min atrás e duração de
+   120 min.
+2. No app, a sessão mostra "começou há 10 min" e pede o aceite da entrada atrasada antes de reservar.
+3. Crie outra sessão que termina em menos de 40 min: aparece "vendas encerradas", sem o botão Comprar.
+4. Bruno: `18 Journeys/08`, `08 Orders`.
+
+**Esperado:** sem aceite, a reserva é recusada (`5026`); sala com menos de 60% livre recusa (`5027`).
+
 ### UC-0027 - Usuário cancela a compra paga (arrependimento)
 
 - O usuário abre o pedido pago
@@ -425,6 +681,16 @@ teste de widget.
 **Cobertura:** Fluxo `OrderFlowTest`, `SalesRulesTest`, `OrderEntityTest` · Bruno 08, 18 (08) · Tela 014/10–12.
 **Antes:** CP11.
 
+**Como testar:**
+
+1. Faça uma compra paga (UC-0004).
+2. Em até 15 min, abra o pedido e cancele informando o motivo.
+3. Confira o pedido `REFUNDED`, o estorno no back-office e o e-mail no Mailpit.
+4. Tente cancelar sem motivo (`5000`); a janela vencida (`5028`) só nos testes, porque exige esperar 15 min.
+5. Bruno: `18 Journeys/08`.
+
+**Esperado:** o app mostra os minutos que faltam para cancelar; depois de cancelado, os assentos voltam a ficar livres.
+
 ### UC-0028 - Dois usuários disputam o mesmo assento
 
 - Dois usuários escolhem o mesmo assento ao mesmo tempo
@@ -434,6 +700,14 @@ teste de widget.
 **Situação:** ✅ Teste de carga com requisições simultâneas de verdade: BACKLOG.
 **Cobertura:** Fluxo `SimulatorFlowTest` (lock otimista, `9003`) · Bruno 20 · Tela: teste de widget.
 **Antes:** CP7.
+
+**Como testar:**
+
+1. Abra a mesma sessão em duas janelas (uma anônima), com contas diferentes.
+2. Escolha o mesmo assento nas duas e reserve quase ao mesmo tempo.
+3. Bruno: `20 Concurrency and Time` (disputa de assento).
+
+**Esperado:** só uma reserva vence; a outra recebe a mensagem e o mapa recarrega com o assento ocupado.
 
 ### UC-0029 - Usuário compra com preço VIP ou com cupom
 
@@ -456,6 +730,16 @@ teste de widget.
 `storefront_screens_test` · Bruno 16, 18 (06), 22 (04) · Tela 014/13, 036/09–10.
 **Antes:** UC6, VT7.
 
+**Como testar:**
+
+1. Logado, abra **Meus pedidos**: pedidos de todos os status, do mais novo para o mais antigo.
+2. Abra um pedido: status, assentos, ingressos e número da nota.
+3. Com mais de 20 pedidos, use a paginação.
+4. Tente abrir o pedido de outra conta pelo endereço (`/orders/<id>`): não encontrado.
+5. Bruno: `16 Customer Account` (List My Orders, Order Of Another Customer), `22 Storefront/04`.
+
+**Esperado:** cada usuário vê só os próprios pedidos.
+
 ### UC-0031 - Usuário recebe e apresenta o ingresso
 
 - O usuário recebe os ingressos por e-mail depois do pagamento
@@ -464,6 +748,14 @@ teste de widget.
 
 **Situação:** ⚠️ o e-mail de ingressos existe (spec 003); QR, PDF e check-in vêm na spec 028.
 **Cobertura:** Fluxo `OrderFlowTest` (e-mail de ingressos) · Bruno 09.
+
+**Como testar:**
+
+1. Depois de uma compra paga, abra o e-mail dos ingressos no Mailpit (`:8025`).
+2. Confira um código por assento, a sessão, o cinema e o titular mascarado.
+
+**Esperado:** e-mail recebido logo após o pagamento. QR, PDF e check-in ainda não existem (spec 028).
+
 
 ### UC-0032 - Dados pessoais do usuário protegidos na compra (LGPD)
 
@@ -475,6 +767,15 @@ teste de widget.
 **Cobertura:** Fluxo `OrderFlowTest` (`confirmIgnoresTheOldInvoiceChoice`,
 `ticketsEmailMasksTheHolderAndWaitsForTheInvoice`), `SimulatorConnectorTest` · Bruno 17 · Tela 014/17.
 **Antes:** UC5.
+
+**Como testar:**
+
+1. Faça uma compra paga e abra a cobrança no back-office do Cine Demo: nenhum nome, e-mail ou CPF.
+2. No checkout do cartão, o CPF da nota é digitado pelo próprio usuário (opcional).
+3. No e-mail dos ingressos, o titular aparece mascarado.
+4. Bruno: `17 Buyer Data (LGPD)` (Partner Charge Without Personal Data, Partner Reaches Buyer Identity).
+
+**Esperado:** o cinema só recebe sessão, assentos, códigos e valores.
 
 ---
 
@@ -493,6 +794,16 @@ teste de widget.
 `PartnerFlowTest`, `movie.spec.ts`, `showtime-detail.spec.ts` · Bruno 22 (02, 05) · Tela 036/11, 24.
 **Antes:** VT6, VT9.
 
+**Como testar:**
+
+1. No back-office do Cine Demo, **Nova sessão** com o título de um filme; abra a sessão criada.
+2. Preencha **Mídia no app CineGate** e **Ficha do filme no app CineGate** e salve.
+3. Abra o filme no app: a sessão, a mídia e a ficha aparecem.
+4. Tente a classificação "15" pela API (`9023`); pela tela, só há as opções válidas.
+5. Bruno: `22 Storefront/02` e `/05`.
+
+**Esperado:** o que o cinema salva aparece no app na próxima consulta.
+
 ### UC-0034 - Cliente acompanha reservas e cobranças
 
 - O cliente entra no back-office com a chave dele
@@ -505,6 +816,15 @@ teste de widget.
 034/09–12.
 **Antes:** SP3.
 
+**Como testar:**
+
+1. Entre no back-office do Cine Demo com `cine-demo-api-key-0001`.
+2. **Sessões** → abra uma sessão: mapa da sala e reservas (código, assentos, situação, prazo, cobranças).
+3. **Cobranças**: status, nota, estorno e nota cancelada.
+4. Bruno: `21 Partner Checkout/05`.
+
+**Esperado:** as reservas e cobranças feitas pelo app aparecem aqui, sem dado pessoal.
+
 ### UC-0035 - Cliente vende no balcão
 
 - O cliente vende um assento livre na bilheteria
@@ -515,6 +835,15 @@ teste de widget.
 **Cobertura:** Fluxo `DemoFlowTest`, `SimulatorFlowTest` · Bruno 14, 20.
 **Antes:** SP4, PA5.
 
+**Como testar:**
+
+1. No back-office, abra uma sessão, selecione assentos livres no mapa e clique em **Vender N no balcão**.
+2. No app, os assentos aparecem ocupados.
+3. Reserve um assento pelo app e tente vendê-lo no balcão: recusado.
+4. Bruno: `14 Partner Events`, `20 Concurrency and Time`.
+
+**Esperado:** a plataforma recebe `SEATS_CHANGED`; assento reservado pela plataforma não é vendido no balcão.
+
 ### UC-0036 - Cliente libera uma reserva
 
 - O cliente libera uma reserva no back-office
@@ -524,6 +853,15 @@ teste de widget.
 **Situação:** ✅
 **Cobertura:** Fluxo `PartnerEventFlowTest`, `InternalOrderFlowTest`, `DemoFlowTest` · Bruno 14, 19.
 **Antes:** PA2, SP4, FP10.
+
+**Como testar:**
+
+1. Reserve pelo app (sem pagar).
+2. No back-office, em **Reservas da sessão**, clique em **Liberar no balcão**.
+3. No app, o pedido fica cancelado e os assentos livres.
+4. Bruno: `14 Partner Events`, `19 Partner Faults` (evento atrasado para pedido pago).
+
+**Esperado:** pedido cancelado; um evento de liberação para pedido já pago é ignorado (continua pago).
 
 ### UC-0037 - Cliente cancela uma sessão
 
@@ -538,6 +876,16 @@ teste de widget.
 Bruno 14.
 **Antes:** PA3.
 
+**Como testar:**
+
+1. Compre ingressos de uma sessão (pago).
+2. No back-office, abra a sessão e clique em **Cancelar a sessão**.
+3. No app, o pedido fica estornado; no Mailpit, o e-mail do cancelamento; no back-office, a cobrança estornada e a nota
+   cancelada.
+4. Bruno: `14 Partner Events`.
+
+**Esperado:** todos os pedidos da sessão são cancelados; os pagos, estornados.
+
 ### UC-0038 - Cliente decide uma cobrança e emite a nota
 
 - O cliente aprova, recusa ou atrasa uma cobrança (demonstração)
@@ -547,6 +895,15 @@ Bruno 14.
 **Situação:** ✅ (spec 034).
 **Cobertura:** Fluxo `DemoFlowTest`, `ChargeServiceTest`, `charges.spec.ts` · Bruno 19, 20, 21 (03) · Tela 034/11–12.
 **Antes:** SP4.
+
+**Como testar:**
+
+1. Finalize uma compra com PIX e não pague.
+2. No back-office (**Cobranças**), use **Aprovar**, **Recusar**, **Aprovar sem nota** ou **Aprovar atrasado**.
+3. Numa cobrança aprovada sem nota, clique depois em **Emitir nota**.
+4. Bruno: `19`, `20`, `21 Partner Checkout/03`.
+
+**Esperado:** o pedido no app acompanha cada decisão (pago, cancelado, nota chegando depois).
 
 ### UC-0039 - Cliente valida o ingresso na entrada (check-in)
 
@@ -567,6 +924,13 @@ Bruno 14.
 **Cobertura:** Fluxo `AccessControlRouterFilterFlowTest` · Bruno 11.
 **Antes:** PA1.
 
+**Como testar:**
+
+1. Bruno: `11 Partner Access` (token de parceiro, sessões, rota de outro parceiro → `50009`, header forjado →
+   `50010`).
+
+**Esperado:** o parceiro só alcança os próprios dados. Sem tela: é a API usada pelo sistema do cinema.
+
 ### UC-0041 - Cliente consulta as notas emitidas em nome dele (legado)
 
 - O cliente consulta as notas que o INVOICE emitiu em nome dele, com o comprador mascarado
@@ -575,6 +939,12 @@ Bruno 14.
 **Situação:** ✅ legado.
 **Cobertura:** Fluxo `PartnerInvoiceFlowTest` · Bruno 17 (`8012`).
 **Antes:** PA4.
+
+**Como testar:**
+
+1. Bruno: `17 Buyer Data (LGPD)` (Partner Reaches Internal Invoice, Partner Unknown Invoice → `8012`).
+
+**Esperado:** comprador mascarado. Caso legado, só pela API.
 
 ### UC-0042 - Cliente consulta relatórios de vendas e ocupação
 
@@ -598,6 +968,12 @@ Bruno 14.
 **Cobertura:** Fluxo `UserFlowTest`, `UserAddressFlowTest` · Bruno 04, 05, 15.
 **Antes:** NU5.
 
+**Como testar:**
+
+1. Bruno: `04 Users`, `05 User Addresses` (com o token do operador), `15 Cleanup`.
+
+**Esperado:** cadastro, consulta e correção pela API; tela só na spec 035.
+
 ### UC-0044 - Operador acompanha pedidos, eventos e pendências
 
 - O operador vê os pedidos e os eventos recebidos dos clientes
@@ -613,6 +989,13 @@ Bruno 14.
 **Situação:** ⚠️ pela API do MAILER; console na spec 035.
 **Cobertura:** Fluxo `MessageFlowTest` · Bruno 06.
 **Antes:** NU6.
+
+**Como testar:**
+
+1. Bruno: `06 Mailer` (envio e histórico).
+2. Veja também os e-mails no Mailpit (`:8025`).
+
+**Esperado:** todo envio fica no histórico; falha de envio como `FAILED`.
 
 ### UC-0046 - Operador gerencia os clientes
 
@@ -636,6 +1019,18 @@ Bruno 14.
 **Cobertura:** Fluxo `SimulatorConnectorTest`, `OrderServiceTest` · Bruno 19.
 **Antes:** FP1, FP2, FP5.
 
+**Como testar:**
+
+1. No back-office (**Demonstração**), injete a falha operação `SHOWTIMES`, modo `ERROR`: o app mostra o erro com
+   "Tentar de novo".
+2. Injete `RESERVE`, modo `DELAY`, com 2000 ms (abaixo do timeout): a compra funciona, só mais lenta.
+3. Injete `RELEASE`, modo `ERROR`, e cancele um pedido pelo app: erro, o pedido continua; remova a falha e cancele de
+   novo.
+4. Remova todas as falhas no fim.
+5. Bruno: `19 Partner Faults`.
+
+**Esperado:** a plataforma nunca fica num estado inconsistente; nova tentativa resolve.
+
 ### UC-0048 - Sistema do cliente recusa a reserva ou a cobrança
 
 - O cliente recusa a reserva: `409` (`5006`), nenhum pedido é criado
@@ -644,6 +1039,14 @@ Bruno 14.
 **Situação:** ✅
 **Cobertura:** Fluxo `OrderFlowTest` (`checkoutErrors`), `OrderServiceTest`, `PartnerIntegrationClientTest` · Bruno 19.
 **Antes:** FP3, FP6.
+
+**Como testar:**
+
+1. Injete `RESERVE`, modo `REJECT` (back-office → Demonstração) e tente reservar pelo app.
+2. Injete `CHARGE`, modo `REJECT`, e finalize um pedido.
+3. Bruno: `19 Partner Faults`.
+
+**Esperado:** reserva recusada sem pedido criado (`5006`); cobrança recusada cancela o pedido sem cobrar (`5013`).
 
 ### UC-0049 - Timeout na reserva ou na cobrança
 
@@ -654,6 +1057,15 @@ Bruno 14.
 **Situação:** ✅
 **Cobertura:** Fluxo `SimulatorFlowTest`, `OrderServiceTest`, `ChargeServiceTest` · Bruno 08, 19.
 **Antes:** CP1, FP4, FP7.
+
+**Como testar:**
+
+1. Injete `RESERVE`, modo `DELAY`, com um atraso acima do timeout de leitura da plataforma (por exemplo, 15000 ms) e
+   reserve pelo app: erro de comunicação.
+2. Remova a falha e tente de novo: a reserva criada pelo cinema é recuperada (mesma `Idempotency-Key`).
+3. Bruno: `19 Partner Faults` (timeout + nova tentativa), `08 Orders`.
+
+**Esperado:** nenhuma reserva duplicada.
 
 ### UC-0050 - Eventos do cliente: assinatura e duplicidade
 
@@ -666,6 +1078,15 @@ Bruno 14.
 **Cobertura:** Fluxo `PartnerEventFlowTest`, `PartnerEventForwardJobTest` · Bruno 14, 19.
 **Antes:** PA2, FP8, FP9.
 
+**Como testar:**
+
+1. No back-office (**Eventos** → **Enviar evento avulso**), envie um evento com assinatura inválida, e outro com o
+   X-Timestamp deslocado.
+2. Reenvie um evento já entregue (**Reenviar**).
+3. Bruno: `14 Partner Events`, `19 Partner Faults`.
+
+**Esperado:** assinatura inválida `401` (`8010`), fora da janela `8011`; reenviado → `DUPLICATE`, processado uma vez.
+
 ### UC-0051 - Evento perdido
 
 - O cliente não entrega o evento de uma cobrança
@@ -675,6 +1096,13 @@ Bruno 14.
 **Situação:** ✅ (não simulado na Bruno, porque exige esperar o job).
 **Cobertura:** Fluxo `OrderReconciliationJobTest`.
 **Antes:** FP11.
+
+**Como testar:**
+
+1. Teste automático apenas (`OrderReconciliationJobTest`): na tela, exigiria perturbar a entrega do evento
+   (back-office → Demonstração) e esperar o job de reconciliação.
+
+**Esperado:** a cobrança perdida é consultada no cinema e o status aplicado.
 
 ### UC-0052 - Pós-venda: e-mail, nota e estorno pendentes
 
@@ -688,6 +1116,14 @@ Bruno 14.
 · Tela 014/10.
 **Antes:** CP9.
 
+**Como testar:**
+
+1. Compra paga com **Aprovar sem nota**: o pedido mostra a nota pendente; emita a nota depois e confira no app.
+2. Bruno: `09 Purchase` (`invoiceOverdue=false`).
+3. Queda do e-mail (parar o Mailpit) e nota em atraso de 1 dia: só nos testes automáticos.
+
+**Esperado:** a nota chega ao pedido sem ação do usuário.
+
 ### UC-0053 - Jobs rodam numa réplica por vez
 
 - Cada rodada de job só executa com o `JobLock` do serviço (relógio do banco)
@@ -697,6 +1133,13 @@ Bruno 14.
 **Cobertura:** Fluxo `JobLockTest`, `OrderReconciliationJobTest`, `PartnerEventForwardJobTest`.
 **Antes:** NU7.
 
+**Como testar:**
+
+1. Teste automático apenas (`JobLockTest`); localmente há uma réplica de cada serviço. A tabela `scheduled_locks` de
+   cada banco mostra a última rodada.
+
+**Esperado:** uma rodada por vez.
+
 ### UC-0054 - Demonstração de falhas pelo Cine Demo
 
 - O apresentador injeta falhas no sistema do cliente (lentidão, fora do ar, recusas), sem afetar o próprio back-office
@@ -705,6 +1148,15 @@ Bruno 14.
 **Situação:** ✅ (specs 022 e 034).
 **Cobertura:** Fluxo `FaultTest`, `DemoFlowTest` · Bruno 19, 20 · Tela 034/13–14.
 **Antes:** SP5.
+
+**Como testar:**
+
+1. No back-office (**Demonstração**): injete e remova falhas, mude o tempo de reserva, use
+   **Expirar agora**; em **Eventos**, reenvie e perturbe eventos.
+2. Confira que o próprio back-office continua funcionando com as falhas ativas.
+3. Bruno: `19 Partner Faults`, `20 Concurrency and Time`.
+
+**Esperado:** as falhas afetam só as chamadas da plataforma.
 
 ### UC-0055 - Checkout e banco do cliente seguros
 
@@ -716,6 +1168,14 @@ Bruno 14.
 **Situação:** ✅ (spec 034).
 **Cobertura:** Fluxo `CheckoutFlowTest`, `CardPaymentTest`, `CorsFilterTest` · Bruno 21 (01–04, 06).
 **Antes:** SP1, SP2, SP6.
+
+**Como testar:**
+
+1. No checkout do cartão, teste número inválido, validade passada e CVV curto (`9019`).
+2. No banco PIX, cole o código de outra cobrança (`9021`) ou de uma cobrança já paga (`9016`).
+3. Bruno: `21 Partner Checkout` (01 a 04 e 06 para o CORS).
+
+**Esperado:** erros claros na tela; nenhum dado do cartão gravado (confira o log do simulador).
 
 ### UC-0056 - Cliente com o modelo hospedado (`PLATFORM`)
 
@@ -739,6 +1199,12 @@ Bruno 14.
 **Cobertura:** Bruno 01, 16.
 **Antes:** NU1.
 
+**Como testar:**
+
+1. Bruno: `01 OAuth2` (password, client_credentials, refresh, check_token) e `16 Customer Account` (token do app).
+
+**Esperado:** tokens emitidos e renovados; token inválido recusado.
+
 ### UC-0058 - Controle de acesso no ROUTER
 
 - O ROUTER recusa path inválido (`50008`) e rota não permitida para o Access-Code (`50009`)
@@ -751,6 +1217,13 @@ Bruno 14.
 **Cobertura:** Fluxo `AccessControlRouterFilter*FlowTest` · Bruno 11, 14, 16.
 **Antes:** NU2.
 
+**Como testar:**
+
+1. Bruno: `11 Partner Access`, `14 Partner Events`, `16 Customer Account` (Forged Customer Header → `50012`,
+   Operator Token On App Access-Code → `50014`, Order Without Login → `50013`).
+
+**Esperado:** cada código de erro do ROUTER aparece no cenário correspondente.
+
 ### UC-0059 - Consulta de CEP
 
 - O app ou um serviço informa o CEP
@@ -760,6 +1233,13 @@ Bruno 14.
 **Cobertura:** Fluxo `AddressFlowTest`, `AddressValidationFlowTest` · Bruno 02.
 **Antes:** NU3.
 
+**Como testar:**
+
+1. No cadastro do app, digite um CEP: o endereço se completa.
+2. Bruno: `02 CEP (CINEGATE-POSTAL-CODE)`.
+
+**Esperado:** CEP válido completa a rua, o bairro, a cidade e o estado; CEP inexistente avisa.
+
 ### UC-0060 - Regras da plataforma
 
 - Um serviço consulta as regras (`/check-rules`)
@@ -767,6 +1247,12 @@ Bruno 14.
 **Situação:** ✅ legado. O destino do RULES será decidido na spec 030.
 **Cobertura:** Fluxo `RulesFlowTest` · Bruno 03.
 **Antes:** NU4.
+
+**Como testar:**
+
+1. Bruno: `03 Rules (CINEGATE-RULES)`.
+
+**Esperado:** as respostas do `/check-rules`.
 
 ### UC-0061 - Envio de e-mails
 
@@ -776,6 +1262,13 @@ Bruno 14.
 **Situação:** ✅ (spec 018).
 **Cobertura:** Fluxo `MessageFlowTest` · Bruno 06.
 **Antes:** NU6.
+
+**Como testar:**
+
+1. Faça qualquer ação que envie e-mail (cadastro, compra, cancelamento) e abra o Mailpit (`:8025`).
+2. Bruno: `06 Mailer`.
+
+**Esperado:** e-mail no Mailpit e registro no histórico do MAILER.
 
 ### UC-0062 - Usuário usa o app no próprio idioma
 

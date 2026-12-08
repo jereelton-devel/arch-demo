@@ -1,337 +1,281 @@
-# CONTEXT — checkpoint do trabalho (2026-12-07, fim da sessão da spec 014)
+# CONTEXT — checkpoint do trabalho (2026-12-07, fim da sessão das specs 034 e 036 e dos casos de uso)
 
 Documento para retomar o trabalho em outra sessão sem o histórico da conversa. As regras gerais do repositório estão
 no `AGENTS.md` (canônico) e no `CLAUDE.md`. O estado do projeto está em `resources/specs/ESTADO-ATUAL.md`, `ROADMAP.md`
 e `BACKLOG.md`. As versões anteriores deste arquivo ficam no histórico do git.
 
-**Branch:** `refactor/cinegate` (principal: `main`), sem commits à frente de `origin/refactor/cinegate`.
+**Branch:** `refactor/cinegate` (principal: `main`). `origin/refactor/cinegate` está em `836aeb5`: o usuário fez o push.
 
-**Commits desta sessão** (pedidos pelo usuário com "sim"):
-- `1eb87ee` feat, specs 018 + 033;
-- `f283834` docs, ROADMAP reorganizado.
+**Commits desta sessão** (todos pedidos pelo usuário com "pode commitar"):
 
-**Spec 014 inteira NÃO commitada.** Está tudo no working tree (lista na seção 6). O usuário não pediu commit; a última
-pergunta feita a ele foi "Quer que eu faça o commit?", ainda sem resposta.
+| Commit | Conteúdo |
+|---|---|
+| `b559d1c` | Specs 034 (Cine Demo, Angular) e 036 (vitrine do app) |
+| `5e29ace` | Ficha do filme (R14), botão de compra, logotipo, rodapé e correção da paginação |
+| `66356e4` | Botão "Comprar" em cada cartão de horário e sinopse à direita no desktop |
+| `e0b2e74` | `frontend/cinegate-app/images/` no `.gitignore` |
+| `836aeb5` | Documento de casos de uso `CASOS-DE-USO.md` (`UC-NNNN`) no lugar da matriz |
 
-**Plataforma no ar** ao encerrar:
-- `cinegate-mysql` e `cinegate-mailpit` rodando no Docker;
-- os 13 serviços (`start-all.sh`) e o app (`start-app.sh`, porta 4200) rodando.
+**NÃO commitado** (working tree, lista na seção 6):
+- o roteiro "Como testar" de cada caso de uso em `CASOS-DE-USO.md`;
+- a cidade do cinema no back-office do Cine Demo;
+- este `CONTEXT.md`.
 
-Os bancos foram recriados com `down -v` nesta sessão (2026-12-07). Para parar tudo: `resources/support/scripts/stop-all.sh`
-(agora também para o app) e, se quiser, `docker compose -f resources/support/docker/docker-compose.yml down`.
+O usuário ainda não pediu esse commit.
+
+**Plataforma no ar ao encerrar:**
+- Docker: `cinegate-mysql`, `cinegate-mailpit`, `cinegate-app` (:4200) e `cine-demo` (:4300).
+- Os 13 serviços, iniciados por `start-all.sh`. O simulador foi reconstruído e reiniciado com a mudança da cidade.
+
+Para parar tudo: `resources/support/scripts/stop-all.sh`.
 
 ---
 
 ## 1. Objetivo do projeto ou atividade
 
 **Projeto: CineGate.** Plataforma demonstrativa de microsserviços Java/Spring para venda de ingressos de cinema como
-serviço. Os requisitos estão em `resources/planning/planning-0001.md`.
+serviço. Os requisitos estão em `resources/planning/planning-0001.md`; o negócio, em `resources/business/cinegate.md`.
 
 **Forma de trabalho: spec-driven.**
 - A spec é aprovada pelo usuário antes de implementar.
 - Respostas e documentação em pt-BR.
 - Código, comentários, configuração, SQL, testes e Bruno em inglês.
-- O usuário quer respostas breves.
+- O usuário quer respostas breves e testa tudo no navegador.
 
-**Prioridade atual** (decisão do usuário, 2026-12-06; ROADMAP reorganizado e commitado em `f283834`):
-- **Bloco 1, urgente: frontends funcionais.**
-  - **014:** app do cliente (concluída nesta sessão).
-  - **034:** parceiro simulado "Cine Demo", com o checkout do cartão, a página do PIX e os controles de demonstração.
-  - **035:** console de operação.
-  - **029, etapa 1:** o cinema se cadastra na plataforma, o operador aprova e as credenciais são emitidas. Sem cadastro
-    de salas: cada cinema ganha uma sala padrão retangular com N assentos.
-- **Bloco 2: regras de negócio.** Specs 024, 017, 027, 008, 009, 028, 029 etapa 2, 010/011, 030/031 e 032.
-- **Bloco 3: técnica.** Specs 004, 006, 013, 005, 007 e 012.
-
-**Terminologia do usuário:**
-- "cadastro do cliente (cinema)" é o cinema se cadastrando na plataforma;
-- "cadastro do usuário (cliente final)" é a pessoa que cria conta para comprar ingresso.
+**Terminologia do usuário** (usada também no `CASOS-DE-USO.md`):
+- **cliente** ou **parceiro** = dono do cinema;
+- **usuário** = pessoa que compra o ingresso (no código, "cliente final", `customer`).
 
 **Atividade desta sessão:**
-1. Specs 018 e 033 implementadas e commitadas.
-2. ROADMAP reorganizado.
-3. Spec 014 escrita, aprovada (D1–D6), implementada, verificada e documentada. Status: `concluida`.
+1. Specs 034 e 036 concluídas e commitadas.
+2. Ajustes pedidos pelo usuário sobre a 036: logotipo, rodapé, paginação, ficha do filme, botão de compra e sinopse.
+3. Documento de casos de uso, depois o roteiro de teste por caso, depois a cidade do cinema no back-office.
+
+**Fase atual (dita pelo usuário):** ele vai revisar todo o trabalho feito (escopo, negócio, regras de negócio,
+usabilidade e casos de uso) e quer testar **todos os casos de uso testáveis** usando o `CASOS-DE-USO.md`. Só depois
+dessa revisão o desenvolvimento volta.
 
 ## 2. Contexto técnico e arquitetural
 
 **Backend:**
 - Stack: Java 8, Spring Boot 2.0.1, Spring Cloud Finchley (o ROUTER usa M9), Zuul, Eureka, OAuth2 legado e MySQL :3708.
 - 13 serviços Maven em `platform/`; o POM da raiz só agrega os módulos.
-- Todo tráfego passa pelo CINEGATE-ROUTER :33001, com o prefixo `/huntercodexs/api/v1/cinegate`.
+- Todo tráfego da plataforma passa pelo CINEGATE-ROUTER :33001, com o prefixo `/huntercodexs/api/v1/cinegate`.
+- O PARTNER-SIMULATOR (:33010, `/partner-simulator/api`, header `X-Api-Key`) é o sistema **externo** simulado dos
+  cinemas: fica fora do Eureka e do ROUTER.
 
-**Frontend:**
-- Flutter 3.24.5 / Dart 3.5.4 em `~/flutter`, fora do PATH (usar `~/flutter/bin/flutter`).
-- Exceção aprovada ao portão de "nenhuma ferramenta nova".
-- App em `frontend/cinegate-app`, só web por enquanto.
+**Frontends** (containers nginx subidos pelo `start-app.sh`):
 
-**App do cliente:**
-- Access-Code `APP-WEB`.
-- Client OAuth2 `cinegate_customer_app`, secret de demonstração `11111111-2222-3333-4444-999999999999`.
-- Token anônimo por `client_credentials`; login por `password` + `refresh_token` (`user_name = customer:{publicId}`).
-- O ROUTER injeta `X-Customer-Id`.
+| App | Pasta | Porta | Tecnologia |
+|---|---|---|---|
+| App do usuário | `frontend/cinegate-app` | 4200 | Flutter 3.24.5 (`~/flutter/bin/flutter`) |
+| Cine Demo (cinema simulado: checkout do cartão, banco PIX, back-office) | `frontend/cine-demo` | 4300 | Angular, exclusivo do Cine Demo; Node em `~/.node/bin` |
 
-**Formatos do backend:**
-- Datas: `LocalDateTime` UTC sem zona. O app acrescenta "Z" ao ler e mostra na hora local.
-- Corpo de erro:
-  - serviços: `{errorCode, message}`;
-  - ROUTER: `{code, message}`;
-  - OAuth2: `{error, error_description}`.
-- Login `invalid_grant`: as descrições são "Invalid Credentials", "account not verified" e "account locked, try again
-  later".
+**Dois cinemas no mesmo simulador** (spec 036), escolhidos pela `X-Api-Key`:
 
-**Porta do app: 4200.**
-- `users.verification.link` = `http://localhost:4200/account/verify?token=`.
-- Origem padrão do CORS do ROUTER.
+| Chave | Cinema | Cidade | Access-Code |
+|---|---|---|---|
+| `cine-demo-api-key-0001` | Cine Demo (`CINE-DEMO`) | Bela Vista, São Paulo – SP | `PTN-CINE-DEMO` |
+| `cine-centro-api-key-0001` | Cine Demo Centro (`CINE-CENTRO`) | Centro, Rio de Janeiro – RJ | `PTN-CINE-CENTRO` |
 
-**Pagamento (spec 026):** o parceiro cobra.
-- PIX: `charge.pixQrCode` = `PIX-PARTNER-SIM|<chargeId>|<valor>`.
-- Cartão: `charge.checkoutUrl` = `http://localhost:33010/partner-simulator/api/demo/charges/<chargeId>/pay`. A spec 034
-  transforma essa URL numa página.
-- O pedido **não** traz o `chargeId` (BACKLOG).
-- Aprovação de demonstração: `POST /partner-simulator/api/demo/charges/{chargeId}/pay {"outcome":"APPROVED"}` com
-  `X-Api-Key: cine-demo-api-key-0001`.
+O segundo cinema é `partner.extra-tenants[0].*` no `application.properties` do simulador.
 
-**Simulador:** `POST /partner-simulator/api/demo/showtimes {"movieTitle","room"}` cria uma sessão de teste.
+**Ferramentas da demonstração:**
+- Cartões de teste do checkout: `4111 1111 1111 1111` aprovado, `4000 0000 0000 0002` recusado, `4000 0000 0000 0010`
+  aprovado sem nota.
+- Mailpit em `:8025` recebe todos os e-mails.
+- O back-office do Cine Demo fica em `/admin/login`; a chave fica no `sessionStorage` com o nome `cine-demo.api-key`.
 
 ## 3. Requisitos funcionais e não funcionais
 
-**Spec 014** (`resources/specs/014-frontend-do-cliente-final.md`): R1–R12 implementados.
-- **R1 — estrutura:**
-  - tema "Sala escura" (`resources/planning/identidade-visual-frontend.md`, agora "em uso");
-  - fontes Bebas Neue e Inter embutidas (OFL);
-  - rotas com `go_router`;
-  - layout responsivo;
-  - textos do cliente só no ARB `lib/l10n/app_pt.arb`.
-- **R2 — sessão:** token anônimo, login, refresh automático no 401 com nova tentativa única, e logout.
-- **R3 — início:** selos "começou há X min" e "vendas encerradas".
-- **R4 — mapa:** até 10 assentos; cor + ícone por estado e tipo.
-- **R5 — reserva:**
-  - `Idempotency-Key`;
-  - diálogo de aceite da entrada com o filme começado, também no `5026` do `pay`;
-  - cronômetro;
-  - tipos de ingresso e confirmação.
-- **R6 — pagamento no parceiro:**
-  - cartão: abre a `checkoutUrl`;
-  - PIX: QR com `qr_flutter` e copia e cola;
-  - consulta a cada 3 s;
-  - pedido pago mostra ingressos e nota.
-- **R7 — pedidos:** meus pedidos; cancelar sem motivo antes de pagar; cancelar pago em até 15 min com motivo, comentário
-  obrigatório em OTHER.
-- **R8 — cadastro:** CPF validado no app, termo em markdown, endereço mostrado pelo CEP.
-- **R9 — validação:** `/account/verify?token=`.
-- **R10 — perfil:** CPF mascarado, aceite de termo novo.
-- **R11 — CORS no ROUTER.**
-- **R12 — script e docs.**
+**Spec 036** (`resources/specs/036-vitrine-do-app-do-cliente.md`), status `concluida`:
+- **R1–R13:** menu (Em cartaz, Cinemas, Cidades, Preços), cidade escolhida, página do filme, cinemas com endereço,
+  preços com o bloco VIP "em breve", cartaz e banner, paginação de 20 e o 2º cinema.
+- **R14, ficha do filme:** pedida pelo usuário como "Ficha completa ... o mais completo possível, porém não deve ser
+  obrigatório todos os campos".
+  - Bloco `movie` da sessão, todos os campos opcionais:
+
+    | Campo | Limite |
+    |---|---|
+    | `originalTitle` | ≤160 |
+    | `synopsis` | ≤2000 |
+    | `ageRating` | L, 10, 12, 14, 16 ou 18 |
+    | `contentDescriptors` | ≤10 × ≤60 |
+    | `genres` | ≤5 × ≤40 |
+    | `director` | ≤160 |
+    | `cast` | ≤20 × ≤80 |
+    | `country` | ≤60 |
+    | `releaseYear` | 1888–2100 |
+    | `distributor` | ≤80 |
+    | `trailerUrl` | http(s), ≤500 |
+
+  - O simulador valida estrito (`9023`).
+  - O PARTNER-INTEGRATION saneia campo a campo (inválido vira `null`; ficha vazia vira `movie: null`).
+  - O app junta os campos de várias sessões do mesmo filme.
+
+**Spec 034** (Cine Demo): concluída e commitada em `b559d1c`.
 
 **Não funcionais:**
-- Nenhum texto do cliente fixo em Dart.
-- Nenhum dado pessoal vai ao parceiro.
-- O app não contém regra de negócio: só mostra o que o backend decide.
+- Textos do usuário só no ARB (`frontend/cinegate-app/lib/l10n/app_pt.arb`) ou no `frontend/cine-demo/src/app/i18n/pt-BR.json`.
+- Nenhum dado pessoal vai ao cinema.
+- Mudança visível no app é verificada no navegador, com capturas em `resources/specs/evidencias/<spec>/`.
 
 ## 4. Decisões técnicas tomadas e suas justificativas
 
-**Aprovadas pelo usuário com a spec:**
-
-| Decisão | Conteúdo |
+| Decisão | Justificativa / origem |
 |---|---|
-| D1 | App em `frontend/cinegate-app`; a pasta `frontend/` também receberá a 034 e a 035 |
-| D2 | Pacotes mínimos: `http`, `go_router`, `provider`, `shared_preferences`, `qr_flutter`, `intl` (fixado em 0.19.0, exigência do `flutter_localizations`), `flutter_markdown` (descontinuado, mas funciona; troca no BACKLOG), `url_launcher`, `flutter_localizations`, `flutter_web_plugins` |
-| D3 | CEP anônimo no `APP-WEB` |
-| D4 | O secret do client fica dentro do app (PKCE/cookies no BACKLOG) |
-| D5 | Job do Flutter no CI |
-| D6 | Capturas em `resources/specs/evidencias/014/` |
+| Logotipo: faixa de filme preta com perfurações brancas e "CINEGATE" em degradê rosa → roxo (`CineGateLogo`, `FilmStripPainter`); favicon e ícones "CG" | Esboço do usuário |
+| Rodapé "grudado" no fim da tela em página curta: `LayoutBuilder` → `SingleChildScrollView` → `ConstrainedBox(minHeight)` → `Column(spaceBetween)` | `IntrinsicHeight` e `SliverFillRemaining` falharam |
+| Ficha do filme: todos os campos opcionais; o campo ausente não aparece; classificação com as cores oficiais (L #0C9447, 10 #0F7DC2, 12 #F8C411 com texto preto, 14 #E67824, 16 #DB2827, 18 #1D1815) | Pedido do usuário (D8 da spec 036) |
+| Trailer: vídeo MP4/WebM num diálogo com controles e som; outra URL abre em nova aba | — |
+| **Botão "Comprar" dentro de cada cartão de horário**, abaixo do preço, abrindo os assentos; sessão encerrada fica sem o botão; vale nas páginas do filme e do cinema (`ShowtimeTile`) | O usuário mostrou numa captura onde queria o botão |
+| Sinopse e créditos à direita no desktop (≥ 1000 px); embaixo no celular | Pedido do usuário |
+| Cidades derivadas do endereço do cinema cadastrado pelo cliente; sem cadastro de cidades | Decisão do usuário (UC-0002) |
+| `CASOS-DE-USO.md` (`UC-NNNN`) substitui a `MATRIZ-CASOS-DE-USO.md`. Cada caso traz passos, Situação (✅ ⚠️ 🕓 ❓), Cobertura e "Antes" (os ids antigos). O número de um caso nunca é reaproveitado | Pedido do usuário: o formato dele e a substituição do documento antigo |
+| "Como testar" + "Esperado" em todo caso ✅/⚠️, mais a seção "Preparação para os testes" | O usuário quer testar todos os casos testáveis |
+| Cidade do cinema no cabeçalho do back-office ("Cinema: Cine Demo Centro · Centro, Rio de Janeiro – RJ") | O usuário achou o UC-0007 confuso sem a cidade |
+| `frontend/cinegate-app/images/` (arquivos-fonte do logo do usuário) no `.gitignore` | Decisão do usuário |
 
-**D3 em detalhe:** a consulta de CEP exigiu liberar `/address$` **e** `/check-rules$` em `allowedRoutes` e
-`anonymousRoutes`. O POSTAL-CODE chama o RULES repassando o token e o Access-Code recebidos. O app envia
-`rulesCode=XYZ12345` (`--dart-define APP_RULES_CODE`).
+**Descartadas** (não repetir):
+- Botão "Comprar ingressos" no cabeçalho do filme, rolando até os horários.
+- Barra fixa de compra no rodapé do celular.
 
-**Decisões tomadas durante a implementação** (registradas na spec):
-- **ARB `app_pt.arb`** com `@@locale pt`: o gen-l10n exige o idioma base. O app fixa o locale `pt_BR`.
-- **O ROUTER é o único dono do CORS:**
-  - o `CorsFilter` descarta os `Access-Control-*` das respostas dos serviços;
-  - o `Vary` dos serviços é somado ao do ROUTER, não colocado no lugar dele;
-  - a limpeza dos `@CrossOrigin` legados dos serviços foi para o BACKLOG.
-- **Assentos com nó de acessibilidade próprio:** `Semantics(container, excludeSemantics, label "<código>, <estado>",
-  button)`.
-- **Assentos preservados no login:** voltam pela URL de retorno `?seats=A1,A2`; o `ShowtimeScreen` recebe
-  `initialSeats`.
-- **Servidor do app:** `start-app.sh` faz `flutter build web --release --pwa-strategy=none` (o cache do service worker
-  escondia builds novos). O build é servido por `serve-web.py` (Python stdlib, devolve `index.html` para as rotas do app).
-
-**Descartado:**
-- `flutter run -d web-server` como servidor padrão do app.
-- Os ids de cobrança não foram adicionados ao contrato do pedido (só BACKLOG).
+O usuário rejeitou as duas: queria o botão no cartão do horário.
 
 ## 5. Implementações realizadas
 
-Todas no working tree, não commitadas.
+**Já commitadas:**
 
-**ROUTER:**
-- `config/cors/CorsFilter.java` (novo) substitui o `CorsConfig.java`, removido com `git rm`.
-  - É um `@Configuration` + `Filter`, registrado com `FilterRegistrationBean` em `HIGHEST_PRECEDENCE`, padrão `/*`.
-  - Origens vêm de `router.cors.allowed-origins`.
-  - Preflight (OPTIONS + `Access-Control-Request-Method`):
-    - origem permitida: 200, com Allow-Methods `GET, POST, PUT, DELETE, PATCH, OPTIONS`, Allow-Headers
-      `Authorization, Access-Code, Content-Type, Idempotency-Key` e Max-Age 1800;
-    - outra origem: 403.
-  - Nas demais requisições, a resposta passa pelo wrapper `RouterOwnedCors`.
-- `CorsFilterTest`: 7 testes. O ROUTER tem 77 testes no total.
-- `application.properties`: a linha `cors.allowed.origins` virou
-  `router.cors.allowed-origins=${ROUTER_CORS_ALLOWED_ORIGINS:http://localhost:4200}` (CRLF preservado).
-- `database.sql`: linha do `APP-WEB` com `/address$` e `/check-rules$` nas duas listas, mais um comentário.
+**Simulador:**
+- `domain/MovieDetails`, `dto/MovieDetailsDto` e colunas `movie*` na `ShowtimeEntity`.
+- `PUT /demo/showtimes/{id}/movie`; erro `ApiError.INVALID_MOVIE_DETAILS` (9023).
+- `DemoDataLoader` lê `src/main/resources/demo/movies.json` e preenche as fichas fictícias na subida.
 
-**App `frontend/cinegate-app`:**
-- `lib/`:
-  - `config/app_config.dart`: `API_BASE_URL`, `APP_ACCESS_CODE`, `APP_CLIENT_ID`, `APP_CLIENT_SECRET`, `APP_RULES_CODE`;
-  - `api/`: `api_client.dart`, `api_error.dart`, `cinegate_api.dart` (`CineGateApi` / `HttpCineGateApi`, incluindo
-    `address()`);
-  - `session/`: `Session`, `TokenStore`;
-  - `models/`: `catalog`, `order`, `account` (com `PostalAddress`), `json`;
-  - `domain/`: `seat_map`, `sales_window`, `cancel_window`, `cpf`, `ids`, `formats` (com `parseBrDate`);
-  - `theme/`;
-  - `ui/messages.dart`;
-  - `ui/widgets/`: `app_shell`, `async_view`, `countdown_bar`, `form_card`, `logo`, `now_builder`, `seat_map_view`,
-    `status_chip`, `terms_view`;
-  - `ui/screens/`: `home`, `showtime`, `late_entry_dialog`, `order` (`TicketsStep`, `PaymentStep`, `ChargeStep`,
-    `PaidStep`, `ClosedStep`, `CancelPaidDialog`), `orders`, `login`, `sign_up`, `account_email_screens`
-    (`CheckEmailScreen`, `VerifyEmailScreen`), `profile`;
-  - `router.dart` (redireciona `/orders*` e `/profile` para o login);
-  - `app.dart`;
-  - `main.dart` (`usePathUrlStrategy`).
-- `test/`: `domain_test` (10), `api_client_test` (8), `screens_test` (13), `fake_api.dart`, `fixtures.dart`. Total: 31.
-- `README.md` do app; `web/index.html` e `manifest.json` com o título CineGate e as cores do tema.
+**PARTNER-INTEGRATION:**
+- `domain/MovieDetails` (saneia no builder `sanitized()`), `SimulatorMovieDto`, `MovieDto`.
+- `Showtime.movie`.
 
-**Scripts:**
-- `resources/support/scripts/start-app.sh` (opções `--no-build` e `--stop`; pid e logs em `.run/`, `cinegate-app.out`);
-- `serve-web.py`;
-- `status.sh` mostra o app; `stop-all.sh` chama `start-app.sh --stop`.
+**App:**
+- `MovieDetails` em `models/catalog.dart`; `Movie.details` e `Movie.duration`.
+- `ui/widgets/movie_sheet.dart`: `AgeRatingBadge`, `MovieFacts`, `MovieAbout`, `ExpandableText`, `TrailerButton`, `TrailerDialog`.
+- `ui/widgets/app_footer.dart`; `logo.dart`.
+- `ShowtimeTile` com o botão `buy-<id>`.
+- Paginação: `goToPage` monta o `Uri` sem `replace()`; `PaginationBar` volta ao topo.
 
-**Collection:**
-- Pasta Bruno `16 Customer Account`, requisições novas:
-  - seq 31: `App Postal Code Lookup`;
-  - seq 32: `CORS Preflight From The App`;
-  - seq 33: `CORS Preflight From Another Origin`.
-- Variável `appOrigin` no `environments/local.bru`.
-- `generate-collections.py`:
-  - `METHODS` agora inclui `options`;
-  - asserts `res.headers["x"]` viram `pm.response.headers.get`;
-  - `bru.getEnvVar` vira `pm.variables.get`.
-- Postman regenerada (295 requisições).
+**Cine Demo:** editor da ficha no detalhe da sessão (`domain/movie.ts`).
 
-**CI:** job `frontend-app` no `.github/workflows/ci.yml` (`subosito/flutter-action@v2`, 3.24.5, `pub get`, `analyze`,
-`test`).
+**Bruno:** `22 Storefront/05 Movie Sheet`.
 
-**Docs atualizadas:**
-- a spec 014 (concluida, com decisões e registro de execução);
-- `specs/README.md`, `ROADMAP.md`, `ESTADO-ATUAL.md`;
-- `MATRIZ-CASOS-DE-USO.md` (coluna "Tela (app, spec 014)" nas tabelas Usuário e Compra);
-- `000-baseline-arquitetura.md`;
-- `BACKLOG.md`;
-- `diagrams/ATUALIZACOES-PENDENTES.md` (itens F1–F3);
-- `planning/requisitos-de-hardware.md` (servidor do app ~20 MB; build com pico de ~1,1 GB em ~37 s);
-- `identidade-visual-frontend.md`;
-- `AGENTS.md`, `CLAUDE.md` e a skill `run-local`;
-- READMEs do ROUTER e do POSTAL-CODE.
+**Docs:** `resources/specs/CASOS-DE-USO.md` com 67 casos (44 ✅, 5 ⚠️, 18 🕓).
 
-**Evidências:** 20 PNGs em `resources/specs/evidencias/014/` (01–19 e 06b).
+**No working tree** (não commitadas):
 
-**Verificação final:**
-- `flutter analyze`: limpo.
-- `flutter test`: 31 testes passando.
-- `./mvnw clean package`: BUILD SUCCESS, 722 testes.
-- Bruno após `down -v`: 295 requisições / 628 asserts / 0 falhas.
-- Navegador: jornada completa no Chrome.
+**Simulador:**
+- `Tenant` ganhou `district`, `city` e `state`.
+- `Tenants` lê `partner.district`/`city`/`state` para o cinema principal; o 2º vem de `partner.extra-tenants[0].district`/`city`/`state`.
+- `DemoSettingsDto` ganhou `cinemaDistrict`, `cinemaCity` e `cinemaState`, preenchidos no `DemoController.getSettings`.
+- `application.properties` com `São Paulo` em escape Unicode (ver seção 7).
+
+**Cine Demo:**
+- `domain/cinema.ts` (`cinemaPlace`) e o cabeçalho em `ui/admin/admin-layout.ts` (`data-testid="cinema-place"`).
+- Testes novos: `cinema.spec.ts` e `admin-layout.spec.ts`.
+
+**Bruno:** `22 Storefront/03 Second Cinema/Cinema Of The Key.bru` confere a cidade e o estado; Postman regenerada.
+
+**Docs:**
+- `CASOS-DE-USO.md`: preparação para os testes, "Como testar" em 49 casos e a tabela de chave → cinema → cidade.
+- Spec 036 (decisão e execução), `ESTADO-ATUAL.md` e os READMEs do simulador e do Cine Demo.
+
+**Evidências:**
+- `evidencias/036/` 14–27: logo, rodapé, ficha, trailer e "Comprar".
+- `evidencias/034/` 15–16: cidade no back-office (não commitadas).
+
+**Última verificação:**
+
+| Verificação | Resultado |
+|---|---|
+| `./mvnw clean package` completo | BUILD SUCCESS, antes da mudança da cidade |
+| Simulador depois da mudança da cidade | 166 testes |
+| PARTNER-INTEGRATION | 96 testes |
+| App | `flutter analyze` limpo, 62 testes |
+| Cine Demo | 45 testes, `ng build` sem avisos |
+| Bruno completa | 344 requisições / 740 asserts / 0 falhas, antes da mudança da cidade |
+| Bruno pasta 22, depois da mudança | 24 requisições / 57 asserts / 0 falhas |
 
 ## 6. Arquivos e componentes envolvidos
 
-Saída do `git status` não commitada:
+Não commitados (`git status`):
 
 **Modificados:**
-- `.claude/skills/run-local/SKILL.md`, `.github/workflows/ci.yml`, `AGENTS.md`, `CLAUDE.md`;
-- `platform/cinegate-postal-code/README.md`;
-- `platform/cinegate-router/{README.md, src/main/resources/application.properties, src/main/resources/database.sql}`;
-- `resources/diagrams/ATUALIZACOES-PENDENTES.md`;
-- `resources/planning/{identidade-visual-frontend.md, requisitos-de-hardware.md}`;
-- `resources/specs/{000-baseline-arquitetura.md, BACKLOG.md, ESTADO-ATUAL.md, MATRIZ-CASOS-DE-USO.md, README.md, ROADMAP.md}`;
-- `resources/support/bruno/cinegate/environments/local.bru`;
+- `frontend/cine-demo/{README.md, src/app/models.ts, src/app/ui/admin/admin-layout.ts}`;
+- `platform/cinegate-partner-simulator/README.md`;
+- `platform/cinegate-partner-simulator/src/main/java/.../config/tenant/{Tenant,Tenants}.java`;
+- `platform/cinegate-partner-simulator/src/main/java/.../controller/DemoController.java`;
+- `platform/cinegate-partner-simulator/src/main/java/.../dto/demo/DemoSettingsDto.java`;
+- `platform/cinegate-partner-simulator/src/main/resources/application.properties`;
+- `platform/cinegate-partner-simulator/src/test/java/.../config/tenant/{TenantTesting,TenantsTest}.java` e `.../controller/DemoFlowTest.java`;
+- `resources/specs/{036-vitrine-do-app-do-cliente.md, CASOS-DE-USO.md, ESTADO-ATUAL.md}`;
+- `resources/support/bruno/cinegate/22 Storefront/03 Second Cinema/Cinema Of The Key.bru`;
 - `resources/support/postman/cinegate.postman_collection.json`;
-- `resources/support/scripts/{generate-collections.py, status.sh, stop-all.sh}`;
 - este `CONTEXT.md`.
 
-**Removido (staged):** `platform/cinegate-router/src/main/java/.../config/cors/CorsConfig.java`.
-
 **Novos:**
-- `frontend/` (69 arquivos; `build/` e `.dart_tool/` ignorados);
-- `platform/cinegate-router/src/{main,test}/java/.../config/cors/`;
-- `resources/specs/014-frontend-do-cliente-final.md`;
-- `resources/specs/evidencias/`;
-- as 3 `.bru` novas da pasta 16;
-- `resources/support/scripts/{serve-web.py, start-app.sh}`.
+- `frontend/cine-demo/src/app/domain/{cinema.ts, cinema.spec.ts}`;
+- `frontend/cine-demo/src/app/ui/admin/admin-layout.spec.ts`;
+- `resources/specs/evidencias/034/{15-cinema-e-cidade-sao-paulo.png, 16-cinema-e-cidade-rio.png}`.
+
+Sugestão de commit:
+`feat: [stabled] [spec-036] cinema city in the Cine Demo back-office and test guide for each use case`.
 
 ## 7. Problemas encontrados e respectivas soluções
 
 | Problema | Solução |
 |---|---|
-| `git rm` do `CorsConfig` apagou o diretório vazio | Recriado o diretório e escrito o arquivo |
-| Conflito de versão do `intl` | `intl: 0.19.0` |
-| O gen-l10n exige o idioma base | ARB renomeado para `app_pt.arb` |
-| Campo `http` sombreava o prefixo de import | Campo renomeado para `client` |
-| No `FakeApi`, os campos chamavam as funções de fixture com o mesmo nome | Import `fixtures.dart as fx` |
-| Overflow de `Row` em tela estreita (selos, opções de pagamento) | `Flexible`; selos abaixo do horário |
-| Moeda com espaço inseparável nos testes | `textContaining` |
-| No navegador, o CEP aparecia "não encontrado": dois `Access-Control-Allow-Origin` (ROUTER + `*` do `@CrossOrigin` do POSTAL-CODE) | `RouterOwnedCors` no `CorsFilter` |
-| O `Vary: Origin` do ROUTER era sobrescrito pelo do serviço | `setHeader("Vary")` vira `addHeader` |
-| Os assentos não eram nós de acessibilidade | `Semantics` no `SeatTile` |
-| A seleção de assentos se perdia no login | `?seats=` na URL de retorno |
-| Preço dos itens no meio da linha | `Text.rich` dentro de `Expanded` |
-| Código do ingresso quebrava linha | Cartão com largura 300 |
-| Cartões da home sem ocupar a largura no celular | `LayoutBuilder` com colunas calculadas |
-| O service worker servia o build antigo | `--pwa-strategy=none` |
-| A collection falhou uma vez na pasta 20: `Choose Ticket Type After Expiration` recebeu `5020` | Corrida pré-existente `@Version` × expiração; passou ao repetir; item do BACKLOG ampliado; **não corrigido** |
+| Paginação não voltava à página 1 | `Uri.replace(queryParameters: null)` mantém a query antiga; o `Uri` passou a ser montado do zero |
+| A troca de página não voltava ao topo | `Scrollable.maybeOf(context)?.position.jumpTo(0)` dentro do `PaginationBar`; com o context acima do scroll não funcionava |
+| `dart format -l 120` reformatava linhas não relacionadas | Não usar; reverter o ruído (`git checkout` ou edição manual) |
+| Ano no rodapé saía "2.026" | Placeholder do ARB como `String` |
+| `.properties` são lidos como ISO-8859-1 pelo Spring Boot 2.0 | Acentos em escape Unicode (`São Paulo`) |
+| `./mvnw clean` com os serviços no ar apaga os jars | Parar antes (`stop-all.sh`), ou reconstruir só o módulo e reiniciá-lo |
+| Reiniciar só um serviço | `kill $(cat resources/support/.run/<serviço>.pid)`, `rm` do pid, `./mvnw -o -q -pl platform/<serviço> package -DskipTests` e `start-all.sh` (sobe só o que falta) |
+| Teste de widget não tocava o botão abaixo da tela | `tester.ensureVisible` antes do toque |
+| No CDP, o rótulo "Comprar" não aparece como nó próprio (o `MergeSemantics` do cartão junta os rótulos) | Clicar por coordenada |
+| O "Ler mais" não aparece no desktop | Esperado: a sinopse cabe em 4 linhas; testar no celular |
 
-**Ferramenta de verificação da sessão** (fora do repositório, no diretório temporário do job; pode sumir):
-- runner Bruno `run2.mjs` (ganhou `options`, `bru.getEnvVar`, `.to.contain` e `.to.be.a`);
-- driver CDP em Python stdlib (`cdp.py`, `journey*.py`).
-
-O "como fazer" está na memória `flutter-web-visual-check`.
+**Ferramentas de verificação** (no scratchpad da sessão, `/tmp/claude-1000/s/267882788877/scratchpad/`, podem sumir):
+- `cdp/cdp.py` e roteiros `*.py`: Chrome headless + CDP. O "como fazer" está na memória `flutter-web-visual-check`.
+- `runner/run.mjs`: runner da Bruno em `node:20-alpine`, conforme a memória `bruno-run-via-docker-node`.
 
 ## 8. Pendências e atividades não concluídas
 
-**Commit da spec 014: pendente.** Aguarda pedido do usuário. Formato do título: `tipo: [estado] [contexto] descrição`,
-em inglês. Rodapé obrigatório: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Sugestão de título:
-`feat: [stabled] [spec-014] customer web app in Flutter, CORS in the router and anonymous postal code for the app`.
-
-**Não verificado no navegador** (só por testes de widget; os dados locais não têm sessão em andamento nem termo novo):
-- venda com o filme começado (aceite, `5027`);
-- `5026` no `pay`;
-- ausência do botão de cancelar após 15 min;
-- reserva expirando na tela;
-- termo novo no perfil.
-
-**Itens que vieram desta spec para o BACKLOG:**
-- PKCE/BFF e cookies `HttpOnly`;
-- remover os `@CrossOrigin`/CORS legados dos serviços;
-- `chargeId` na resposta do pedido;
-- trocar o `flutter_markdown`;
-- limitar a taxa do CEP anônimo;
-- testes E2E do app no CI;
-- app mobile (empacotamento, token seguro, deep link);
-- a corrida `5020` (agora também no `PUT /orders/{id}/tickets`).
+- **Commit** das mudanças da seção 6: aguarda o pedido do usuário.
+- **Revisão do usuário**, em andamento: escopo, negócio, regras, usabilidade e casos de uso; testes manuais pelo
+  `CASOS-DE-USO.md`. Ele pode trazer correções no documento ou nas telas (como trouxe no UC-0007).
+- `./mvnw clean package` completo e a collection Bruno completa ainda não foram rodados depois da mudança da cidade;
+  só o módulo do simulador e a pasta 22.
+- **Duplicação conhecida:** o endereço do cinema está no simulador (`partner.*` / `extra-tenants`) **e** no
+  PARTNER-INTEGRATION (`partner.demo.cinemas[n].*`). Se um mudar, o outro precisa mudar junto; a duplicação está
+  comentada nos dois lugares.
+- **BACKLOG desta sessão:**
+  - formato e áudio da sessão (2D/3D, dublado/legendado);
+  - ficha no catálogo canônico (spec 008);
+  - corrida `5020` intermitente na pasta 20 (pré-existente).
 
 ## 9. Próximos passos
 
-**Primeira atividade ao retomar:** perguntar se o usuário quer commitar a spec 014 (está tudo pronto e verificado) e,
-se sim, commitar.
+**Primeira atividade ao retomar:**
+1. Perguntar ao usuário se quer commitar as mudanças pendentes (seção 6).
+2. Perguntar como foi a revisão dos casos de uso e tratar o que ele encontrou.
 
-Depois, seguir o ROADMAP, bloco 1:
-1. **Spec 034** (frontend do parceiro simulado "Cine Demo"): escrever o rascunho com a skill `spec` e apresentar ao
-   usuário para aprovação antes de implementar.
-   - Telas do sistema externo simulado, com identidade visual própria: checkout do cartão e página do PIX (no lugar da
-     `checkoutUrl` JSON atual) e os controles de demonstração.
-   - A origem nova entra em `router.cors.allowed-origins`, se a tela chamar o ROUTER. O simulador fica fora do ROUTER
-     (`X-Api-Key`), então avaliar o CORS no próprio simulador.
-2. **Spec 035:** console de operação.
-3. **Spec 029, etapa 1.**
+Antes do commit, rodar com os serviços parados:
+- `JAVA_HOME=~/.jdk/jdk1.8.0_212 ./mvnw -o clean package`;
+- depois, subir de novo e rodar a collection Bruno completa.
+
+**Depois da revisão**, seguir o ROADMAP, bloco 1:
+1. **Spec 035:** console de operação (casos UC-0043 a UC-0046).
+2. **Spec 029, etapa 1:** cadastro do cliente (cinema) e aprovação pelo operador (UC-0001, UC-0005).
+
+Escrever cada spec com a skill `spec` e só implementar depois da aprovação.
 
 ## 10. Observações importantes
 
@@ -339,23 +283,22 @@ Depois, seguir o ROADMAP, bloco 1:
 - Não commitar nem dar push sem pedido explícito.
 - Não editar os diagramas; anotar em `resources/diagrams/ATUALIZACOES-PENDENTES.md`.
 - Não usar `trash/`, `resources/diagrams/old/` nem `tasks.ods`.
-- Preservar CRLF: todos os `application.properties`, os POMs dos serviços e parte do authorizator/rules. Conferir com
-  `grep -c $'\r'` e depois `git diff --stat`.
-- Nenhuma versão de stack sobe e nenhuma ferramenta nova entra antes dos blocos 1 e 2 (exceção: o Flutter e o
-  necessário para servir os frontends).
-- Textos do cliente sempre no ARB. Erro novo: chave `error_<código>` no ARB **e** uma linha em `lib/ui/messages.dart`.
+- Preservar o final de linha (os `application.properties` legados usam CRLF; os do simulador, LF). Conferir com
+  `grep -c $'\r'` e `git diff --stat`.
+- Nenhuma versão de stack sobe e nenhuma ferramenta nova entra antes dos blocos 1 e 2 (exceção: Flutter, Angular no
+  Cine Demo e o necessário para servir os frontends).
+
+**Ao mudar um caso de uso:** atualizar o `CASOS-DE-USO.md` (passos, Situação, Cobertura, Como testar). Caso novo recebe
+o próximo `UC-NNNN` livre.
+
+**Frontends:**
+- Textos sempre no ARB ou no `pt-BR.json`.
+- Mudança visível no app: reconstruir o container (`start-app.sh cinegate-app` ou `start-app.sh cine-demo`), verificar
+  no navegador e salvar as capturas.
+
+**Interpretação de pedidos de layout:** quando o pedido for ambíguo, peça ou confira a referência visual antes de
+implementar. O botão de compra foi refeito duas vezes por interpretação errada.
 
 **Ambiente:**
-- Build: `JAVA_HOME=~/.jdk/jdk1.8.0_212 ./mvnw -o clean package`.
-- Bruno ponta a ponta: runner em `node:20-alpine` via Docker (não há node no host; ver a memória
-  `bruno-run-via-docker-node`).
-
-**Comportamentos a lembrar:**
-- Os `ERROR` no log do build do ROUTER são esperados (testes de falha).
 - O ROUTER leva ~15–30 s para enxergar instâncias novas depois de reiniciado.
-- Ao reiniciar só o ROUTER: `kill $(cat resources/support/.run/cinegate-router.pid)` e `start-all.sh` (ele sobe só o
-  que falta).
-- O app lista as sessões criadas pela collection (muitas). O cartão de uma sessão nova pode ficar abaixo da dobra.
-
-**Para a 034:** o `@CrossOrigin` legado de alguns serviços é inofensivo enquanto o ROUTER os filtrar. Não "consertar"
-duplicidade de CORS nos serviços sem spec (está no BACKLOG).
+- A home do app lista muitas sessões criadas pela collection; é esperado.

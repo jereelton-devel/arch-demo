@@ -7,7 +7,10 @@ Permitir testar a integração com parceiros sem um cinema real. Representa um s
 (`:33010`), fora do Eureka e do ROUTER, com API própria (`/partner-simulator/api`) e header `X-Api-Key`.
 
 **Vários cinemas numa instância** (spec 036): cada `X-Api-Key` é um cinema (inquilino): `CINE-DEMO`
-(`partner.code`/`partner.api-key`) e `CINE-CENTRO` (`partner.extra-tenants[0].*`). Sessões, reservas, cobranças,
+(`partner.code`/`partner.api-key`, São Paulo) e `CINE-CENTRO` (`partner.extra-tenants[0].*`, Rio de Janeiro). Cada
+cinema tem bairro, cidade e estado na configuração (`partner.district`/`city`/`state` e
+`partner.extra-tenants[n].district`/`city`/`state`, o mesmo endereço cadastrado para o parceiro no
+PARTNER-INTEGRATION), mostrados no back-office. Sessões, reservas, cobranças,
 back-office, falhas injetadas e eventos recentes são de cada cinema (o outro recebe `9001`); os eventos saem com o
 token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout público enxergam todos. Sessões antigas
 (sem a coluna `tenant`) ficam do `CINE-DEMO`.
@@ -71,7 +74,8 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
   - `POST /demo/charges/{chargeId}/invoice`: o parceiro emite a nota de uma cobrança paga (`INVOICE_ISSUED`); numa
     cobrança já estornada, a nota nasce cancelada (`INVOICE_ISSUED` + `INVOICE_CANCELED`, spec 018);
   - `PUT|GET /demo/settings`: `holdSeconds` = tempo de reserva em segundos (`null` = `partner.hold-minutes`); a resposta
-    traz também o cinema da chave (`cinemaCode`, `cinemaName`, spec 036);
+    traz também o cinema da chave e onde ele fica (`cinemaCode`, `cinemaName`, `cinemaDistrict`, `cinemaCity`,
+    `cinemaState`, spec 036);
   - `POST /demo/expirations`: roda a expiração agora (mesmo efeito do job);
   - `GET /demo/events`, `POST /demo/events/{eventId}/replay` e `POST /demo/events`: eventos recentes, reenvio com o
     mesmo `eventId` e evento avulso (com `occurredAt` antigo, assinatura errada ou `X-Timestamp` deslocado), enviados
