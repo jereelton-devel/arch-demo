@@ -89,6 +89,14 @@ public class AccessControlRouterFilter extends ZuulFilter {
         return path != null && DOCUMENTATION_PATH.matcher(path).matches();
     }
 
+    /*Spring Boot Admin embedded in the CINEGATE-DISCOVERY (spec 038, zuul.routes.admin): /admin and /admin/... only,
+    protected by the basic auth of the discovery (the same login as the Eureka), not by Access-Code/token*/
+    private static final Pattern ADMIN_PATH = Pattern.compile("^/admin(/.*)?$");
+
+    static boolean isAdminPath(String path) {
+        return path != null && ADMIN_PATH.matcher(path).matches();
+    }
+
     @Override
     public String filterType() {
         return "pre";
@@ -128,6 +136,13 @@ public class AccessControlRouterFilter extends ZuulFilter {
         /*Swagger OpenAPI from services*/
         if (isDocumentationPath(path)) {
             /*forwarding to microservices*/
+            ctx.setSendZuulResponse(true);
+            return null;
+        }
+
+        /*Spring Boot Admin (spec 038): the discovery asks for its own basic auth*/
+        if (isAdminPath(path)) {
+            /*forwarding to the discovery*/
             ctx.setSendZuulResponse(true);
             return null;
         }

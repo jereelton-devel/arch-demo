@@ -21617,6 +21617,232 @@
      ]
     }
    ]
+  },
+  {
+   "name": "23 Admin",
+   "item": [
+    {
+     "name": "Admin Without Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401: the discovery asks for the Eureka login\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/admin",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin"
+       ]
+      },
+      "description": "Through the ROUTER without the basic auth: the ROUTER forwards (no Access-Code needed) and the discovery answers 401."
+     },
+     "response": []
+    },
+    {
+     "name": "Admin UI Through Router",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"HTML page of the Spring Boot Admin\", function () {",
+         "  pm.expect(pm.response.headers.get(\"content-type\")).to.contain(\"text/html\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/admin",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin"
+       ]
+      },
+      "description": "UI of the Spring Boot Admin through the ROUTER, with the Eureka login (no Access-Code or token).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{eurekaUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{eurekaPassword}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Applications Through Router",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"lists the platform services found in the Eureka\", function () {",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-DISCOVERY\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-ROUTER\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-AUTHORIZATOR\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-USERS\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-ORDER\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-PARTNER-INTEGRATION\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.not.include(\"CINEGATE-PARTNER-SIMULATOR\");",
+         "});",
+         "pm.test(\"every application is UP\", function () {",
+         "  pm.expect(pm.response.json().filter(function (app) { return app.status !== \"UP\"; }).length).to.eql(0);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/admin/applications",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "applications"
+       ]
+      },
+      "description": "Applications of the Admin (JSON used by the UI). The partner simulator is the external system of the partner, outside the Eureka and the panel (D3).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{eurekaUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{eurekaPassword}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Applications Direct",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"same applications as through the ROUTER\", function () {",
+         "  pm.expect(pm.response.json().length).to.be.above(10);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{discoveryUrl}}/admin/applications",
+       "host": [
+        "{{discoveryUrl}}"
+       ],
+       "path": [
+        "admin",
+        "applications"
+       ]
+      },
+      "description": "Same API directly on the discovery (:33000), with the Eureka login.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{eurekaUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{eurekaPassword}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Administrator Is Not The Shortcut",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"not forwarded to the Admin: the normal checks of the ROUTER apply\", function () {",
+         "  pm.expect(pm.response.code).to.not.eql(200);",
+         "  pm.expect(pm.response.code).to.not.eql(401);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/administrator",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "administrator"
+       ]
+      },
+      "description": "Only /admin and /admin/... are the Admin shortcut; any other path goes through the status check, Access-Code and token of the ROUTER."
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [
@@ -21703,6 +21929,18 @@
   {
    "key": "mailpitUrl",
    "value": "http://localhost:8025"
+  },
+  {
+   "key": "discoveryUrl",
+   "value": "http://localhost:33000"
+  },
+  {
+   "key": "eurekaUsername",
+   "value": "cinegate"
+  },
+  {
+   "key": "eurekaPassword",
+   "value": "1234567890-1111-2222-3411111-000001"
   },
   {
    "key": "accessToken",

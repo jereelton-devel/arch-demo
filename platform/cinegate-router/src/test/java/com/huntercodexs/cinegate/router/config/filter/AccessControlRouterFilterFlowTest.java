@@ -211,4 +211,28 @@ public class AccessControlRouterFilterFlowTest {
         assertTrue(ctx.sendZuulResponse());
         verifyZeroInteractions(repository);
     }
+
+    /*Spec 038: the Spring Boot Admin of the discovery goes through without Access-Code, token or status check,
+    keeping the basic auth of the browser for the discovery*/
+    @Test
+    public void springBootAdminIsForwardedWithoutAccessCodeOrStatusCheck() {
+        RequestContext ui = call("GET", "/admin", null, null, "Authorization", "Basic dXNlcjpwd2Q=");
+        assertTrue(ui.sendZuulResponse());
+        RequestContext api = call("GET", "/admin/applications", null, null);
+        assertTrue(api.sendZuulResponse());
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void springBootAdminShortcutKeepsThePathProtections() {
+        assertRejected(call("GET", "/admin;x=1/applications", null, null), 400, 50008);
+        assertRejected(call("GET", "/admin/../huntercodexs/api/v1/cinegate/orders", null, null), 400, 50008);
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void pathThatOnlyStartsWithAdminIsNotTheShortcut() {
+        RequestContext ctx = call("GET", "/administrator", null, null);
+        assertFalse(ctx.sendZuulResponse());
+    }
 }

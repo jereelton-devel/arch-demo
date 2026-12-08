@@ -1,0 +1,21 @@
+meta {
+  name: Admin Without Login
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 401: the discovery asks for the Eureka login", function () {
+    expect(res.status).to.equal(401);
+  });
+}
+
+docs {
+  Through the ROUTER without the basic auth: the ROUTER forwards (no Access-Code needed) and the discovery answers 401.
+}

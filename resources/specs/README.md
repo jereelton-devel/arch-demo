@@ -38,6 +38,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 014 | [Frontend do cliente final (app CineGate)](014-frontend-do-cliente-final.md) | concluida | IMPL006/011, RF001, RF007, RF010 |
 | 034 | [Frontend do parceiro simulado (Cine Demo)](034-frontend-do-parceiro-simulado.md) | concluida | demonstração (specs 022/026) |
 | 036 | [Vitrine do app do cliente: menu, cinemas por cidade, mídia e paginação](036-vitrine-do-app-do-cliente.md) | concluida | RF007, ajustes do usuário sobre a 014 |
+| 038 | [Spring Boot Admin no CINEGATE-DISCOVERY](038-spring-boot-admin.md) | concluida | RF013, IMPL017/035; prioridade 0 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

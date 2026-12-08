@@ -25,7 +25,7 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 
 | Serviço | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|
-| CINEGATE-DISCOVERY | 33000 | — | Eureka Server (basic auth) |
+| CINEGATE-DISCOVERY | 33000 | — | Eureka Server (basic auth) + Spring Boot Admin 2.0.6 em `/admin` (spec 038; também pelo ROUTER, sem Access-Code) |
 | CINEGATE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
 | CINEGATE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
 | CINEGATE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
@@ -319,7 +319,8 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
   **Nenhuma versão de stack sobe** (nem de biblioteca, salvo correção de segurança bloqueante, com spec) e nenhuma
   ferramenta nova entra até a plataforma estar 100% funcional: blocos 1 e 2 concluídos, `./mvnw clean package` verde
   e a collection Bruno completa sem falhas. **Exceção:** o Flutter (e o necessário para servir os frontends) entra já
-  no bloco 1; o backend segue na stack atual. Dependências novas de uma spec de negócio
+  no bloco 1; o backend segue na stack atual. **Exceção (2026-12-08, prioridade 0):** o Spring Boot Admin 2.0.6
+  embutido no CINEGATE-DISCOVERY (spec 038), por ser parte do desenho original da plataforma. Dependências novas de uma spec de negócio
   usam versões compatíveis com a stack atual (Java 8, Boot 2.0.1).
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:

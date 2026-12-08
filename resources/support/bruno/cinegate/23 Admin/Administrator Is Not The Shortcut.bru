@@ -1,0 +1,22 @@
+meta {
+  name: Administrator Is Not The Shortcut
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/administrator
+  body: none
+  auth: none
+}
+
+tests {
+  test("not forwarded to the Admin: the normal checks of the ROUTER apply", function () {
+    expect(res.status).to.not.equal(200);
+    expect(res.status).to.not.equal(401);
+  });
+}
+
+docs {
+  Only /admin and /admin/... are the Admin shortcut; any other path goes through the status check, Access-Code and token of the ROUTER.
+}

@@ -21,7 +21,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | RF010 | Acessibilidade (legendas, audiodescrição, UI adaptada) | parcial | tipo de ingresso `PCD` e assentos `WHEELCHAIR`/`COMPANION` do parceiro (spec 003); no app, assentos com cor e ícone e nó próprio para leitor de tela (spec 014) | 008 (metadados) |
 | RF011 | Segurança (autenticação, criptografia, proteção) | parcial | OAuth2 + Access-Code + filtro do ROUTER; token amarrado ao client do Access-Code, identidade do cliente final (`X-Customer-Id`), senhas BCrypt com bloqueio por tentativas (spec 015); CPF da nota cifrado (AES-256-GCM) e mascarado, registro de acesso a dado pessoal, usuário MySQL por serviço (spec 016) | 017 (direitos do titular), 006, 013 |
 | RF012 | Escalabilidade | parcial | Eureka/Ribbon, um banco por serviço | 012 |
-| RF013 | Monitoramento e manutenção | parcial | actuator (`health,info,metrics,prometheus`), Sleuth | 007 |
+| RF013 | Monitoramento e manutenção | parcial | actuator (`health,info,metrics,prometheus`), Sleuth, Spring Boot Admin no DISCOVERY em `/admin` (spec 038) | 038 (Spring Boot Admin, concluída), 007 |
 | RF014 | Dispositivos móveis | não iniciado | — | BACKLOG (depois da 014) |
 | RF015 | Recomendação | não iniciado | — | BACKLOG |
 | RF016 | Análise de dados | não iniciado | — | BACKLOG (depois da 011) |
@@ -84,6 +84,16 @@ Concluídas:
 | 026 | [Cobrança do ingresso pelo parceiro](026-cobranca-do-ingresso-pelo-parceiro.md) (**concluída**, 2026-12-06) | O ORDER pede a cobrança ao parceiro (`PartnerConnector.requestCharge`), o cliente paga no ambiente do parceiro, o status chega por evento HMAC + reconciliação; estorno pedido ao parceiro; nota fiscal do ingresso emitida pelo parceiro; PAYMENT e INVOICE fora do fluxo padrão (mantidos) | IMPL009 | 003, 016, 022, 025 |
 | 018 | [Consistência do pós-venda](018-consistencia-do-pos-venda.md) (**concluída**, 2026-12-06) | O que sobra depois da 026: MAILER grava `FAILED` em toda falha de envio, nota do parceiro × estorno, pedido pago sem nota do parceiro, **bloqueio distribuído dos jobs `@Scheduled`** (ShedLock 4.x compatível com Java 8 ou bloqueio próprio por tabela), para rodar com várias réplicas | IMPL009 | 026 |
 | 033 | [Venda com a sessão em andamento e cancelamento pelo cliente](033-venda-tardia-e-cancelamento-pelo-cliente.md) (**concluída**, 2026-12-06) | Venda até 40 min antes do fim da sessão (`endsAt` do parceiro); com o filme começado, só com aceite do cliente e sala ≥ 60% livre; cliente cancela a compra paga em até 15 min com motivo (estorno pelo parceiro); termo 1.3 | IMPL009 | 026, 018 |
+
+### 0. Prioridade zero (na frente de tudo)
+
+Decisão do usuário, 2026-12-08: o Spring Boot Admin faz parte do **estado atual** da plataforma (desenho original,
+com a rota `/admin` do ROUTER órfã desde o commit inicial), não da evolução técnica. Entra antes do bloco 1, como
+**exceção ao portão de ferramentas** (como o Flutter), sem subir nenhuma versão de stack.
+
+| Ordem | Nº | Título | Objetivo | IMPL | Depende de |
+|---|---|---|---|---|---|
+| 0 | 038 | [Spring Boot Admin no CINEGATE-DISCOVERY](038-spring-boot-admin.md) (**concluída**, 2026-12-08) | Spring Boot Admin 2.0.x embutido no Eureka Server em `/admin`, acessado pelo ROUTER (`/admin/**` sem Access-Code, com o basic auth do Eureka), seguindo o desenho do `spring-boot-admin-demo` do usuário | IMPL017/035 (RF013) | — |
 
 ### 1. Frontends funcionais (urgente, primeiro)
 

@@ -46,4 +46,17 @@ public class AccessControlRouterFilterTest {
         assertFalse(AccessControlRouterFilter.isDocumentationPath("/x/swagger-ui/index.html"));
         assertFalse(AccessControlRouterFilter.isDocumentationPath("/api-docsx"));
     }
+
+    /*Spec 038: Spring Boot Admin of the discovery*/
+    @Test
+    public void adminPaths() {
+        assertTrue(AccessControlRouterFilter.isAdminPath("/admin"));
+        assertTrue(AccessControlRouterFilter.isAdminPath("/admin/"));
+        assertTrue(AccessControlRouterFilter.isAdminPath("/admin/applications"));
+        assertTrue(AccessControlRouterFilter.isAdminPath("/admin/assets/js/sba-core.js"));
+        assertFalse(AccessControlRouterFilter.isAdminPath("/administrator"));
+        assertFalse(AccessControlRouterFilter.isAdminPath("/x/admin"));
+        assertFalse(AccessControlRouterFilter.isAdminPath("/huntercodexs/api/v1/cinegate/admin"));
+        assertFalse(AccessControlRouterFilter.isAdminPath(null));
+    }
 }

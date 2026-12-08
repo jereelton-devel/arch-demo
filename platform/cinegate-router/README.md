@@ -14,7 +14,7 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   demais requisições põe `Access-Control-Allow-Origin` + `Vary: Origin`, expõe `X-Total-Count` e `X-Page` (paginação
   dos pedidos, spec 036) e descarta os `Access-Control-*` dos serviços.
 - `AccessControlRouterFilter`, em ordem:
-  1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs`;
+  1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs` e para o Spring Boot Admin (`/admin/**`, spec 038);
   2. busca o Access-Code na tabela `access_control_router` e confere o status do serviço de destino
      (`{path}/cinegate-status` com o basic do Eureka);
   3. valida o token no AUTHORIZATOR (`check_token`);
@@ -22,7 +22,9 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
      `allowedRoutes` (`50009`), cliente final sem login só nas `anonymousRoutes` (`50013`);
   5. injeta `X-Partner-Code` (parceiro) e `X-Customer-Id` (cliente logado) e rejeita esses headers vindos do cliente
      (`50010`, `50012`).
-- `/admin/**` → painel do Eureka.
+- `/admin/**` → Spring Boot Admin do CINEGATE-DISCOVERY (spec 038): atalho no filtro, sem Access-Code, token nem status
+  check; a proteção é o basic auth do discovery (o mesmo login do Eureka). Só `/admin` e `/admin/...` (ex.:
+  `/administrator` segue o fluxo normal) e com as mesmas proteções de path (`50008`).
 
 ## Access-Codes (seed)
 `XYZ-123`/`XYZ-456` (operador, todas as rotas), `PTN-CINE-DEMO` e `PTN-CINE-CENTRO` (parceiros, só `/partners`;

@@ -45,6 +45,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
    | Cine Demo: back-office do cinema | `http://localhost:4300/admin/login` |
    | Mailpit (todos os e-mails enviados) | `http://localhost:8025` |
    | ROUTER (API) | `http://localhost:33001` |
+   | Spring Boot Admin (saúde dos serviços; login do Eureka `cinegate` / `1234567890-1111-2222-3411111-000001`) | `http://localhost:33001/admin` ou `http://localhost:33000/admin` |
 
 3. Chaves do back-office, uma por cinema:
 
@@ -75,7 +76,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
 | [3. Usuário: vitrine](#3-usuário-vitrine) | UC-0014 a UC-0019 |
 | [4. Usuário: compra](#4-usuário-compra) | UC-0004, UC-0020 a UC-0032 |
 | [5. Cliente: operação do cinema](#5-cliente-operação-do-cinema) | UC-0033 a UC-0042 |
-| [6. Operador](#6-operador) | UC-0043 a UC-0046 |
+| [6. Operador](#6-operador) | UC-0043 a UC-0046, UC-0068 |
 | [7. Plataforma: integração, falhas e consistência](#7-plataforma-integração-falhas-e-consistência) | UC-0047 a UC-0056 |
 | [8. Plataforma: segurança e serviços de apoio](#8-plataforma-segurança-e-serviços-de-apoio) | UC-0057 a UC-0062 |
 | [9. Negócio da plataforma](#9-negócio-da-plataforma) | UC-0063 a UC-0067 |
@@ -1005,6 +1006,31 @@ Bruno 14.
 **Situação:** 🕓 specs 029, 031 e 035. Hoje o status do serviço e do Access-Code é alterado no banco do ROUTER.
 **Cobertura:** —
 
+### UC-0068 - Operador monitora a saúde dos serviços
+
+- O operador abre o Spring Boot Admin com o login do Eureka
+  - pelo ROUTER (`/admin`, sem Access-Code nem token) ou direto no discovery (`:33000/admin`)
+- O operador vê todos os serviços registrados no Eureka, com o status de cada um
+- O operador abre um serviço e vê a saúde com detalhes (banco, disco, Eureka), as informações e as métricas
+
+**Situação:** ✅ spec 038. Pelo ROUTER o painel não se atualiza sozinho (recarregar); direto, atualiza ao vivo
+(BACKLOG). Abas de env, loggers e threads vazias: o actuator dos serviços expõe só `health,info,metrics,prometheus`.
+**Cobertura:** Fluxo `AdminServerTest` (discovery), `AccessControlRouterFilterTest`/`FlowTest` (atalho `/admin`) ·
+Bruno 23 · Tela `evidencias/038/`.
+
+**Como testar:**
+
+1. Abra `http://localhost:33001/admin` e entre com o login do Eureka.
+2. Confira a lista: 12 aplicações, todas UP, inclusive o CINEGATE-DISCOVERY.
+3. Clique em CINEGATE-USERS → Details: Info e Health (db, diskSpace, discoveryComposite); depois Metrics.
+4. Abra `http://localhost:33000/admin` (direto) e pare um serviço
+   (`kill $(cat resources/support/.run/cinegate-mailer.pid)`): o status muda sozinho em segundos. Suba-o de novo com
+   `resources/support/scripts/start-all.sh`.
+5. Bruno: `23 Admin`.
+
+**Esperado:** painel com todos os serviços e detalhes; sem o login, 401; o CINEGATE-PARTNER-SIMULATOR não aparece
+(sistema externo do cinema).
+
 ---
 
 ## 7. Plataforma: integração, falhas e consistência
@@ -1333,11 +1359,11 @@ Bruno 14.
 | 3. Usuário: vitrine | 6 | — | — |
 | 4. Usuário: compra | 11 | 2 | 1 |
 | 5. Cliente: operação do cinema | 8 | — | 2 |
-| 6. Operador | — | 2 | 2 |
+| 6. Operador | 1 | 2 | 2 |
 | 7. Plataforma: integração, falhas e consistência | 9 | — | 1 |
 | 8. Plataforma: segurança e serviços de apoio | 5 | — | 1 |
 | 9. Negócio da plataforma | — | — | 5 |
-| **Total (67)** | **44** | **5** | **18** |
+| **Total (68)** | **45** | **5** | **18** |
 
 Os 🕓 seguem a ordem do `ROADMAP.md`. O cadastro do cliente (UC-0001, UC-0005) e o console do operador (UC-0043 a
 UC-0046) são os próximos do bloco 1.

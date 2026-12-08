@@ -1,0 +1,38 @@
+meta {
+  name: Applications Through Router
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/applications
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{eurekaUsername}}
+  password: {{eurekaPassword}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("lists the platform services found in the Eureka", function () {
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-DISCOVERY");
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-ROUTER");
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-AUTHORIZATOR");
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-USERS");
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-ORDER");
+    expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-PARTNER-INTEGRATION");
+    expect(res.body.map(function (app) { return app.name; })).to.not.include("CINEGATE-PARTNER-SIMULATOR");
+  });
+  test("every application is UP", function () {
+    expect(res.body.filter(function (app) { return app.status !== "UP"; }).length).to.equal(0);
+  });
+}
+
+docs {
+  Applications of the Admin (JSON used by the UI). The partner simulator is the external system of the partner, outside the Eureka and the panel (D3).
+}

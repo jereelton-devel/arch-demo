@@ -1,0 +1,29 @@
+meta {
+  name: Applications Direct
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{discoveryUrl}}/admin/applications
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{eurekaUsername}}
+  password: {{eurekaPassword}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("same applications as through the ROUTER", function () {
+    expect(res.body.length).to.be.above(10);
+  });
+}
+
+docs {
+  Same API directly on the discovery (:33000), with the Eureka login.
+}

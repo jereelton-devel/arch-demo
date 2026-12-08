@@ -245,10 +245,20 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **VT3 — Endereço do cinema no PARTNER-INTEGRATION** (`GET /partners?city=&state=`) e paginação de
   `GET /orders` com `X-Total-Count`/`X-Page` expostos pelo CORS do ROUTER. Opcional, como nota.
 
+### Spring Boot Admin (spec 038)
+
+- [ ] **SB1 — Spring Boot Admin dentro do CINEGATE-DISCOVERY** (`/admin`, mesmo basic auth do Eureka), como no
+  `spring-boot-admin-demo` do usuário: o Admin lê o registro do Eureka e consulta o actuator de cada serviço
+  (`/actuator/health`, `info`, `metrics`) direto na porta da instância. Seta "Admin → actuator dos serviços" (pode ser
+  uma nota no nó do discovery).
+- [ ] **SB2 — Ator "Operador (navegador)" → ROUTER `/admin/**` → DISCOVERY**, sem Access-Code nem token (atalho do
+  filtro, como o Swagger); também direto em `:33000/admin`. O PARTNER-SIMULATOR fica fora do painel.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-08 | Spec 038: itens SB1–SB2 (Spring Boot Admin no discovery, acesso pelo ROUTER em `/admin`); diagrama não alterado |
 | 2026-12-07 | Spec 036: itens VT1–VT3 (2º cinema no simulador, mídia carregada do site do cinema, endereço do cinema e pedidos paginados); diagrama não alterado |
 | 2026-12-07 | Spec 034: itens S1–S3 (Cine Demo em Angular, checkout público e back-office, fora do ROUTER); diagrama não alterado |
 | 2026-12-07 | Spec 014: itens F1–F3 (app web do cliente, CORS no ROUTER, CEP anônimo do app); diagrama não alterado |

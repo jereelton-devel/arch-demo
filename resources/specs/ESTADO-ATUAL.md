@@ -1,6 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-07 (spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
+- **Atualizado em:** 2026-12-08 (spec 038, prioridade 0: Spring Boot Admin embutido no CINEGATE-DISCOVERY em `/admin`,
+  também pelo ROUTER; antes, em 2026-12-07, a spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
   cartaz e banner de mídia, paginação e um 2º cinema de demonstração no Rio de Janeiro; antes, a 034: Cine Demo em
   Angular, com o checkout do cartão e o banco simulado do PIX. Próxima spec: 035, console de operação; ROADMAP de
   2026-12-06: frontends funcionais 014 → 034 → 035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir
@@ -19,6 +20,10 @@
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP (síncrona, spec 023), cadastro de usuários e
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
+- Monitoramento (spec 038): Spring Boot Admin 2.0.6 no CINEGATE-DISCOVERY (`http://localhost:33001/admin` pelo ROUTER
+  ou `:33000/admin`, login do Eureka), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
+  métricas; actuator limitado a `health,info,metrics,prometheus`). Endereços de todas as telas: README da raiz,
+  "Acessos pelo navegador".
 - Ids públicos (spec 025): o id `AUTO_INCREMENT` de um registro não sai do banco do serviço; rotas, respostas,
   referências entre serviços, token do cliente (`customer:{publicId}`) e `X-Customer-Id` usam o `publicId` (UUID).
 - Compra em tempo real (specs 003 e 026): reserva de 10 min com `Idempotency-Key` → tipos de ingresso com preços do
@@ -96,12 +101,12 @@
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–22 em ordem) | asserts verdes (2026-12-07, spec 036: 344 requisições / 740 asserts, 0 falhas sem `down -v`; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–23 em ordem) | asserts verdes (2026-12-08, spec 038: 349 requisições / 750 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),
 todo serviço atrás do ROUTER tem o status check testado, o ROUTER tem o `run()` completo testado e o DISCOVERY tem a
-segurança testada. Única exceção: os endpoints OAuth2 do AUTHORIZATOR (`/oauth/token`, `check_token`), cobertos por
+segurança e o Spring Boot Admin testados. Única exceção: os endpoints OAuth2 do AUTHORIZATOR (`/oauth/token`, `check_token`), cobertos por
 testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth2 legado. Padrão dos testes: AGENTS.md, "Testes (política)".
 
 ## Limitações conhecidas
@@ -111,6 +116,8 @@ testes unitários e pela pasta Bruno 01 até a spec 006 (JWT), que troca o OAuth
   (INVOICE) são simulados; PAYMENT e INVOICE estão fora do fluxo de compra desde a spec 026.
 - Stack legada (Java 8, Boot 2.0.1, Zuul, Spring Security OAuth2) → spec 004, caminho A (Java 11 + Boot 2.3 + Hoxton, mantendo Eureka/Zuul/OAuth2).
 - Endpoints OAuth2 do AUTHORIZATOR sem teste de fluxo (exigem `JdbcTokenStore`/banco) → spec 006.
+- Spring Boot Admin pelo ROUTER não se atualiza sozinho (o Zuul 1 não faz `flush` dos eventos SSE); direto em
+  `:33000/admin`, atualiza ao vivo → `BACKLOG.md` (spec 038).
 - A operação da plataforma ainda não tem tela → spec 035, urgente (bloco 1). O back-office do Cine Demo (034) usa a
   `X-Api-Key` digitada, sem login de operador do cinema (portal real na 032). App do cliente só web (mobile no BACKLOG), com o
   token no `localStorage` e o segredo do client no app (spec 014, D4; PKCE/cookies no BACKLOG). Cinema não se cadastra pela plataforma (parceiro de demonstração por seed) → 029, etapa 1 no bloco 1. Login do cliente diferencia "e-mail sem

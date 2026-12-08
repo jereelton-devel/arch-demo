@@ -60,6 +60,12 @@ Máquina de referência: Intel i5-9300H (4 núcleos / 8 threads), 23 GB de RAM, 
 | Mailpit (docker) | 0,01 GB | |
 | **Plataforma inteira** | **~5,4 GB** | |
 
+**Spring Boot Admin no CINEGATE-DISCOVERY (spec 038, medido em 2026-12-08, plataforma no ar com a collection Bruno
+rodando):** o discovery passou a **432 MB** de RSS (antes 351 MB, +~80 MB), **101 threads** (antes 73: WebFlux/Netty
+do cliente que consulta o actuator dos serviços e os streams de eventos), heap usado 47 MB e metaspace 79 MB (limite
+160 MB). Nenhuma JVM nova; os demais serviços não mudam (o Admin só lê o actuator deles). Total estimado da
+plataforma: **~5,5 GB**, dentro dos perfis abaixo (mínimo de 8 GB, recomendado 16 GB).
+
 | Indicador | Valor | Leitura |
 |---|---|---|
 | Heap usado por JVM | 49–87 MB (máx. 256 MB) | folga de ~3×: **sem risco de `OutOfMemoryError`** no uso de demonstração |

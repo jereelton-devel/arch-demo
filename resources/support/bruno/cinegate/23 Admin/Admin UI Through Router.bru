@@ -1,0 +1,29 @@
+meta {
+  name: Admin UI Through Router
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{eurekaUsername}}
+  password: {{eurekaPassword}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("HTML page of the Spring Boot Admin", function () {
+    expect(res.headers["content-type"]).to.contain("text/html");
+  });
+}
+
+docs {
+  UI of the Spring Boot Admin through the ROUTER, with the Eureka login (no Access-Code or token).
+}

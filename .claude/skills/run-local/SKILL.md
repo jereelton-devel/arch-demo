@@ -74,6 +74,8 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   em http://localhost:8025 e o log do USERS/MAILER.
 - `{"errorCode":...}` vem do serviço (ver o enum `ApiError` do serviço ou `CodexsResponserSettings` no POSTAL-CODE).
 - Logo após o start, o ROUTER pode levar ~15–30 s para enxergar instâncias novas (Ribbon/Eureka).
+- Endereços para o navegador (telas, Eureka, Mailpit, Swaggers e credenciais de demonstração): seção "Acessos pelo
+  navegador" do `README.md` da raiz.
 - E-mails: http://localhost:8025. Banco: `docker exec cinegate-mysql mysql -uroot -proot123 <banco>` (administração; cada serviço usa
   `cinegate_<serviço>`/`cinegate_<serviço>_pwd`, só no próprio banco). Volume anterior à spec 016 sem esses usuários
   (serviço falha com `Access denied for user 'cinegate_...'`): `docker exec cinegate-mysql bash

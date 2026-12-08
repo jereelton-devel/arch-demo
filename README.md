@@ -22,6 +22,7 @@ reserva de assentos no parceiro, pagamento (adquirente simulada), nota (emissor 
 - Estrutura do repositório
 - Requisitos
 - Como rodar localmente
+- Acessos pelo navegador
 - Como consumir as APIs
 - Collections (Bruno e Postman)
 - Testes e CI
@@ -68,7 +69,7 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 
 | Namespace | Serviço | Pasta (README) | Porta | Banco (MySQL :3708) | Função |
 |---|---|---|---|---|---|
-| — | CINEGATE-DISCOVERY | [`cinegate-discovery`](platform/cinegate-discovery/README.md) | 33000 | — | Eureka Server (basic auth) |
+| — | CINEGATE-DISCOVERY | [`cinegate-discovery`](platform/cinegate-discovery/README.md) | 33000 | — | Eureka Server (basic auth) + Spring Boot Admin em `/admin` (spec 038) |
 | — | CINEGATE-ROUTER | [`cinegate-router`](platform/cinegate-router/README.md) | 33001 | `cinegate_router` | Gateway (Zuul): roteamento, Access-Code, validação de token, status dos serviços |
 | core | CINEGATE-AUTHORIZATOR | [`cinegate-authorizator`](platform/cinegate-authorizator/README.md) | aleatória | `cinegate_authorizator` | Servidor OAuth2 (token, refresh, check_token). Tokens persistidos no banco. Credenciais dos clientes finais (BCrypt, bloqueio por tentativas) |
 | core | CINEGATE-RULES | [`cinegate-rules`](platform/cinegate-rules/README.md) | aleatória | `cinegate_rules` | Regras de uso dos serviços (`serviceId` + `rulesCode`) |
@@ -182,15 +183,17 @@ resources/support/scripts/build-all.sh
 # 3. sobe os serviços na ordem correta (discovery, router, simulador do parceiro, demais) e espera o Eureka (~2 min)
 resources/support/scripts/start-all.sh
 
-# 4. fluxos ponta a ponta: collection Bruno (ver "Collections") com a plataforma no ar
+# 4. frontends: app do usuário (:4200) e Cine Demo (:4300), em containers nginx
+resources/support/scripts/start-app.sh
+
+# 5. fluxos ponta a ponta: collection Bruno (ver "Collections") com a plataforma no ar
 
 # status / parar
 resources/support/scripts/status.sh
 resources/support/scripts/stop-all.sh
 ```
 
-- Painel do Eureka: http://localhost:33000 (usuário `cinegate`, senha em `eureka.security.password`).
-- E-mails enviados: http://localhost:8025 (Mailpit).
+- Endereços das telas, do Eureka, do Mailpit e dos Swaggers: seção "Acessos pelo navegador".
 - Logs: `resources/support/.run/logs/<servico>.out` (saída do processo) e `~/logs/SERVICE-*/` (`logging.file`).
 - Reset do banco (recarrega todos os `database.sql`): `docker compose -f resources/support/docker/docker-compose.yml down -v`.
   Necessário também em ambientes criados antes da renomeação SERVICE-DEMO → CINEGATE-POSTAL-CODE (banco
@@ -241,6 +244,50 @@ resources/support/scripts/stop-all.sh
 | `ORDER_RECONCILE_ENABLED`, `ORDER_RECONCILE_INTERVAL_MS`, `ORDER_PIX_GRACE_SECONDS` | `true`, `60000`, `30` | Reconciliação do ORDER e tolerância do PIX após o fim da reserva |
 | `CINEGATE_LOG_DIR` | `~/logs` | Diretório dos arquivos de log |
 | `JAVA_HOME`, `MVN` | `~/.jdk/jdk1.8.0_212`, `./mvnw` | Usados pelos scripts de `resources/support/scripts` |
+
+
+# Acessos pelo navegador
+
+Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demonstração.
+
+**Telas**
+
+| O quê | Endereço | Acesso |
+|---|---|---|
+| App do usuário (Flutter) | http://localhost:4200 | Cadastro e login pelo próprio app |
+| Cine Demo: site, checkout do cartão e banco PIX | http://localhost:4300 | — |
+| Cine Demo: back-office | http://localhost:4300/admin/login | Chave `cine-demo-api-key-0001` (Cine Demo, São Paulo) ou `cine-centro-api-key-0001` (Cine Demo Centro, Rio de Janeiro) |
+| Mailpit (todos os e-mails enviados) | http://localhost:8025 | — |
+| Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER) ou http://localhost:33000/admin (direto) | Mesmo login do Eureka (linha abaixo) |
+| Eureka (serviços registrados e porta de cada um) | http://localhost:33000 | Usuário `cinegate`, senha `1234567890-1111-2222-3411111-000001` (`EUREKA_USERNAME`/`EUREKA_PASSWORD`) |
+| Eureka: registro em XML (todos ou um serviço) | http://localhost:33000/eureka/apps e http://localhost:33000/eureka/apps/CINEGATE-USERS | Login do Eureka. `/eureka/` sozinho é a base da API REST dos clientes e responde 404 |
+| Saúde do ROUTER (Eureka, banco, Hystrix) | http://localhost:33001/actuator/health | — |
+
+O Spring Boot Admin (spec 038) roda dentro do CINEGATE-DISCOVERY e descobre os serviços pelo Eureka. Como o actuator
+dos serviços expõe só `health`, `info`, `metrics` e `prometheus`, as abas de env, loggers e threads ficam vazias.
+O CINEGATE-PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka).
+Pelo ROUTER, o painel mostra o estado do momento em que abriu (recarregue para atualizar): o Zuul não repassa os
+eventos ao vivo (SSE) do Admin, ver `BACKLOG.md`. Para acompanhar ao vivo, use o acesso direto em `:33000/admin`. Prometheus e Grafana estão
+na spec 007.
+
+**Swagger UI** (pelo ROUTER, exceto o simulador). As chamadas da plataforma exigem `Authorization: Bearer` e
+`Access-Code` (ver "Como consumir as APIs"); para os fluxos completos, use a collection Bruno.
+
+| Serviço | Swagger |
+|---|---|
+| CINEGATE-USERS | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-users/swagger-ui/index.html |
+| CINEGATE-USER-ADDRESSES | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-user-addresses/swagger-ui/index.html |
+| CINEGATE-POSTAL-CODE | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-postal-code/swagger-ui/index.html |
+| CINEGATE-MAILER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-mailer/swagger-ui/index.html |
+| CINEGATE-PARTNER-INTEGRATION | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-partner-integration/swagger-ui/index.html |
+| CINEGATE-ORDER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-order/swagger-ui/index.html |
+| CINEGATE-PAYMENT | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-payment/swagger-ui/index.html |
+| CINEGATE-INVOICE | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html |
+| CINEGATE-PARTNER-SIMULATOR (direto, fora do ROUTER; header `X-Api-Key`) | http://localhost:33010/partner-simulator/swagger-ui/index.html |
+
+**Sem tela:** CINEGATE-AUTHORIZATOR (OAuth2) e CINEGATE-RULES. Os serviços de porta aleatória mudam de porta a cada
+subida (veja a atual no Eureka); o acesso normal é sempre pelo ROUTER (`:33001`). Fora do navegador: MySQL
+(`localhost:3708`) e SMTP do Mailpit (`:1025`). Conferir tudo de uma vez: `resources/support/scripts/status.sh`.
 
 
 # Como consumir as APIs
@@ -340,17 +387,9 @@ Erros:
   quantidade divergente, `5017` callback inválido, `5018` reserva perdida após o pagamento (estornado), `5019` pedido
   fora de `RESERVED`, `5020` alteração simultânea; `8010`/`8011` assinatura/timestamp do evento do parceiro.
 
-### Swagger (via router)
+### Swagger
 
-- CINEGATE-POSTAL-CODE: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-postal-code/swagger-ui/index.html
-- CINEGATE-USERS: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-users/swagger-ui/index.html
-- CINEGATE-USER-ADDRESSES: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-user-addresses/swagger-ui/index.html
-- CINEGATE-MAILER: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-mailer/swagger-ui/index.html
-- CINEGATE-PARTNER-INTEGRATION: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-partner-integration/swagger-ui/index.html
-- CINEGATE-ORDER: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-order/swagger-ui/index.html
-- CINEGATE-PAYMENT: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-payment/swagger-ui/index.html
-- CINEGATE-INVOICE: http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html
-- CINEGATE-PARTNER-SIMULATOR (acesso direto, fora do router): http://localhost:33010/partner-simulator/swagger-ui/index.html
+Os endereços do Swagger de cada serviço estão na seção "Acessos pelo navegador".
 
 
 # Collections (Bruno e Postman)

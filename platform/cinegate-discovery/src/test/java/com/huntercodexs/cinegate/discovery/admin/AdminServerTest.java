@@ -1,0 +1,75 @@
+package com.huntercodexs.cinegate.discovery.admin;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.junit4.SpringRunner;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * Spec 038: the Spring Boot Admin runs inside the Eureka Server under /admin (spring-boot-admin-demo design),
+ * protected by the same basic auth as the Eureka, without changing the Eureka itself.
+ */
+@RunWith(SpringRunner.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "eureka.security.username=test-user",
+        "eureka.security.password=test-password",
+        "eureka.client.register-with-eureka=false",
+        "eureka.client.fetch-registry=false",
+        "spring.zipkin.enabled=false",
+        "spring.cloud.config.enabled=false",
+        "logging.file=target/test-logs/CINEGATE-DISCOVERY.log"
+})
+public class AdminServerTest {
+
+    @Autowired
+    private TestRestTemplate rest;
+
+    private TestRestTemplate logged() {
+        return rest.withBasicAuth("test-user", "test-password");
+    }
+
+    @Test
+    public void adminWithoutCredentialIsUnauthorized() {
+        assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/admin", String.class).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/admin/applications", String.class).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, rest.withBasicAuth("test-user", "wrong")
+                .getForEntity("/admin", String.class).getStatusCode());
+    }
+
+    @Test
+    public void adminUiIsServedWithTheEurekaCredential() {
+        ResponseEntity<String> response = logged().getForEntity("/admin", String.class);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getHeaders().getContentType().isCompatibleWith(MediaType.TEXT_HTML));
+        assertTrue(response.getBody(), response.getBody().contains("Spring Boot Admin"));
+    }
+
+    @Test
+    public void adminUiUsesARelativeBaseSoItWorksThroughTheRouter() {
+        String body = logged().getForEntity("/admin", String.class).getBody();
+        assertTrue(body, body.contains("<base href=\"/admin/\">"));
+    }
+
+    @Test
+    public void adminApiListsTheApplications() {
+        ResponseEntity<String> response = logged().getForEntity("/admin/applications", String.class);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody(), response.getBody().startsWith("["));
+    }
+
+    @Test
+    public void eurekaKeepsWorkingNextToTheAdmin() {
+        assertEquals(HttpStatus.OK, logged().getForEntity("/eureka/apps", String.class).getStatusCode());
+        ResponseEntity<String> dashboard = logged().getForEntity("/", String.class);
+        assertEquals(HttpStatus.OK, dashboard.getStatusCode());
+        assertTrue(dashboard.getBody().contains("Eureka"));
+    }
+}
