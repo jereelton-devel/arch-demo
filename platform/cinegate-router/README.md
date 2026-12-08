@@ -23,7 +23,7 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   5. injeta `X-Partner-Code` (parceiro) e `X-Customer-Id` (cliente logado) e rejeita esses headers vindos do cliente
      (`50010`, `50012`).
 - `/admin/**` → Spring Boot Admin do CINEGATE-DISCOVERY (spec 038): atalho no filtro, sem Access-Code, token nem status
-  check; a proteção é o basic auth do discovery (o mesmo login do Eureka). Só `/admin` e `/admin/...` (ex.:
+  check; a proteção é o login do discovery (tela de login do Admin no navegador, basic auth para scripts; mesmo usuário do Eureka). Só `/admin` e `/admin/...` (ex.:
   `/administrator` segue o fluxo normal) e com as mesmas proteções de path (`50008`).
 - `EventStreamResponseFilter` (spec 038), filtro `post` logo antes do `SendResponseFilter` do Zuul: em respostas
   `text/event-stream` (Server-Sent Events, como as atualizações ao vivo do Spring Boot Admin) envia os headers na hora

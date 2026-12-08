@@ -21723,6 +21723,12 @@
          "});",
          "pm.test(\"every application is UP\", function () {",
          "  pm.expect(pm.response.json().filter(function (app) { return app.status !== \"UP\"; }).length).to.eql(0);",
+         "});",
+         "pm.test(\"the link of a documented service opens its Swagger UI through the router\", function () {",
+         "  pm.expect(pm.response.json().filter(function (app) { return app.name === \"CINEGATE-USERS\"; })[0].instances[0].registration.serviceUrl).to.include(\"/huntercodexs/api/v1/cinegate/docs/cinegate-users/swagger-ui/index.html\");",
+         "});",
+         "pm.test(\"a service without documentation has no service link (the UI shows the health)\", function () {",
+         "  pm.expect(pm.response.json().filter(function (app) { return app.name === \"CINEGATE-RULES\"; })[0].instances[0].registration.serviceUrl).to.eql(null);",
          "});"
         ]
        }
@@ -21741,7 +21747,7 @@
         "applications"
        ]
       },
-      "description": "Applications of the Admin (JSON used by the UI). The partner simulator is the external system of the partner, outside the Eureka and the panel (D3).",
+      "description": "Applications of the Admin (JSON used by the UI). The partner simulator is the external system of the partner, outside the Eureka and the panel (D3). The service link (serviceUrl) is the Swagger UI through the router (R10).",
       "auth": {
        "type": "basic",
        "basic": [

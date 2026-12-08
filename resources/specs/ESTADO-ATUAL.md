@@ -21,8 +21,8 @@
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
 - Monitoramento (spec 038): Spring Boot Admin 2.0.6 no CINEGATE-DISCOVERY (`http://localhost:33001/admin` pelo ROUTER
-  ou `:33000/admin`, login do Eureka), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
-  métricas; actuator limitado a `health,info,metrics,prometheus`). Endereços de todas as telas: README da raiz,
+  ou `:33000/admin`; tela de login do Admin com o usuário do Eureka e logout com sessão; basic auth para as máquinas), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
+  métricas; actuator limitado a `health,info,metrics,prometheus`; o link de cada serviço abre o Swagger dele pelo ROUTER). Endereços de todas as telas: README da raiz,
   "Acessos pelo navegador".
 - Ids públicos (spec 025): o id `AUTO_INCREMENT` de um registro não sai do banco do serviço; rotas, respostas,
   referências entre serviços, token do cliente (`customer:{publicId}`) e `X-Customer-Id` usam o `publicId` (UUID).

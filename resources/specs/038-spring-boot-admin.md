@@ -63,6 +63,13 @@ detalhes, informações e métricas).
   2.1; na 2.0.6 a UI usa base relativa (`<base href="/admin/">`), que já resolve pelo ROUTER (ver Riscos e decisões).
 - [x] R8 — (pedido do usuário depois da conclusão, 2026-12-08) As atualizações ao vivo do painel (Server-Sent Events)
   chegam também pelo ROUTER: filtro `post` `EventStreamResponseFilter`, só para `text/event-stream`.
+- [x] R9 — (achado do usuário, 2026-12-08: o "Logout" do Admin caía num 404 em `/admin/logout` e o navegador voltava
+  ao painel) Login por formulário com sessão para o navegador e logout que encerra a sessão, como recomenda o Spring
+  Boot Admin; as máquinas continuam com basic auth (401 + `WWW-Authenticate`). Redirecionamentos pelo ROUTER ficam no
+  ROUTER (`ForwardedHeaderFilter`).
+- [x] R10 — (achado do usuário, 2026-12-08: o link de cada aplicação na lista do Admin abria `http://ip:porta/` do
+  serviço, com Whitelabel 404) O link abre o Swagger UI do serviço pelo ROUTER; serviço sem Swagger mostra o link do
+  health. Health e actuator lidos pelo Admin continuam na instância.
 - [x] R7 — Exposição do actuator dos serviços conforme a decisão D2 (a): a regra `health,info,metrics,prometheus` fica; nenhum serviço muda.
 
 ## Contratos
@@ -158,3 +165,10 @@ detalhes, informações e métricas).
 | 2026-12-08 | R8, a pedido do usuário: `EventStreamResponseFilter` no ROUTER (filtro `post`, ordem `SEND_RESPONSE_FILTER_ORDER - 1`): para `text/event-stream` sem gzip, escreve os headers, `flushBuffer()` e copia o stream com `flush` a cada leitura; fecha o stream do serviço e esvazia o contexto (o `SendResponseFilter` não roda). Demais respostas inalteradas | `EventStreamResponseFilterTest` (6 testes; sem o `flush`, o teste do defeito falha); ROUTER: 87 testes verdes |
 | 2026-12-08 | Verificação no ar: pelo ROUTER, headers na hora e `:ping` a cada poucos segundos; com o stream aberto, o MAILER derrubado chegou como `UNKNOWN` em ~16 s; a UI aberta pelo ROUTER com o MAILER fora passou sozinha a "12 aplicações, all up" quando ele voltou, sem recarregar | Captura `evidencias/038/04-atualizacao-ao-vivo-pelo-router.png` |
 | 2026-12-08 | Collection Bruno completa com o `EventStreamResponseFilter` no ar | 349 requisições / 750 asserts, 0 falhas |
+| 2026-12-08 | Commit `f779bdb` (eventos ao vivo pelo ROUTER) | — |
+| 2026-12-08 | R9, achado do usuário: com só basic auth, o "Logout" do Admin (`POST /admin/logout`) dava 404 e o navegador reenviava a credencial guardada. `SecurityConfig` do discovery: `formLogin` na página `/admin/login` do Admin, `logout` em `/admin/logout` → `/admin/login?logout`, `httpBasic` mantido; pontos de entrada explícitos (HTML → login, XHR → 401 sem `WWW-Authenticate`, resto → basic), porque com o `formLogin` o padrão do Spring Security mandava as máquinas sem credencial para o login (302 em vez de 401, pego pelos testes); `ForwardedHeaderFilter` para os redirecionamentos pelo ROUTER. Efeito colateral: no navegador, o painel do Eureka (`:33000/`) também passa pela tela de login do Admin | `AdminLoginTest` (7 testes); discovery: 16 testes verdes |
+| 2026-12-08 | Verificação no ar pelo ROUTER: sem sessão → `/admin/login`; login → painel com 12 aplicações; logout → "Logout successful"; voltar ao `/admin` pede o login de novo; `/admin/applications` sem sessão → login; máquinas sem credencial → 401 | Capturas `evidencias/038/05-login-do-admin-pelo-router.png` e `06-logout-do-admin.png` |
+| 2026-12-08 | Collection Bruno completa com o login por formulário no ar | 349 requisições / 750 asserts, 0 falhas |
+| 2026-12-08 | R10, achado do usuário: o link da aplicação na lista do Admin é o `serviceUrl` do registro, que o conversor padrão do Eureka monta com a raiz da instância (`http://ip:porta/`, sem mapeamento nos serviços → 404, e fora do ROUTER). `DocumentationLinkServiceInstanceConverter` (substitui o `EurekaServiceInstanceConverter`, bean em `admin/AdminConfig`): `serviceUrl` = Swagger UI pelo ROUTER para os serviços de `cinegate.admin.documented-services`, vazio para os demais (a UI mostra o health); health e `managementUrl` inalterados. No Boot 2.0 o `@Value` não divide lista por vírgula (pego pelo teste de contexto): a divisão é feita no `AdminConfig` | `DocumentationLinkServiceInstanceConverterTest` (3 testes) e `AdminServerTest` (+1); discovery: 20 testes verdes |
+| 2026-12-08 | Verificação no ar pelo ROUTER: 12 aplicações UP; 8 links abrem o Swagger pelo ROUTER (clique no USERS → Swagger do USERS); AUTHORIZATOR, RULES e ROUTER abrem o JSON do health, DISCOVERY pede o login; clique na linha → detalhes da instância (health, info, métricas) | Capturas `evidencias/038/07-links-das-aplicacoes.png`, `08-link-abre-o-swagger.png`, `09-detalhes-do-servico.png` |
+| 2026-12-08 | Bruno `23 Admin` com o R10 no ar (asserts novos: link do USERS = Swagger pelo ROUTER; RULES sem link) e Postman regenerada | 5 requisições / 11 asserts, 0 falhas |

@@ -2,6 +2,7 @@ package com.huntercodexs.cinegate.discovery.admin;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import de.codecentric.boot.admin.server.cloud.discovery.ServiceInstanceConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -31,6 +32,9 @@ public class AdminServerTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    @Autowired
+    private ServiceInstanceConverter converter;
 
     private TestRestTemplate logged() {
         return rest.withBasicAuth("test-user", "test-password");
@@ -71,5 +75,12 @@ public class AdminServerTest {
         ResponseEntity<String> dashboard = logged().getForEntity("/", String.class);
         assertEquals(HttpStatus.OK, dashboard.getStatusCode());
         assertTrue(dashboard.getBody().contains("Eureka"));
+    }
+
+    @Test
+    public void applicationLinksUseTheDocumentationConverter() {
+        assertTrue(converter instanceof DocumentationLinkServiceInstanceConverter);
+        assertEquals("http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-users/swagger-ui/index.html",
+                ((DocumentationLinkServiceInstanceConverter) converter).serviceUrlOf("CINEGATE-USERS"));
     }
 }

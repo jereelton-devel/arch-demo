@@ -258,8 +258,8 @@ Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demon
 | Cine Demo: site, checkout do cartão e banco PIX | http://localhost:4300 | — |
 | Cine Demo: back-office | http://localhost:4300/admin/login | Chave `cine-demo-api-key-0001` (Cine Demo, São Paulo) ou `cine-centro-api-key-0001` (Cine Demo Centro, Rio de Janeiro) |
 | Mailpit (todos os e-mails enviados) | http://localhost:8025 | — |
-| Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER) ou http://localhost:33000/admin (direto) | Mesmo login do Eureka (linha abaixo) |
-| Eureka (serviços registrados e porta de cada um) | http://localhost:33000 | Usuário `cinegate`, senha `1234567890-1111-2222-3411111-000001` (`EUREKA_USERNAME`/`EUREKA_PASSWORD`) |
+| Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER) ou http://localhost:33000/admin (direto) | Tela de login do Admin com o mesmo usuário e senha do Eureka (linha abaixo); o "Logout" do menu encerra a sessão |
+| Eureka (serviços registrados e porta de cada um) | http://localhost:33000 | Usuário `cinegate`, senha `1234567890-1111-2222-3411111-000001` (`EUREKA_USERNAME`/`EUREKA_PASSWORD`). No navegador, o login é a tela do Admin (a mesma sessão abre o painel do Eureka); clientes e scripts usam basic auth |
 | Eureka: registro em XML (todos ou um serviço) | http://localhost:33000/eureka/apps e http://localhost:33000/eureka/apps/CINEGATE-USERS | Login do Eureka. `/eureka/` sozinho é a base da API REST dos clientes e responde 404 |
 | Saúde do ROUTER (Eureka, banco, Hystrix) | http://localhost:33001/actuator/health | — |
 
