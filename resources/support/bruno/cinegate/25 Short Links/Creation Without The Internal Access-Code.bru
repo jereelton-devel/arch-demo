@@ -1,0 +1,39 @@
+meta {
+  name: Creation Without The Internal Access-Code
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{accessCode}}
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "targetUrl": "{{appOrigin}}/",
+    "ttlSeconds": 3600
+  }
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("code = 50011", function () {
+    expect(res.body.code).to.equal(50011);
+  });
+}
+
+docs {
+  Only the services create short links: the /internal/ route refuses a non internal Access-Code (operator, XYZ-123).
+}

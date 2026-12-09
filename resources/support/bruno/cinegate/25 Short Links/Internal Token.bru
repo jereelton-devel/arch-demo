@@ -1,0 +1,36 @@
+meta {
+  name: Internal Token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{internalClientId}}
+  password: {{internalClientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("internalToken", res.body.access_token);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Token of the internal service account (cinegate_internal, client_credentials), the one the services use to call each other.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Unknown Code Goes To The Expired Screen
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/s/ZZZZZZZZZZZZ
+  body: none
+  auth: none
+}
+
+settings {
+  followRedirects: false
+}
+
+tests {
+  test("status 302", function () {
+    expect(res.status).to.equal(302);
+  });
+  test("to the link expired screen of the app", function () {
+    expect(res.headers["location"]).to.equal(bru.getEnvVar("appOrigin") + "/link-expired");
+  });
+}
+
+docs {
+  Expired, unknown or malformed codes all go to the same screen, without telling which case it was.
+}

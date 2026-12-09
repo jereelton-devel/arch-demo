@@ -194,6 +194,10 @@ def build_request(path, collected_vars):
     item = {"name": meta["name"]}
     if events:
         item["event"] = events
+    # settings { followRedirects: false }: the test reads the 302 itself (spec 041, short links)
+    settings = dict(key_values(blocks.get("settings", "")))
+    if settings.get("followRedirects") == "false":
+        item["protocolProfileBehavior"] = {"followRedirects": False}
     item["request"] = request
     item["response"] = []
     return int(meta.get("seq", 0)), item

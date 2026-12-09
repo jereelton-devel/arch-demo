@@ -6214,6 +6214,9 @@
          "pm.test(\"status 200\", function () {",
          "  pm.response.to.have.status(200);",
          "});",
+         "pm.test(\"link of the e-mail is a short link of the ROUTER (spec 041)\", function () {",
+         "  pm.expect(/\\/s\\/[0-9A-Za-z]{12}\\s/.test(pm.response.json().Text)).to.eql(true);",
+         "});",
          "const body = pm.response.json();",
          "const found = body.Text.match(/Token: (\\S+)/);",
          "pm.collectionVariables.set(\"verificationToken\", found ? found[1] : \"\");"
@@ -22155,6 +22158,442 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "25 Short Links",
+   "item": [
+    {
+     "name": "Internal Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"internalToken\", body.access_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Token of the internal service account (cinegate_internal, client_credentials), the one the services use to call each other.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{internalClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{internalClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "client_credentials",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Create Short Link",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "pm.test(\"code of 12 base62 characters\", function () {",
+         "  pm.expect(/^[0-9A-Za-z]{12}$/.test(pm.response.json().code)).to.eql(true);",
+         "});",
+         "pm.test(\"short URL on the ROUTER\", function () {",
+         "  pm.expect(pm.response.json().shortUrl).to.eql(pm.variables.get(\"baseUrl\") + \"/s/\" + pm.response.json().code);",
+         "});",
+         "pm.test(\"target not returned\", function () {",
+         "  pm.expect(pm.response.json().targetUrl).to.eql(undefined);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"shortCode\", body.code);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{internalAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "internal",
+        "short-links"
+       ]
+      },
+      "description": "Creates a short link to the app, valid for 1 hour. Each call creates a new code.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{internalToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"targetUrl\": \"{{appOrigin}}/account/verify?token=bruno-short-link\",\n  \"ttlSeconds\": 3600\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Open Short Link",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 302\", function () {",
+         "  pm.response.to.have.status(302);",
+         "});",
+         "pm.test(\"to the target\", function () {",
+         "  pm.expect(pm.response.headers.get(\"location\")).to.eql(pm.variables.get(\"appOrigin\") + \"/account/verify?token=bruno-short-link\");",
+         "});",
+         "pm.test(\"not cached and no referrer\", function () {",
+         "  pm.expect(pm.response.headers.get(\"cache-control\")).to.eql(\"no-store\");",
+         "  pm.expect(pm.response.headers.get(\"referrer-policy\")).to.eql(\"no-referrer\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "protocolProfileBehavior": {
+      "followRedirects": false
+     },
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/s/{{shortCode}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "s",
+        "{{shortCode}}"
+       ]
+      },
+      "description": "Like a browser opening the link of an e-mail: no Access-Code, no token. The link is not single use: it opens until it expires."
+     },
+     "response": []
+    },
+    {
+     "name": "Unknown Code Goes To The Expired Screen",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 302\", function () {",
+         "  pm.response.to.have.status(302);",
+         "});",
+         "pm.test(\"to the link expired screen of the app\", function () {",
+         "  pm.expect(pm.response.headers.get(\"location\")).to.eql(pm.variables.get(\"appOrigin\") + \"/link-expired\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "protocolProfileBehavior": {
+      "followRedirects": false
+     },
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/s/ZZZZZZZZZZZZ",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "s",
+        "ZZZZZZZZZZZZ"
+       ]
+      },
+      "description": "Expired, unknown or malformed codes all go to the same screen, without telling which case it was."
+     },
+     "response": []
+    },
+    {
+     "name": "Target Of Another Origin Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode = 13001\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(13001);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{internalAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "internal",
+        "short-links"
+       ]
+      },
+      "description": "No open redirect: only targets of shortener.allowed-target-origins (the app).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{internalToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"targetUrl\": \"http://evil.example.com/login\",\n  \"ttlSeconds\": 3600\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Validity Out Of The Range Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode = 13002\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(13002);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{internalAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "internal",
+        "short-links"
+       ]
+      },
+      "description": "The validity is required: from 60 seconds to 30 days (shortener.min-ttl-seconds, shortener.max-ttl-days).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{internalToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"targetUrl\": \"{{appOrigin}}/\",\n  \"ttlSeconds\": 31536000\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Creation Without The Internal Access-Code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});",
+         "pm.test(\"code = 50011\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50011);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{accessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "internal",
+        "short-links"
+       ]
+      },
+      "description": "Only the services create short links: the /internal/ route refuses a non internal Access-Code (operator, XYZ-123).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{accessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"targetUrl\": \"{{appOrigin}}/\",\n  \"ttlSeconds\": 3600\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [
@@ -22261,6 +22700,18 @@
   {
    "key": "adminPassword",
    "value": "cinegate-admin-demo-0001"
+  },
+  {
+   "key": "internalClientId",
+   "value": "cinegate_internal"
+  },
+  {
+   "key": "internalClientSecret",
+   "value": "11111111-2222-3333-4444-888888888888"
+  },
+  {
+   "key": "internalAccessCode",
+   "value": "SYS-INTERNAL"
   },
   {
    "key": "accessToken",
@@ -22808,6 +23259,14 @@
   },
   {
    "key": "demoPartnerId",
+   "value": ""
+  },
+  {
+   "key": "internalToken",
+   "value": ""
+  },
+  {
+   "key": "shortCode",
    "value": ""
   }
  ]

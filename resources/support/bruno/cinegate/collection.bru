@@ -31,7 +31,9 @@ script:pre-request {
     centroPartnerId: "22 Storefront/01 Cinemas And Cities/Cinemas With The Address",
     demoPartnerId: "22 Storefront/01 Cinemas And Cities/Cinemas With The Address",
     storefrontShowtimeId: "22 Storefront/02 Showtime Media/Create Showtime With Media",
-    centroShowtimeId: "22 Storefront/03 Second Cinema/Create Centro Showtime"
+    centroShowtimeId: "22 Storefront/03 Second Cinema/Create Centro Showtime",
+    internalToken: "25 Short Links/Internal Token",
+    shortCode: "25 Short Links/Create Short Link"
   };
   const text = [req.getUrl(), JSON.stringify(req.getHeaders() || {}), JSON.stringify(req.getBody() || "")].join(" ");
   const used = Array.from(new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2, -2))));

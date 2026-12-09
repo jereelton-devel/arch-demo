@@ -49,6 +49,17 @@ public class AccessControlRouterFilterTest {
 
     /*Spec 038: Spring Boot Admin of the discovery*/
     @Test
+    public void shortLinkPaths() {
+        assertTrue(AccessControlRouterFilter.isShortLinkPath("/s/Ab3dE6gH9jK2"));
+        assertTrue(AccessControlRouterFilter.isShortLinkPath("/s/"));
+        assertFalse(AccessControlRouterFilter.isShortLinkPath("/s"));
+        assertFalse(AccessControlRouterFilter.isShortLinkPath("/short/Ab3dE6gH9jK2"));
+        assertFalse(AccessControlRouterFilter.isShortLinkPath("/x/s/Ab3dE6gH9jK2"));
+        assertFalse(AccessControlRouterFilter.isShortLinkPath("/huntercodexs/api/v1/cinegate/s/Ab3dE6gH9jK2"));
+        assertFalse(AccessControlRouterFilter.isShortLinkPath(null));
+    }
+
+    @Test
     public void adminPaths() {
         assertTrue(AccessControlRouterFilter.isAdminPath("/admin"));
         assertTrue(AccessControlRouterFilter.isAdminPath("/admin/"));

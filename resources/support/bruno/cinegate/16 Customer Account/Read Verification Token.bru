@@ -19,6 +19,9 @@ tests {
   test("status 200", function () {
     expect(res.status).to.equal(200);
   });
+  test("link of the e-mail is a short link of the ROUTER (spec 041)", function () {
+    expect(/\/s\/[0-9A-Za-z]{12}\s/.test(res.body.Text)).to.equal(true);
+  });
 }
 
 docs {

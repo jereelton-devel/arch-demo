@@ -70,5 +70,7 @@ GoRouter buildRouter(Session session, {String initialLocation = '/'}) => GoRoute
           builder: (context, state) => VerifyEmailScreen(token: state.uri.queryParameters['token'] ?? ''),
         ),
         GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+        /*spec 041: where an expired or unknown short link (/s/{code} of the ROUTER) goes*/
+        GoRoute(path: '/link-expired', builder: (context, state) => const LinkExpiredScreen()),
       ],
     );

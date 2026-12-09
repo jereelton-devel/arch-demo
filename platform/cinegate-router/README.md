@@ -20,7 +20,7 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   `router.access-log.enabled`). O `RestTemplate` do status check e do `check_token` leva o id
   (`CorrelationIdInterceptor`). O CORS permite e expõe o header.
 - `AccessControlRouterFilter`, em ordem:
-  1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs` e para o Spring Boot Admin (`/admin/**`, spec 038);
+  1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs`, para o Spring Boot Admin (`/admin/**`, spec 038) e para o link curto (`/s/**`, spec 041);
   2. busca o Access-Code na tabela `access_control_router` e confere o status do serviço de destino
      (`{path}/cinegate-status` com o basic do Eureka);
   3. valida o token no AUTHORIZATOR (`check_token`);
@@ -33,6 +33,10 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   `router.admin.allowed-networks` (CIDR, IP da conexão; `X-Forwarded-For` do cliente é ignorado; padrão: loopback e
   redes privadas, env `ROUTER_ADMIN_ALLOWED_NETWORKS`); de fora, 403 `50015` (spec 039). Só `/admin` e `/admin/...` (ex.:
   `/administrator` segue o fluxo normal) e com as mesmas proteções de path (`50008`).
+- `/s/**` → link curto do CINEGATE-SHORTENER (spec 041): atalho público no filtro, sem Access-Code, token nem status check
+  e de qualquer rede (é aberto do e-mail do usuário); mantém as proteções de path (`50008`) e a recusa de `X-Customer-Id`/
+  `X-Partner-Code`. A rota Zuul `short-links` não repassa cookies nem `Authorization`. O serviço só responde `GET`/`HEAD`
+  com `302`. A criação (`/internal/short-links`) segue as regras de rota interna (`50011` sem Access-Code interno).
 - `EventStreamResponseFilter` (spec 038), filtro `post` logo antes do `SendResponseFilter` do Zuul: em respostas
   `text/event-stream` (Server-Sent Events, como as atualizações ao vivo do Spring Boot Admin) envia os headers na hora
   e faz o `flush` a cada leitura. O `SendResponseFilter` copia sem `flush`, e os eventos ficavam presos no buffer do
@@ -54,8 +58,8 @@ Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do servi
 `50008`–`50015` (regras acima).
 
 ## Testes
-115 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
-`/admin`, spec 038, e a rede permitida, spec 039); `CorrelationIdEdgeFilterTest` e `CorrelationIdTest` (spec 040); `AllowedNetworksTest` (CIDR IPv4/IPv6, só IP literal, entrada
+119 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive os atalhos
+`/admin`, spec 038, com a rede permitida, spec 039, e `/s/`, spec 041); `CorrelationIdEdgeFilterTest` e `CorrelationIdTest` (spec 040); `AllowedNetworksTest` (CIDR IPv4/IPv6, só IP literal, entrada
 inválida falha na subida); o `CorsFilter` (`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços
 descartados); o `EventStreamResponseFilter` (`EventStreamResponseFilterTest`: headers enviados antes do primeiro
 evento e `flush` a cada leitura, numa resposta que só entrega ao cliente no `flush`, como o Tomcat).

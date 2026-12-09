@@ -15,7 +15,7 @@ resources/support/scripts/build-all.sh                                 # ou --te
 resources/support/scripts/start-all.sh                                 # discovery -> router -> simulador (:33010) -> demais; espera o Eureka
 ```
 O `start-all.sh` roda os jars em background, com pids e logs em `resources/support/.run/`. A subida leva cerca de
-2 min, então rode o script em background ou com timeout alto. São 13 JVMs com heap limitado por `JAVA_OPTS`
+2 min, então rode o script em background ou com timeout alto. São 14 JVMs com heap limitado por `JAVA_OPTS`
 (`env.sh`). Processos `Killed` na subida indicam falta de memória.
 
 ### Frontends (specs 014 e 034)
@@ -38,7 +38,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
 - Automatizado: `./mvnw clean package`. Os testes unitários e de fluxo ficam dentro de cada serviço e rodam sem banco
   e sem rede. **Não há smoke tests externos.**
 - Manual, ponta a ponta: collection Bruno `resources/support/bruno/cinegate` (ambiente `local`). Rode as pastas
-  01–21 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX), 14 (eventos do parceiro) e 18–20
+  01–25 em ordem (Run collection) e confira os asserts. As pastas 13 (PIX), 14 (eventos do parceiro) e 18–20
   (cenários da spec 022: jornadas, falhas do parceiro, concorrência e tempo) esperam eventos assíncronos. Cada
   execução cria as próprias sessões pelos controles de demonstração do simulador (`/partner-simulator/api/demo/*`),
   então a collection roda de novo **sem** `down -v`. Nas pastas 18–20 cada cenário é uma subpasta (`00 Setup`

@@ -56,6 +56,7 @@ compilado no app: uma imagem por ambiente).
 | `/sign-up` | Cadastro: dados pessoais, CPF validado, endereço mostrado pelo CEP, aceite do termo vigente | `GET /accounts/terms`, `POST /address`, `POST /accounts/sign-up` |
 | `/account/check-email`, `/account/verify?token=` | Confira seu e-mail; link do e-mail de validação | `POST /accounts/verification[/resend]` |
 | `/profile` | Perfil (CPF mascarado), aviso e aceite de termo novo, sair | `GET/PUT /accounts/me`, `POST /accounts/me/terms` |
+| `/link-expired` | Link expirado ou inválido: destino do link curto vencido ou desconhecido (spec 041); leva ao login ou ao início | — |
 
 `/orders` e `/profile` exigem login (redirecionam para `/login?from=...`). Menu: barra no topo (Em cartaz, Cinemas,
 Cidades, Preços, Meus pedidos, Perfil/Entrar) e menu lateral abaixo de 720 px. Rodapé em todas as telas

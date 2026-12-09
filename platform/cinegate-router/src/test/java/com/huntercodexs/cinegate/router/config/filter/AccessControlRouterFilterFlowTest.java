@@ -243,6 +243,30 @@ public class AccessControlRouterFilterFlowTest {
         assertFalse(ctx.sendZuulResponse());
     }
 
+    /*Spec 041: the public short link goes through without Access-Code, token or status check, from any network*/
+    @Test
+    public void shortLinkIsForwardedWithoutAccessCodeOrStatusCheck() {
+        assertTrue(call("GET", "/s/Ab3dE6gH9jK2", null, null).sendZuulResponse());
+        assertTrue(call("HEAD", "/s/Ab3dE6gH9jK2", null, null).sendZuulResponse());
+        assertTrue(callFrom("203.0.113.9", "GET", "/s/Ab3dE6gH9jK2", null, null).sendZuulResponse());
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void shortLinkShortcutKeepsThePathAndIdentityProtections() {
+        assertRejected(call("GET", "/s/Ab3dE6gH9jK2;x=1", null, null), 400, 50008);
+        assertRejected(call("GET", "/s/../huntercodexs/api/v1/cinegate/orders", null, null), 400, 50008);
+        assertRejected(call("GET", "/s/Ab3dE6gH9jK2", null, null, "X-Customer-Id",
+                "0b8f8a52-3c1e-4e0f-9d6a-0d3c0a1f2b3c"), 400, 50012);
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void pathThatOnlyStartsWithSIsNotTheShortcut() {
+        assertFalse(call("GET", "/s", null, null).sendZuulResponse());
+        assertFalse(call("GET", "/short/Ab3dE6gH9jK2", null, null).sendZuulResponse());
+    }
+
     /*Spec 039 (R6): the Admin only from the allowed networks, by the address of the connection*/
     @Test
     public void springBootAdminIsForwardedFromAPrivateNetwork() {

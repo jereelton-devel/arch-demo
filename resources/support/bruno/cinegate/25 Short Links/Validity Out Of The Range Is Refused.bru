@@ -1,0 +1,39 @@
+meta {
+  name: Validity Out Of The Range Is Refused
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{internalAccessCode}}
+}
+
+auth:bearer {
+  token: {{internalToken}}
+}
+
+body:json {
+  {
+    "targetUrl": "{{appOrigin}}/",
+    "ttlSeconds": 31536000
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode = 13002", function () {
+    expect(res.body.errorCode).to.equal(13002);
+  });
+}
+
+docs {
+  The validity is required: from 60 seconds to 30 days (shortener.min-ttl-seconds, shortener.max-ttl-days).
+}

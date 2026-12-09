@@ -66,6 +66,11 @@ do cliente que consulta o actuator dos serviços e os streams de eventos), heap 
 160 MB). Nenhuma JVM nova; os demais serviços não mudam (o Admin só lê o actuator deles). Total estimado da
 plataforma: **~5,5 GB**, dentro dos perfis abaixo (mínimo de 8 GB, recomendado 16 GB).
 
+**CINEGATE-SHORTENER (spec 041, medido em 2026-12-09, plataforma no ar depois da collection Bruno completa):**
+a 14ª JVM, com os mesmos `JAVA_OPTS`, ocupa **345 MB** de RSS (sem Sleuth/Zipkin, um pouco abaixo dos demais
+serviços, 396–405 MB na mesma medição). As 14 JVMs somam **5,6 GB**; com MySQL e Mailpit, a plataforma fica em
+**~6,1 GB**, ainda dentro dos perfis abaixo (o mínimo de 8 GB fica mais apertado; recomendado continua 16 GB).
+
 | Indicador | Valor | Leitura |
 |---|---|---|
 | Heap usado por JVM | 49–87 MB (máx. 256 MB) | folga de ~3×: **sem risco de `OutOfMemoryError`** no uso de demonstração |
@@ -162,3 +167,4 @@ Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 | 2026-12-07 | Spec 014: app do cliente (Flutter web) servido por `serve-web.py`; JVMs sem mudança (não medidas de novo) | + ~20 MB do servidor; build do app com pico de ~1,1 GB | 16 GB (sem mudança) |
 | 2026-12-07 | App do cliente em container (nginx) no lugar do `serve-web.py`; build do Flutter dentro da imagem | + ~8 MB do container (−20 MB do servidor Python); + 2,8 GB de disco (imagem do Flutter) | 16 GB (sem mudança) |
 | 2026-12-07 | Spec 034: Cine Demo (Angular) em container nginx; simulador com checkout público e CORS (JVM sem mudança de `JAVA_OPTS`, não medida de novo) | + ~7 MB do container; build com pico de ~0,5 GB; + 0,23 GB de disco (imagem do Node) | 16 GB (sem mudança) |
+| 2026-12-09 | Spec 041: CINEGATE-SHORTENER, 14ª JVM (`-Xmx256m`, sem Sleuth) | + 345 MB; 14 JVMs = 5,6 GB, plataforma ~6,1 GB | 16 GB (sem mudança) |

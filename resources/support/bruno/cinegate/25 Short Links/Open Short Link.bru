@@ -1,0 +1,32 @@
+meta {
+  name: Open Short Link
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/s/{{shortCode}}
+  body: none
+  auth: none
+}
+
+settings {
+  followRedirects: false
+}
+
+tests {
+  test("status 302", function () {
+    expect(res.status).to.equal(302);
+  });
+  test("to the target", function () {
+    expect(res.headers["location"]).to.equal(bru.getEnvVar("appOrigin") + "/account/verify?token=bruno-short-link");
+  });
+  test("not cached and no referrer", function () {
+    expect(res.headers["cache-control"]).to.equal("no-store");
+    expect(res.headers["referrer-policy"]).to.equal("no-referrer");
+  });
+}
+
+docs {
+  Like a browser opening the link of an e-mail: no Access-Code, no token. The link is not single use: it opens until it expires.
+}

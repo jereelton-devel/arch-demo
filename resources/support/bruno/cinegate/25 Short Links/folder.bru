@@ -1,0 +1,8 @@
+meta {
+  name: 25 Short Links
+  seq: 25
+}
+
+docs {
+  Spec 041: CINEGATE-SHORTENER. The services create short links by the internal route (internal service account, Access-Code SYS-INTERNAL); anyone opens /s/{code} on the ROUTER (no Access-Code nor token) and gets a 302 to the target, or to the "link expired" screen of the app. Only targets of the allowed origins (the app). Each run creates new links: runs again without down -v.
+}

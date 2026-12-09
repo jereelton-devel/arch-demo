@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.users.account;
 import com.huntercodexs.cinegate.users.account.client.AddressClient;
 import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.account.client.MailerClient;
+import com.huntercodexs.cinegate.users.account.client.ShortLinkClient;
 import com.huntercodexs.cinegate.users.account.dto.SignUpRequestDto;
 import com.huntercodexs.cinegate.users.account.service.AccountService;
 import com.huntercodexs.cinegate.users.account.service.TermsService;
@@ -48,6 +49,8 @@ public class AccountFixtures {
     public final AddressClient addresses = mock(AddressClient.class);
     public final CredentialClient credentials = mock(CredentialClient.class);
     public final MailerClient mailer = mock(MailerClient.class);
+    /*spec 041: by default the shortener is not available (long link); tests stub it to get a short link*/
+    public final ShortLinkClient shortLinks = mock(ShortLinkClient.class);
     public final MutableClock clock = new MutableClock(NOW.toInstant(ZoneOffset.UTC));
     public final AccountService service;
     private final AtomicLong ids = new AtomicLong(100);
@@ -93,8 +96,9 @@ public class AccountFixtures {
 
         when(addresses.create(anyString(), any(), any(), any())).thenReturn(ADDRESS_ID);
         when(mailer.send(anyString(), any(), any())).thenReturn(true);
+        when(shortLinks.shorten(anyString(), any())).thenReturn(Optional.empty());
 
-        service = new AccountService(users, verifications, terms, addresses, credentials, mailer,
+        service = new AccountService(users, verifications, terms, addresses, credentials, mailer, shortLinks,
                 clock, 24, 60, "http://app/verify?token=");
     }
 
@@ -140,6 +144,13 @@ public class AccountFixtures {
         user.setName("Cliente");
         user.setEmail(email);
         return store(user);
+    }
+
+    /*Body of the last email*/
+    public String lastEmailBody() {
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(mailer, atLeastOnce()).send(anyString(), any(), body.capture());
+        return body.getValue();
     }
 
     /*Token sent in the last verification email ("Token: <value>" line)*/

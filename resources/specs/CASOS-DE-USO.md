@@ -78,7 +78,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
 | [5. Cliente: operação do cinema](#5-cliente-operação-do-cinema) | UC-0033 a UC-0042 |
 | [6. Operador](#6-operador) | UC-0043 a UC-0046, UC-0068, UC-0069 |
 | [7. Plataforma: integração, falhas e consistência](#7-plataforma-integração-falhas-e-consistência) | UC-0047 a UC-0056 |
-| [8. Plataforma: segurança e serviços de apoio](#8-plataforma-segurança-e-serviços-de-apoio) | UC-0057 a UC-0062 |
+| [8. Plataforma: segurança e serviços de apoio](#8-plataforma-segurança-e-serviços-de-apoio) | UC-0057 a UC-0062, UC-0070 |
 | [9. Negócio da plataforma](#9-negócio-da-plataforma) | UC-0063 a UC-0067 |
 | [Resumo](#resumo) | situação por grupo |
 
@@ -196,19 +196,20 @@ plataforma (`ACCEPTED`).
     - CEP (completa o endereço), número e complemento
   - O usuário lê e aceita os termos de uso vigentes
   - O usuário recebe o e-mail de validação
-- O usuário valida o e-mail pelo link
+- O usuário valida o e-mail pelo link (um link curto da plataforma, `/s/{código}`, válido por 24 h; UC-0070)
 - O usuário finaliza o cadastro e já pode entrar (UC-0008)
 - Variação: o usuário cria a conta e desiste de comprar; a conta continua ativa
 
-**Situação:** ✅ (spec 015; tela na 014).
-**Cobertura:** Fluxo `AccountFlowTest`, `TermsFlowTest` · Bruno 16, 18 (02, 07) · Tela 014/02–04.
+**Situação:** ✅ (spec 015; tela na 014; link curto no e-mail pela spec 041).
+**Cobertura:** Fluxo `AccountFlowTest`, `TermsFlowTest`, `AccountServiceTest` (link curto e recuo para o longo) · Bruno 16, 18 (02, 07), 25 · Tela 014/02–04, 041/01.
 **Antes:** UC1, UC1b.
 
 **Como testar:**
 
 1. No app, **Criar conta** (`/sign-up`). Use um e-mail fictício (`@example.com`): todo e-mail cai no Mailpit.
 2. Preencha nome, CPF válido, CEP (o endereço se completa), número e senha; aceite os termos e crie a conta.
-3. A tela "Confira seu e-mail" aparece. Abra o Mailpit (`:8025`) e clique no link de validação.
+3. A tela "Confira seu e-mail" aparece. Abra o Mailpit (`:8025`) e clique no link de validação (link curto
+   `http://localhost:33001/s/...`, que leva à tela de confirmação do app).
 4. Entre com o e-mail e a senha (UC-0008).
 5. Variação: crie a conta, valide e saia sem comprar; a conta continua funcionando.
 6. Erros para provocar: e-mail já cadastrado, CPF inválido, senha fraca, termos não aceitos, entrar antes de validar
@@ -1342,6 +1343,35 @@ ainda não mostram o id nos erros (BACKLOG).
 **Situação:** 🕓 spec 027.
 **Cobertura:** —
 
+### UC-0070 - Plataforma envia links curtos ao usuário
+
+- Um serviço que manda um link ao usuário (hoje: o e-mail de confirmação do cadastro) pede um link curto ao
+  CINEGATE-SHORTENER, com o destino e a validade
+  - só destinos do app (origens permitidas): a plataforma não redireciona para outros sites
+  - se o encurtador estiver fora, o e-mail sai com o link longo e o cadastro continua
+- O usuário abre o link curto (`http://localhost:33001/s/<12 caracteres>`) e o ROUTER o leva ao destino (`302`), sem
+  login nem Access-Code
+  - o link vale várias vezes até vencer (os leitores de e-mail abrem os links antes do usuário)
+  - vencido, desconhecido ou inválido: tela "Link expirado" do app, que leva ao login (reenvio do e-mail) ou ao início
+- A plataforma conta os cliques, sem guardar quem clicou (LGPD), e apaga os links vencidos depois de 24 h
+
+**Situação:** ✅ spec 041. Próximos usos: troca de e-mail e recuperação de senha (UC-0011, spec 017).
+**Cobertura:** `ShortLinkFlowTest`, `ShortLinkServiceTest`, `ShortCodeTest`, `TargetUrlTest`,
+`ExpiredLinkPurgeJobTest` (SHORTENER), `AccessControlRouterFilterFlowTest` (ROUTER), `AccountServiceTest` e
+`AccountClientsTest` (USERS) · Bruno 25 e 16 · Tela 041/01–02.
+
+**Como testar:**
+
+1. Crie uma conta pelo app (UC-0003) e abra o e-mail no Mailpit (`:8025`): o link é curto
+   (`http://localhost:33001/s/...`).
+2. Clique no link: o navegador vai para `http://localhost:4200/account/verify?token=...` e a conta é confirmada.
+3. Abra `http://localhost:33001/s/ZZZZZZZZZZZZ`: aparece a tela "Link expirado".
+4. Bruno: `25 Short Links` (criação pela conta interna, abertura sem Access-Code, código desconhecido, destino de outra
+   origem `13001`, validade fora do intervalo `13002`, criação sem Access-Code interno `50011`).
+
+**Esperado:** o e-mail traz o link curto; o link leva ao app enquanto vale e à tela "Link expirado" depois; destinos
+fora do app são recusados.
+
 ---
 
 ## 9. Negócio da plataforma
@@ -1399,9 +1429,9 @@ ainda não mostram o id nos erros (BACKLOG).
 | 5. Cliente: operação do cinema | 8 | — | 2 |
 | 6. Operador | 2 | 2 | 2 |
 | 7. Plataforma: integração, falhas e consistência | 9 | — | 1 |
-| 8. Plataforma: segurança e serviços de apoio | 5 | — | 1 |
+| 8. Plataforma: segurança e serviços de apoio | 6 | — | 1 |
 | 9. Negócio da plataforma | — | — | 5 |
-| **Total (69)** | **46** | **5** | **18** |
+| **Total (70)** | **47** | **5** | **18** |
 
 Os 🕓 seguem a ordem do `ROADMAP.md`. O cadastro do cliente (UC-0001, UC-0005) e o console do operador (UC-0043 a
 UC-0046) são os próximos do bloco 1.

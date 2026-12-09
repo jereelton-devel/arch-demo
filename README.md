@@ -82,6 +82,7 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 | sales | CINEGATE-ORDER | [`cinegate-order`](platform/cinegate-order/README.md) | aleatória | `cinegate_order` | Pedidos do cliente final: reserva, pagamento, nota, ingressos e e-mail (orquestra a compra) |
 | sales | CINEGATE-PAYMENT | [`cinegate-payment`](platform/cinegate-payment/README.md) | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
 | sales | CINEGATE-INVOICE | [`cinegate-invoice`](platform/cinegate-invoice/README.md) | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
+| core | CINEGATE-SHORTENER | [`cinegate-shortener`](platform/cinegate-shortener/README.md) | aleatória | `cinegate_shortener` | Links curtos dos e-mails (spec 041): criados pelos serviços, abertos em `/s/{code}` do ROUTER (`302` para o app, ou para a tela de link expirado) |
 | externo (simulador) | CINEGATE-PARTNER-SIMULATOR | [`cinegate-partner-simulator`](platform/cinegate-partner-simulator/README.md) | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
@@ -167,7 +168,7 @@ cinegate/
 - Acesso à internet: dependências Maven (Maven Central e `repo.spring.io/milestone`) e consulta de CEP (`viacep.com.br`).
 - Portas livres: 3708 (MySQL), 1025/8025 (Mailpit), 33000 (Eureka), 33001 (Router), 33010 (simulador do parceiro). Os
   demais serviços usam porta aleatória.
-- **Hardware:** a plataforma inteira (13 JVMs + MySQL + Mailpit) usa ~5,4 GB de RAM. Mínimo de 8 GB (só a plataforma);
+- **Hardware:** a plataforma inteira (14 JVMs + MySQL + Mailpit) usa ~6,1 GB de RAM. Mínimo de 8 GB (só a plataforma);
   **recomendado 16 GB** e 4 núcleos com SSD (plataforma + IDE + navegador). Medição, perfis e previsão para
   Kubernetes: [`resources/planning/requisitos-de-hardware.md`](resources/planning/requisitos-de-hardware.md).
 
@@ -200,9 +201,13 @@ resources/support/scripts/stop-all.sh
   Necessário também em ambientes criados antes da renomeação SERVICE-DEMO → CINEGATE-POSTAL-CODE (banco
   `cinegate_postal_code` e regra do RULES vêm dos seeds). Os serviços de vendas/integração criam o próprio banco se ele não
   existir (`createDatabaseIfNotExist`); o parceiro e as sessões de demonstração são criados na subida.
+- Volume do MySQL criado antes da spec 041 (sem o banco `cinegate_shortener`): sem recriar os dados, crie o banco e o
+  usuário do SHORTENER com
+  `docker exec cinegate-mysql bash -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS cinegate_shortener" && bash /docker-entrypoint-initdb.d/01-cinegate-users.sh'`
+  (o Hibernate cria as tabelas na subida).
 - Para rodar pela IDE, suba primeiro a infraestrutura (passo 1), depois DISCOVERY → ROUTER → demais serviços.
-- Memória: os scripts sobem 13 JVMs com `JAVA_OPTS=-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC`
-  (cerca de 5 GB no total). Sem o limite, cada JVM do Java 8 reserva 1/4 da RAM. Sobrescreva com `JAVA_OPTS`.
+- Memória: os scripts sobem 14 JVMs com `JAVA_OPTS=-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC`
+  (cerca de 5,6 GB no total). Sem o limite, cada JVM do Java 8 reserva 1/4 da RAM. Sobrescreva com `JAVA_OPTS`.
 - Bancos do ORDER criados antes da spec 003: o `ddl-auto=update` cria as tabelas e colunas novas, mas não alarga
   `orders.status` nem libera `orders.total`. Rode `ALTER TABLE orders MODIFY status varchar(20) NOT NULL;` e
   `ALTER TABLE orders MODIFY total decimal(10,2) NULL;` no `cinegate_order` (ou `down -v`).
@@ -290,6 +295,7 @@ na spec 007.
 | CINEGATE-ORDER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-order/swagger-ui/index.html |
 | CINEGATE-PAYMENT | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-payment/swagger-ui/index.html |
 | CINEGATE-INVOICE | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html |
+| CINEGATE-SHORTENER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-shortener/swagger-ui/index.html |
 | CINEGATE-PARTNER-SIMULATOR (direto, fora do ROUTER; header `X-Api-Key`) | http://localhost:33010/partner-simulator/swagger-ui/index.html |
 
 **Sem tela:** CINEGATE-AUTHORIZATOR (OAuth2) e CINEGATE-RULES. Os serviços de porta aleatória mudam de porta a cada
@@ -428,7 +434,7 @@ Os endereços do Swagger de cada serviço estão na seção "Acessos pelo navega
 - **Bruno**: abra a pasta `resources/support/bruno/cinegate` no Bruno e selecione o ambiente `local`.
 - **Postman**: importe `resources/support/postman/cinegate.postman_collection.json` (variáveis ficam na própria collection).
 
-Execute a collection inteira, em ordem (`01 OAuth2` → `21 Partner Checkout`; no Postman, "Run collection"). O `Get Token`
+Execute a collection inteira, em ordem (`01 OAuth2` → `25 Short Links`; no Postman, "Run collection"). O `Get Token`
 salva o `accessToken`, e as requisições de criação e listagem salvam os ids usados pelas próximas. As pastas `13` e
 `14` e as de cenário (`18`–`20`) esperam eventos assíncronos (pre-request de 1 a 9 s) e falam direto com o simulador
 do parceiro (`partnerSimulatorUrl`, `partnerApiKey`). Cada execução cria as próprias sessões no simulador (controles de
@@ -460,6 +466,10 @@ nova salva por um setup entra no mapa `providers` do `collection.bru`.
 | `19 Partner Faults` | parceiro fora do ar (`8007`), lento, recusando a reserva (`5006`), em timeout na reserva (`5009` + nova tentativa com a mesma `Idempotency-Key`), fora do ar no cancelamento, recusando ou demorando na confirmação após o cartão (`5018`, estorno e assento liberado); eventos repetido (`DUPLICATE`), com assinatura errada, com timestamp antigo e fora de ordem |
 | `20 Concurrency and Time` | dois clientes no mesmo assento (`5006`), bilheteria × reserva (`9003`), reserva que expira na escolha, antes do pagamento ou pelo job do parceiro |
 | `21 Partner Checkout` | checkout público do Cine Demo (spec 034): resumo sem `X-Api-Key`, cartão aprovado/recusado/sem nota pelos cartões de teste, dados inválidos (`9019`), PIX pelo copia e cola (`9020`/`9021`), leituras do back-office e preflight CORS da origem `:4300` |
+| `22 Storefront` | vitrine do app (spec 036): cinemas com endereço (filtro por cidade e UF), mídia da sessão (pôster e banner, `9022` para URL inválida), o segundo cinema (`CINE-CENTRO`) isolado do `CINE-DEMO` e os pedidos página a página (`X-Total-Count`, `X-Page`) |
+| `23 Admin` | Spring Boot Admin (specs 038/039) pelo ROUTER e direto no discovery, com o usuário do operador; usuário de máquina → 403; outras redes → 403 `50015`; CSRF |
+| `24 Correlation Id` | spec 040: `X-Correlation-Id` em toda resposta do ROUTER (inclusive recusas), id válido do cliente mantido e normalizado, inválido trocado |
+| `25 Short Links` | spec 041: conta interna cria o link curto (`201`), `/s/{code}` sem Access-Code → `302` para o app com `no-store`/`no-referrer`, código desconhecido → tela de link expirado, destino de outra origem (`13001`), validade fora do intervalo (`13002`) e criação sem Access-Code interno (`50011`). A pasta `16` confere que o e-mail de confirmação traz o link curto |
 
 Além do status HTTP, os testes conferem campos do corpo (ex.: `status = PAID`, `errorCode = 5010`). Os assentos
 vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. Os

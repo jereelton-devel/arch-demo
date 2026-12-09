@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.users.account;
 import com.huntercodexs.cinegate.users.account.client.AddressClient;
 import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.account.client.MailerClient;
+import com.huntercodexs.cinegate.users.account.client.ShortLinkClient;
 import com.huntercodexs.cinegate.users.config.error.ApiError;
 import com.huntercodexs.cinegate.users.config.error.ApiException;
 import com.huntercodexs.cinegate.users.config.router.RouterClient;
@@ -122,5 +123,43 @@ public class AccountClientsTest {
         MailerClient client = new MailerClient(router);
         assertTrue(client.send(USER, "s", "b"));
         assertFalse(client.send(USER, "s", "b"));
+    }
+
+    /* ---------- CINEGATE-SHORTENER (spec 041) ---------- */
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shortLinkCreatedWithTheInternalAccount() {
+        when(router.exchangeInternal(eq(HttpMethod.POST), eq("/huntercodexs/api/v1/cinegate/internal/short-links"), any(),
+                any(Class.class)))
+                .thenReturn(new ResponseEntity<>(Collections.singletonMap("shortUrl", "http://localhost:33001/s/Ab3dE6gH9jK2"),
+                        HttpStatus.CREATED));
+        assertEquals(java.util.Optional.of("http://localhost:33001/s/Ab3dE6gH9jK2"),
+                new ShortLinkClient(router, true).shorten("http://app/verify?token=x", java.time.Duration.ofHours(24)));
+        org.mockito.ArgumentCaptor<java.util.Map> body = org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+        verify(router).exchangeInternal(eq(HttpMethod.POST), anyString(), body.capture(), any(Class.class));
+        assertEquals("http://app/verify?token=x", body.getValue().get("targetUrl"));
+        assertEquals(86400L, body.getValue().get("ttlSeconds"));
+        verify(router, never()).exchange(any(), anyString(), any(), any(Class.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void shortenerFailureGivesNoShortLink() {
+        ShortLinkClient client = new ShortLinkClient(router, true);
+        when(router.exchangeInternal(any(), anyString(), any(), any(Class.class)))
+                .thenThrow(new ResourceAccessException("connection refused"))
+                .thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE))
+                .thenThrow(new IllegalStateException("internal token not available"))
+                .thenReturn(ResponseEntity.ok(Collections.emptyMap()));
+        for (int i = 0; i < 4; i++) {
+            assertFalse(client.shorten("http://app/verify?token=x", java.time.Duration.ofHours(24)).isPresent());
+        }
+    }
+
+    @Test
+    public void shortLinkTurnedOffDoesNotCallTheShortener() {
+        assertFalse(new ShortLinkClient(router, false).shorten("http://app/x", java.time.Duration.ofHours(1)).isPresent());
+        verifyZeroInteractions(router);
     }
 }

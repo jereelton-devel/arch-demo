@@ -13,7 +13,7 @@ export JAVA_HOME="${JAVA_HOME:-${HOME}/.jdk/jdk1.8.0_212}"
 JAVA_BIN="${JAVA_HOME}/bin/java"
 MVN="${MVN:-${ROOT_DIR}/mvnw}"
 
-# Heap limited per JVM: there are 13 processes; without a limit the machine runs out of memory and the kernel kills processes.
+# Heap limited per JVM: there are 14 processes; without a limit the machine runs out of memory and the kernel kills processes.
 JAVA_OPTS="${JAVA_OPTS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}"
 
 # Network (spec 039): only the ROUTER (the entry point) listens on every interface; the other services and the discovery
@@ -63,6 +63,7 @@ APP_SERVICES=(
   cinegate-order
   cinegate-payment
   cinegate-invoice
+  cinegate-shortener
 )
 
 ALL_SERVICES=("${INFRA_SERVICES[@]}" "${EXTERNAL_SERVICES[@]}" "${APP_SERVICES[@]}")

@@ -267,10 +267,19 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **CI1 — `X-Correlation-Id` na borda:** primeiro passo do ROUTER (aceita ou gera o id, devolve em toda resposta,
   linha de acesso) e o id seguindo em todas as setas entre serviços e até o simulador. Nota de legenda.
 
+### Encurtador de links (spec 041)
+
+- [ ] **EL1 — Serviço CINEGATE-SHORTENER:** novo serviço no Eureka, com banco próprio (`cinegate_shortener`), na
+  camada dos serviços de apoio (junto do MAILER).
+- [ ] **EL2 — Setas:** USERS → ROUTER → SHORTENER (`/internal/short-links`, conta interna) para criar o link do e-mail;
+  navegador do usuário → ROUTER `/s/{code}` → SHORTENER (atalho público, sem Access-Code), com o `302` de volta para o
+  app. Nota de legenda: "links curtos só para o app (origens permitidas), com validade".
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-09 | Spec 041: itens EL1–EL2 (serviço CINEGATE-SHORTENER e as setas do link curto); diagrama não alterado |
 | 2026-12-08 | Spec 040: item CI1 (correlation-id na borda e nas chamadas); diagrama não alterado |
 | 2026-12-08 | Spec 039: itens SG1–SG2 (usuário do operador e rede do `/admin`; serviços só na máquina local); diagrama não alterado |
 | 2026-12-08 | Spec 038: itens SB1–SB2 (Spring Boot Admin no discovery, acesso pelo ROUTER em `/admin`); diagrama não alterado |

@@ -91,3 +91,29 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     );
   }
 }
+
+/// Short link expired, unknown or malformed (spec 041): CINEGATE-SHORTENER redirects here without telling which case.
+class LinkExpiredScreen extends StatelessWidget {
+  const LinkExpiredScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AppShell(
+      child: FormCard(
+        title: l.linkExpiredTitle,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Icon(Icons.link_off_rounded, size: 56, color: Tokens.accent),
+          const SizedBox(height: 16),
+          Text(l.linkExpiredBody, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(l.linkExpiredHint, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          FilledButton(onPressed: () => context.go('/login'), child: Text(l.loginButton)),
+          const SizedBox(height: 8),
+          TextButton(onPressed: () => context.go('/'), child: Text(l.goHome)),
+        ]),
+      ),
+    );
+  }
+}

@@ -284,4 +284,15 @@ void main() {
 
     expect(find.textContaining('inválido, expirado ou já usado'), findsOneWidget);
   });
+
+  testWidgets('expired short link screen leads to the login or the home (spec 041)', (tester) async {
+    await open(tester, '/link-expired');
+
+    expect(find.text('Link expirado'), findsOneWidget);
+    expect(find.textContaining('expirou ou não é válido'), findsOneWidget);
+    expect(find.textContaining('peça um novo e-mail de confirmação'), findsOneWidget);
+    await tester.tap(find.text('Ir para o início'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link expirado'), findsNothing);
+  });
 }

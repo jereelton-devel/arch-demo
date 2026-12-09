@@ -15,6 +15,7 @@ declare -A DATABASES=(
   [cinegate-order]=cinegate_order
   [cinegate-payment]=cinegate_payment
   [cinegate-invoice]=cinegate_invoice
+  [cinegate-shortener]=cinegate_shortener
 )
 
 for service in "${!DATABASES[@]}"; do

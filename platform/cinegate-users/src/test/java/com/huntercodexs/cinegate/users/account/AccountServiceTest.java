@@ -15,7 +15,9 @@ import org.junit.Test;
 import org.mockito.InOrder;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static com.huntercodexs.cinegate.users.account.AccountFixtures.NOW;
 import static com.huntercodexs.cinegate.users.account.AccountFixtures.signUp;
@@ -127,6 +129,28 @@ public class AccountServiceTest {
         assertTrue(f.user(created.getUserId()) != null);
         assertEquals(1, f.verificationTable.size());
         verify(f.credentials, never()).delete(anyString());
+    }
+
+    /* ---------- short link in the verification email (spec 041) ---------- */
+
+    @Test
+    public void verificationEmailCarriesTheShortLinkValidAsLongAsTheToken() {
+        when(f.shortLinks.shorten(anyString(), any())).thenReturn(Optional.of("http://localhost:33001/s/Ab3dE6gH9jK2"));
+        f.service.signUp(signUp("maria@example.com"));
+
+        String token = f.lastEmailedToken();
+        verify(f.shortLinks).shorten("http://app/verify?token=" + token, Duration.ofHours(24));
+        String body = f.lastEmailBody();
+        assertTrue(body, body.contains("\nhttp://localhost:33001/s/Ab3dE6gH9jK2\n"));
+        assertFalse(body, body.contains("http://app/verify"));
+        assertTrue(body, body.contains("Token: " + token));
+    }
+
+    @Test
+    public void shortenerUnavailableSendsTheLongLink() {
+        f.service.signUp(signUp("maria@example.com"));
+        String body = f.lastEmailBody();
+        assertTrue(body, body.contains("\nhttp://app/verify?token=" + f.lastEmailedToken() + "\n"));
     }
 
     /* ---------- verification ---------- */

@@ -1,6 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-08 (spec 040, prioridade 0: correlation-id `X-Correlation-Id` em toda resposta do
+- **Atualizado em:** 2026-12-09 (spec 041, prioridade 0: encurtador de links CINEGATE-SHORTENER, com o e-mail de
+  confirmação levando um link curto `/s/{code}` do ROUTER; antes, em 2026-12-08, a spec 040: correlation-id `X-Correlation-Id` em toda resposta do
   ROUTER e nos logs de todos os serviços; antes, a spec 039: segurança do Admin e do Eureka, com usuário do operador,
   CSRF, bloqueio por tentativas, `/admin` só de redes permitidas e serviços só na máquina local; antes, a spec 038:
   Spring Boot Admin embutido no CINEGATE-DISCOVERY em `/admin`, também pelo ROUTER; antes, em 2026-12-07, a spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
@@ -13,12 +14,12 @@
 
 ## O que existe
 
-- 13 serviços em `platform/cinegate-<nome>` (`CINEGATE-<NOME>` no Eureka; spec 020), com as APIs atrás do ROUTER sob o
+- 14 serviços em `platform/cinegate-<nome>` (`CINEGATE-<NOME>` no Eureka; spec 020), com as APIs atrás do ROUTER sob o
   prefixo único `/huntercodexs/api/v1/cinegate/<recurso>` (o ROUTER roteia por recurso); DISCOVERY e o simulador do
   parceiro ficam fora desse prefixo.
 - Serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
-  AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE e
-  PARTNER-SIMULATOR (externo simulado).
+  AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE,
+  SHORTENER e PARTNER-SIMULATOR (externo simulado).
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP (síncrona, spec 023), cadastro de usuários e
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
@@ -31,6 +32,10 @@
 - Correlation-id (spec 040): `X-Correlation-Id` em toda resposta do ROUTER (aceito do cliente se válido), repassado
   entre os serviços, threads, jobs e o simulador, e no início de cada linha de log (`[correlationId]`); linha de acesso
   por requisição no ROUTER. Próprio da plataforma, independente do Sleuth/Zipkin. README: "Como rastrear uma transação".
+- Links curtos (spec 041): CINEGATE-SHORTENER cria links (`/internal/short-links`, conta interna) para destinos do app
+  (origens permitidas), com validade obrigatória e limpeza dos vencidos; o ROUTER os abre em `/s/{code}` sem
+  Access-Code (`302`; vencido ou desconhecido → tela "Link expirado" do app). O e-mail de confirmação do cadastro já
+  usa o link curto (recuo para o longo se o encurtador falhar).
 - Rede local (spec 039): pelos scripts, só o ROUTER (`:33001`) aceita conexões de outros aparelhos; discovery,
   simulador e serviços escutam em `127.0.0.1` (`CINEGATE_BIND_ADDRESS`). O Swagger aberto pelo ROUTER anuncia o ROUTER
   como servidor (`ForwardedHeadersConfig` nos 8 serviços com Swagger).
@@ -107,11 +112,11 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-08, spec 040: 1010 testes) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 041: 1076 testes, 14 módulos) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–24 em ordem) | asserts verdes (2026-12-08, spec 040: 356 requisições / 759 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–25 em ordem) | asserts verdes (2026-12-09, spec 041: 363 requisições / 776 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

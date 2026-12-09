@@ -37,6 +37,7 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-ORDER | aleatória | `cinegate_order` | Pedidos: reserva (USERS + PARTNER-INTEGRATION), tipos de ingresso, confirmação, cobrança pedida ao parceiro (cartão no checkout dele ou PIX dele; spec 026), ingressos e e-mail (MAILER); eventos do parceiro, reconciliação e estorno pedido ao parceiro |
 | CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`). Fora do fluxo de compra desde a spec 026 (reservado ao modo `PLATFORM`, BACKLOG) |
 | CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
+| CINEGATE-SHORTENER | aleatória | `cinegate_shortener` | Links curtos (spec 041): criados pelos serviços na rota interna, abertos por qualquer navegador em `/s/{code}` do ROUTER (sem Access-Code), `302` só para origens permitidas, validade obrigatória; usado no e-mail de confirmação |
 | CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
 
 Frontends (fora do reactor Maven) em `frontend/`, cada um com `README.md` próprio: `cinegate-app` (app do cliente
@@ -114,7 +115,7 @@ ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 00
 
 ## Build Maven: o POM agregador da raiz
 
-O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 13 serviços. Ele existe para que um único
+O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 14 serviços. Ele existe para que um único
 comando, `./mvnw clean package` na raiz, compile e teste todos os serviços de uma vez (o *reactor* do Maven, na ordem
 listada). É o que usam o CI (`.github/workflows/ci.yml`), o `build-all.sh` e a verificação padrão das specs. Também
 permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/cinegate-users test`) usando o Maven Wrapper da raiz.
@@ -130,7 +131,7 @@ Regras:
 - **Serviço novo:** inclua o módulo em `<modules>` (senão ele fica fora do build, do CI e dos testes) e em `env.sh`
   (skill `new-service`).
 - **Não transforme a raiz em parent/BOM** nem centralize versões nela sem spec. Na spec 004 (upgrade), isso pode ser
-  avaliado como uma opção (um BOM para alinhar as versões dos 13 serviços), sem perder o build isolado de cada um.
+  avaliado como uma opção (um BOM para alinhar as versões dos 14 serviços), sem perder o build isolado de cada um.
 - A `version` da raiz (`1.0.0-SNAPSHOT`) é só identificação; não é herdada pelos serviços.
 
 ## Comandos
@@ -225,12 +226,13 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   estático, timestamps UTC truncados em segundos (colunas `datetime`).
   Faixas: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
   INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (só rotas
-  internas; reservadas: CINEGATE-AUDIT 11000–11099 (spec 024) e CINEGATE-ROOM-EDITOR 12000–12099 (spec 009);
-  próximo serviço: 13000–13099).
+  internas; reservadas: CINEGATE-AUDIT 11000–11099 (spec 024) e CINEGATE-ROOM-EDITOR 12000–12099 (spec 009)),
+  SHORTENER 13000–13099 (spec 041); próximo serviço: 14000–14099.
   ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
   `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
   cliente logado, `50014` token de outro client que não o do Access-Code, `50015` `/admin` fora das redes permitidas
-  (`router.admin.allowed-networks`, spec 039).
+  (`router.admin.allowed-networks`, spec 039). Atalhos públicos do ROUTER (sem Access-Code, token nem status check, com
+  as proteções de path): a documentação, o `/admin` (038/039) e o link curto `/s/{code}` (spec 041).
 - **Conta de serviço interna:** jobs e callbacks entre serviços (sem usuário) usam o client OAuth2 `cinegate_internal`
   (`client_credentials`) + Access-Code `SYS-INTERNAL` (`internalAccess=1`) via `InternalTokenProvider`. O
   `RouterClient.exchange` repassa o token do usuário e cai na conta interna se não houver (ou se a requisição for de
@@ -332,6 +334,6 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
 - **Rede local (spec 039):** pelos scripts, só o ROUTER escuta em todas as interfaces; os demais (discovery, simulador e
   serviços) escutam em `127.0.0.1` e se registram no Eureka com esse endereço (`service_java_opts` em `env.sh`). Não
   exponha serviço novo na rede: ele entra nessa regra sozinho. Em cluster, o equivalente é a `NetworkPolicy` (spec 012).
-- Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
+- Os scripts sobem 14 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:
   `resources/planning/requisitos-de-hardware.md`.

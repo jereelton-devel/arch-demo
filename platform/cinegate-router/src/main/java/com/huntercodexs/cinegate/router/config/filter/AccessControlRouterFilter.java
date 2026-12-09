@@ -106,6 +106,15 @@ public class AccessControlRouterFilter extends ZuulFilter {
         return path != null && ADMIN_PATH.matcher(path).matches();
     }
 
+    /*Public short links of the CINEGATE-SHORTENER (spec 041, zuul.routes.short-links): /s/{code} opened from an e-mail
+    by any browser, so no Access-Code, token nor status check; the service answers only GET/HEAD with a 302 to an
+    allowed origin (or to the "link expired" screen of the app)*/
+    private static final Pattern SHORT_LINK_PATH = Pattern.compile("^/s/.*$");
+
+    static boolean isShortLinkPath(String path) {
+        return path != null && SHORT_LINK_PATH.matcher(path).matches();
+    }
+
     @Override
     public String filterType() {
         return "pre";
@@ -157,6 +166,13 @@ public class AccessControlRouterFilter extends ZuulFilter {
                 return rejectRequest(ctx, SERVICE_ADMIN_NETWORK_ERROR);
             }
             /*forwarding to the discovery*/
+            ctx.setSendZuulResponse(true);
+            return null;
+        }
+
+        /*Short link (spec 041): public, the shortener redirects*/
+        if (isShortLinkPath(path)) {
+            /*forwarding to the shortener*/
             ctx.setSendZuulResponse(true);
             return null;
         }

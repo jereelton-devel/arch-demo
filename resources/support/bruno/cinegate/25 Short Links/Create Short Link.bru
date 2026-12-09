@@ -1,0 +1,51 @@
+meta {
+  name: Create Short Link
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{internalAccessCode}}
+}
+
+auth:bearer {
+  token: {{internalToken}}
+}
+
+body:json {
+  {
+    "targetUrl": "{{appOrigin}}/account/verify?token=bruno-short-link",
+    "ttlSeconds": 3600
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("shortCode", res.body.code);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("code of 12 base62 characters", function () {
+    expect(/^[0-9A-Za-z]{12}$/.test(res.body.code)).to.equal(true);
+  });
+  test("short URL on the ROUTER", function () {
+    expect(res.body.shortUrl).to.equal(bru.getEnvVar("baseUrl") + "/s/" + res.body.code);
+  });
+  test("target not returned", function () {
+    expect(res.body.targetUrl).to.equal(undefined);
+  });
+}
+
+docs {
+  Creates a short link to the app, valid for 1 hour. Each call creates a new code.
+}

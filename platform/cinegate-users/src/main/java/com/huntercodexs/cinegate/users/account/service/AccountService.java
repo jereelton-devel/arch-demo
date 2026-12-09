@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.users.account.service;
 import com.huntercodexs.cinegate.users.account.client.AddressClient;
 import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.account.client.MailerClient;
+import com.huntercodexs.cinegate.users.account.client.ShortLinkClient;
 import com.huntercodexs.cinegate.users.account.dto.*;
 import com.huntercodexs.cinegate.users.config.error.ApiError;
 import com.huntercodexs.cinegate.users.config.error.ApiException;
@@ -44,13 +45,15 @@ public class AccountService {
     private final AddressClient addresses;
     private final CredentialClient credentials;
     private final MailerClient mailer;
+    private final ShortLinkClient shortLinks;
     private final Clock clock;
     private final Duration verificationTtl;
     private final Duration resendInterval;
     private final String verificationLink;
 
     public AccountService(UserRepository users, EmailVerificationRepository verifications, TermsService terms,
-                          AddressClient addresses, CredentialClient credentials, MailerClient mailer, Clock clock,
+                          AddressClient addresses, CredentialClient credentials, MailerClient mailer,
+                          ShortLinkClient shortLinks, Clock clock,
                           @Value("${users.verification.ttl-hours}") long ttlHours,
                           @Value("${users.verification.resend-interval-seconds}") long resendIntervalSeconds,
                           @Value("${users.verification.link}") String verificationLink) {
@@ -60,6 +63,7 @@ public class AccountService {
         this.addresses = addresses;
         this.credentials = credentials;
         this.mailer = mailer;
+        this.shortLinks = shortLinks;
         this.clock = clock;
         this.verificationTtl = Duration.ofHours(ttlHours);
         this.resendInterval = Duration.ofSeconds(resendIntervalSeconds);
@@ -141,10 +145,16 @@ public class AccountService {
     private String verificationBody(UserEntity user, VerificationToken token) {
         return "Olá, " + user.getName() + "!\n\n"
                 + "Para ativar sua conta, abra o link abaixo (válido por " + verificationTtl.toHours() + " h):\n"
-                + verificationLink + token.value() + "\n\n"
+                + verificationUrl(token) + "\n\n"
                 + "Ou informe o código no app:\n"
                 + "Token: " + token.value() + "\n\n"
                 + "Se você não criou esta conta, ignore este e-mail.";
+    }
+
+    /*spec 041: short link valid as long as the token; the long link when the shortener is not available (D6)*/
+    private String verificationUrl(VerificationToken token) {
+        String longUrl = verificationLink + token.value();
+        return shortLinks.shorten(longUrl, verificationTtl).orElse(longUrl);
     }
 
     /**

@@ -1,0 +1,39 @@
+meta {
+  name: Target Of Another Origin Is Refused
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/internal/short-links
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{internalAccessCode}}
+}
+
+auth:bearer {
+  token: {{internalToken}}
+}
+
+body:json {
+  {
+    "targetUrl": "http://evil.example.com/login",
+    "ttlSeconds": 3600
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode = 13001", function () {
+    expect(res.body.errorCode).to.equal(13001);
+  });
+}
+
+docs {
+  No open redirect: only targets of shortener.allowed-target-origins (the app).
+}
