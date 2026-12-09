@@ -35,12 +35,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Demo catalog of each cinema (tenant, spec 036): on startup and by the {@link DemoCatalogJob}, a cinema without an
- * upcoming showtime of the demo movies (scheduled and starting more than partner.demo.catalog-lead-minutes from now)
- * receives a new day of them, tomorrow, so the storefront always has movies with a banner on sale. Showtimes created before
+ * Demo catalog of each cinema (tenant, spec 036): on startup and by the {@link DemoCatalogJob}, each demo movie without
+ * an upcoming showtime in a cinema (scheduled and starting more than partner.demo.catalog-lead-minutes from now)
+ * receives a new one there, tomorrow, so every demo movie is always on sale in the storefront (checked movie by movie:
+ * a movie whose showtimes end earlier does not wait for the others). Showtimes created before
  * spec 003 receive the default ticket types; demo movies without media receive the demo poster and banner (served by
  * the Cine Demo site, partner.demo.media-base-url) and the movie sheet of demo/movies.json (spec 036, R14).
  */
@@ -92,7 +94,7 @@ public class DemoDataLoader implements ApplicationRunner {
         ensureUpcomingCatalog(sheets);
     }
 
-    /** Creates a new day of demo showtimes for each cinema without an upcoming one; returns the cinemas served. */
+    /** Creates tomorrow's showtime of each demo movie without an upcoming one in a cinema; returns the showtimes created. */
     @Transactional
     public int ensureUpcomingCatalog() {
         return ensureUpcomingCatalog(movieSheets());
@@ -104,30 +106,33 @@ public class DemoDataLoader implements ApplicationRunner {
         int created = 0;
         int index = 0;
         for (Tenant tenant : tenants.all()) {
-            boolean upcoming = repository.findByTenantAndMovieTitleInAndStartsAtAfter(tenant.getCode(), titles,
+            Set<String> upcoming = repository.findByTenantAndMovieTitleInAndStartsAtAfter(tenant.getCode(), titles,
                     now.plusMinutes(catalogLeadMinutes)).stream()
-                    .anyMatch(showtime -> showtime.getStatus() == ShowtimeStatus.SCHEDULED);
-            if (!upcoming) {
-                createCatalog(tenant, index, sheets, now.toLocalDate().plusDays(1));
-                created++;
+                    .filter(showtime -> showtime.getStatus() == ShowtimeStatus.SCHEDULED)
+                    .map(ShowtimeEntity::getMovieTitle)
+                    .collect(Collectors.toSet());
+            for (DemoMovie movie : MOVIES) {
+                if (!upcoming.contains(movie.title)) {
+                    createShowtime(tenant, index, movie, sheets, now.toLocalDate().plusDays(1));
+                    created++;
+                }
             }
             index++;
         }
         return created;
     }
 
-    private void createCatalog(Tenant tenant, int index, Map<String, MovieDetailsDto> sheets, LocalDate tomorrow) {
-        for (DemoMovie movie : MOVIES) {
-            /*each cinema shows the movies of its turn first, then the others an hour later*/
-            boolean own = movie.cinema == index % 2;
-            LocalTime time = LocalTime.of(movie.hour, movie.minute).plusHours(own ? 0 : 1);
-            ShowtimeEntity showtime = ShowtimeEntity.create(movie.title, movie.room, tomorrow.atTime(time),
-                    Money.of(movie.price), DEMO_ROOM).belongsTo(tenant.getCode());
-            ensureDemoMedia(showtime);
-            ensureDemoMovie(showtime, sheets);
-            repository.save(showtime);
-        }
-        log.info("Demo showtimes created for " + tenant.getCode() + " on " + tomorrow);
+    private void createShowtime(Tenant tenant, int index, DemoMovie movie, Map<String, MovieDetailsDto> sheets,
+                                LocalDate tomorrow) {
+        /*each cinema shows the movies of its turn first, then the others an hour later*/
+        boolean own = movie.cinema == index % 2;
+        LocalTime time = LocalTime.of(movie.hour, movie.minute).plusHours(own ? 0 : 1);
+        ShowtimeEntity showtime = ShowtimeEntity.create(movie.title, movie.room, tomorrow.atTime(time),
+                Money.of(movie.price), DEMO_ROOM).belongsTo(tenant.getCode());
+        ensureDemoMedia(showtime);
+        ensureDemoMovie(showtime, sheets);
+        repository.save(showtime);
+        log.info("Demo showtime of " + movie.title + " created for " + tenant.getCode() + " on " + tomorrow);
     }
 
     /** Poster and banner of a demo movie that has none yet. */

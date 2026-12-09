@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app_services.dart';
 import '../../domain/formats.dart';
 import '../../domain/storefront.dart';
 import '../../l10n_gen.dart';
@@ -24,6 +25,7 @@ class PricesScreen extends StatelessWidget {
         final chosen = context.watch<CityChoice>().city;
         final city = chosen != null && catalog.cities.contains(chosen) ? chosen : null;
         final current = PageOf.of(catalog.cinemasIn(city), page);
+        final now = context.read<AppServices>().now();
         return AppShell(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CityBar(cities: catalog.cities),
@@ -36,8 +38,7 @@ class PricesScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Tokens.radius),
-                gradient: LinearGradient(
-                    colors: [Tokens.accent.withOpacity(0.25), Tokens.secondary.withOpacity(0.25)]),
+                gradient: LinearGradient(colors: [Tokens.accent.withOpacity(0.25), Tokens.secondary.withOpacity(0.25)]),
                 border: Border.all(color: Tokens.accent.withOpacity(0.6)),
               ),
               child: Row(children: [
@@ -64,9 +65,9 @@ class PricesScreen extends StatelessWidget {
                       if (cinema.address != null)
                         Text(placeOf(cinema), style: const TextStyle(color: Tokens.textSecondary)),
                       const SizedBox(height: 12),
-                      if (catalog.prices(cinema.id).isEmpty)
+                      if (catalog.prices(cinema.id, now).isEmpty)
                         Text(l.pricesEmpty, style: const TextStyle(color: Tokens.textSecondary)),
-                      for (final range in catalog.prices(cinema.id))
+                      for (final range in catalog.prices(cinema.id, now))
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(children: [

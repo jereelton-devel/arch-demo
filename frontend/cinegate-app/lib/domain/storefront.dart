@@ -100,7 +100,10 @@ class Movie {
 
   List<Partner> get cinemas {
     final seen = <String>{};
-    return [for (final s in showtimes) if (seen.add(s.partner.id)) s.partner];
+    return [
+      for (final s in showtimes)
+        if (seen.add(s.partner.id)) s.partner
+    ];
   }
 
   /// First showtime still on sale (null when all are closed).
@@ -141,7 +144,10 @@ class Catalog {
   }
 
   /// Cinemas of the city (all of them when [city] is null).
-  List<Partner> cinemasIn(City? city) => [for (final p in partners) if (city == null || city.has(p)) p];
+  List<Partner> cinemasIn(City? city) => [
+        for (final p in partners)
+          if (city == null || city.has(p)) p
+      ];
 
   Partner? cinema(String partnerId) {
     for (final p in partners) {
@@ -152,12 +158,16 @@ class Catalog {
 
   List<Showtime> showtimesOf(String partnerId) => showtimesByPartner[partnerId] ?? const [];
 
-  /// Movies of the city, grouped by the normalized title, the ones with a showtime on sale first.
+  /// Showtimes of the cinema that can still be bought (closed for sale or over are left out of the showcase).
+  List<Showtime> onSaleOf(String partnerId, DateTime now) => onSale(showtimesOf(partnerId), now);
+
+  /// Movies of the city with a showtime still on sale, grouped by the normalized title, the next one first. Only the
+  /// showtimes on sale count: a movie whose showtimes are all closed is out of the showcase (2026-12-09).
   List<Movie> movies(City? city, DateTime now) {
     final bySlug = <String, List<CinemaShowtime>>{};
     final titles = <String, String>{};
     for (final partner in cinemasIn(city)) {
-      for (final showtime in showtimesOf(partner.id)) {
+      for (final showtime in onSaleOf(partner.id, now)) {
         final slug = slugOf(showtime.movieTitle);
         titles.putIfAbsent(slug, () => showtime.movieTitle);
         bySlug.putIfAbsent(slug, () => []).add(CinemaShowtime(partner, showtime));
@@ -165,7 +175,8 @@ class Catalog {
     }
     final movies = [
       for (final entry in bySlug.entries)
-        Movie(entry.key, titles[entry.key]!, entry.value..sort((a, b) => a.showtime.startsAt.compareTo(b.showtime.startsAt))),
+        Movie(entry.key, titles[entry.key]!,
+            entry.value..sort((a, b) => a.showtime.startsAt.compareTo(b.showtime.startsAt))),
     ];
     movies.sort((a, b) {
       final na = a.nextOnSale(now), nb = b.nextOnSale(now);
@@ -186,15 +197,13 @@ class Catalog {
   }
 
   /// Banner highlights: movies of the city with a banner and a showtime on sale (at most [max]).
-  List<Movie> highlights(City? city, DateTime now, {int max = 5}) => movies(city, now)
-      .where((m) => m.bannerUrl != null && m.nextOnSale(now) != null)
-      .take(max)
-      .toList();
+  List<Movie> highlights(City? city, DateTime now, {int max = 5}) =>
+      movies(city, now).where((m) => m.bannerUrl != null && m.nextOnSale(now) != null).take(max).toList();
 
-  /// Ticket types of a cinema with the price range of its showtimes, in the order the partner tells them.
-  List<PriceRange> prices(String partnerId) {
+  /// Ticket types of a cinema with the price range of its showtimes still on sale, in the order the partner tells them.
+  List<PriceRange> prices(String partnerId, DateTime now) {
     final ranges = <String, PriceRange>{};
-    for (final showtime in showtimesOf(partnerId)) {
+    for (final showtime in onSaleOf(partnerId, now)) {
       for (final type in showtime.ticketTypes) {
         final range = ranges.putIfAbsent(type.code, () => PriceRange(type.label, type.price, type.price));
         if (type.price < range.min) range.min = type.price;

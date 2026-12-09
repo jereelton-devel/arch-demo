@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Map;
 
 import static org.junit.Assert.*;
@@ -51,7 +52,7 @@ public class DemoDataLoaderTest {
 
     @Test
     public void aCinemaWithoutUpcomingDemoShowtimesReceivesTomorrow() {
-        assertEquals(2, loader.ensureUpcomingCatalog());
+        assertEquals(2 * DemoDataLoader.MOVIES.size(), loader.ensureUpcomingCatalog());
 
         ArgumentCaptor<ShowtimeEntity> saved = ArgumentCaptor.forClass(ShowtimeEntity.class);
         verify(repository, times(2 * DemoDataLoader.MOVIES.size())).save(saved.capture());
@@ -68,15 +69,38 @@ public class DemoDataLoaderTest {
     }
 
     @Test
-    public void anUpcomingScheduledDemoShowtimeKeepsTheCatalog() {
+    public void everyDemoMovieWithAnUpcomingShowtimeKeepsTheCatalog() {
+        List<ShowtimeEntity> all = DemoDataLoader.MOVIES.stream().map(movie -> showtime(movie.title))
+                .collect(Collectors.toList());
         when(repository.findByTenantAndMovieTitleInAndStartsAtAfter(eq("CINE-DEMO"), anyCollection(), any()))
-                .thenReturn(Collections.singletonList(showtime("O Ultimo Algoritmo")));
+                .thenReturn(all);
 
-        assertEquals(1, loader.ensureUpcomingCatalog());
+        assertEquals(DemoDataLoader.MOVIES.size(), loader.ensureUpcomingCatalog());
 
         ArgumentCaptor<ShowtimeEntity> saved = ArgumentCaptor.forClass(ShowtimeEntity.class);
         verify(repository, times(DemoDataLoader.MOVIES.size())).save(saved.capture());
         assertTrue(saved.getAllValues().stream().allMatch(s -> "CINE-CENTRO".equals(s.getTenant())));
+    }
+
+    @Test
+    public void aDemoMovieWhoseShowtimesAreOverIsRenewedAloneEvenIfTheOthersAreStillOnSale() {
+        /*bug of 2026-12-09: the check was by cinema, so a movie whose showtimes ended earlier waited for the others and
+        left the storefront in the meantime*/
+        List<ShowtimeEntity> others = DemoDataLoader.MOVIES.stream()
+                .filter(movie -> !"Cache Invalido".equals(movie.title))
+                .map(movie -> showtime(movie.title))
+                .collect(Collectors.toList());
+        when(repository.findByTenantAndMovieTitleInAndStartsAtAfter(any(), anyCollection(), any())).thenReturn(others);
+
+        assertEquals(2, loader.ensureUpcomingCatalog());
+
+        ArgumentCaptor<ShowtimeEntity> saved = ArgumentCaptor.forClass(ShowtimeEntity.class);
+        verify(repository, times(2)).save(saved.capture());
+        for (ShowtimeEntity showtime : saved.getAllValues()) {
+            assertEquals("Cache Invalido", showtime.getMovieTitle());
+            assertEquals(LocalDate.of(2026, 12, 10), showtime.getStartsAt().toLocalDate());
+            assertNotNull(showtime.getBannerUrl());
+        }
     }
 
     @Test
@@ -86,7 +110,7 @@ public class DemoDataLoaderTest {
         List<ShowtimeEntity> found = Collections.singletonList(canceled);
         when(repository.findByTenantAndMovieTitleInAndStartsAtAfter(any(), anyCollection(), any())).thenReturn(found);
 
-        assertEquals(2, loader.ensureUpcomingCatalog());
+        assertEquals(2 * DemoDataLoader.MOVIES.size(), loader.ensureUpcomingCatalog());
     }
 
     private static ShowtimeEntity showtime(String title) {

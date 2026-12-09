@@ -171,7 +171,8 @@ void main() {
     for (final id in ['1', '9']) {
       final buy = find.byKey(ValueKey('buy-$id'));
       expect(find.descendant(of: find.byKey(ValueKey('showtime-$id')), matching: buy), findsOneWidget);
-      final price = find.descendant(of: find.byKey(ValueKey('showtime-$id')), matching: find.textContaining('a partir de'));
+      final price =
+          find.descendant(of: find.byKey(ValueKey('showtime-$id')), matching: find.textContaining('a partir de'));
       expect(tester.getTopLeft(buy).dy, greaterThan(tester.getBottomLeft(price).dy));
     }
 
@@ -180,7 +181,8 @@ void main() {
     expect(router.routerDelegate.currentConfiguration.uri.path, '/partners/$centroId/showtimes/9');
   });
 
-  testWidgets('movie page: a showtime whose sale is closed has no "Comprar"', (tester) async {
+  testWidgets('movie page: only the showtimes that can still be bought, cinemas without one are left out',
+      (tester) async {
     api.showtimesByPartner = {
       partnerId: [
         showtime(
@@ -188,12 +190,43 @@ void main() {
             title: 'Fim de Sessão',
             startsAt: now.subtract(const Duration(hours: 2)),
             endsAt: now.add(const Duration(minutes: 10))),
+        showtime(id: '2', title: 'Fim de Sessão'),
+      ],
+      centroId: [
+        showtime(
+            id: '9',
+            title: 'Fim de Sessão',
+            partner: centroId,
+            startsAt: now.subtract(const Duration(hours: 3)),
+            endsAt: now.subtract(const Duration(hours: 1))),
+      ],
+    };
+    await open(tester, '/movies/fim-de-sessao');
+    expect(find.byKey(const ValueKey('showtime-1')), findsNothing);
+    expect(find.byKey(const ValueKey('buy-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cinema-$partnerId')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cinema-$centroId')), findsNothing);
+    expect(find.text('Vendas encerradas'), findsNothing);
+  });
+
+  testWidgets('home and movie page: a movie with every showtime closed is out of the showcase', (tester) async {
+    api.showtimesByPartner = {
+      partnerId: [
+        showtime(id: '1', title: 'Em Cartaz'),
+        showtime(
+            id: '2',
+            title: 'Já Passou',
+            startsAt: now.subtract(const Duration(hours: 3)),
+            endsAt: now.subtract(const Duration(hours: 1))),
       ],
       centroId: [],
     };
-    await open(tester, '/movies/fim-de-sessao');
-    expect(find.byKey(const ValueKey('showtime-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('buy-1')), findsNothing);
+    await open(tester, '/');
+    expect(find.byKey(const ValueKey('movie-em-cartaz')), findsOneWidget);
+    expect(find.byKey(const ValueKey('movie-ja-passou')), findsNothing);
+
+    await open(tester, '/movies/ja-passou');
+    expect(find.text('Filme não encontrado ou fora de cartaz.'), findsOneWidget);
   });
 
   void withSheet() => api.showtimesByPartner = {
@@ -259,6 +292,56 @@ void main() {
     expect(find.byKey(const ValueKey('directions')), findsOneWidget);
     expect(find.text('O Último Algoritmo'), findsOneWidget);
     expect(find.text('Cache Inválido'), findsOneWidget);
+  });
+
+  testWidgets('cinema page: only the showtimes that can still be bought (closed or over are hidden)', (tester) async {
+    api.showtimesByPartner = {
+      partnerId: [
+        showtime(id: '1', title: 'Ainda Hoje'),
+        showtime(
+            id: '2',
+            title: 'Ainda Hoje',
+            startsAt: now.subtract(const Duration(minutes: 20)),
+            endsAt: now.add(const Duration(minutes: 90))),
+        showtime(
+            id: '3',
+            title: 'Ainda Hoje',
+            startsAt: now.subtract(const Duration(hours: 2)),
+            endsAt: now.add(const Duration(minutes: 10))),
+        showtime(
+            id: '4',
+            title: 'Já Passou',
+            startsAt: now.subtract(const Duration(hours: 3)),
+            endsAt: now.subtract(const Duration(hours: 1))),
+      ],
+      centroId: [],
+    };
+    await open(tester, '/cinemas');
+    expect(find.textContaining('2 sessões'), findsOneWidget);
+
+    await open(tester, '/cinemas/$partnerId');
+    expect(find.byKey(const ValueKey('showtime-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('showtime-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('showtime-3')), findsNothing);
+    expect(find.byKey(const ValueKey('showtime-4')), findsNothing);
+    expect(find.text('Já Passou'), findsNothing);
+    expect(find.text('Vendas encerradas'), findsNothing);
+  });
+
+  testWidgets('cinema page with every showtime closed: the empty notice', (tester) async {
+    api.showtimesByPartner = {
+      partnerId: [
+        showtime(
+            id: '4',
+            title: 'Já Passou',
+            startsAt: now.subtract(const Duration(hours: 3)),
+            endsAt: now.subtract(const Duration(hours: 1))),
+      ],
+      centroId: [],
+    };
+    await open(tester, '/cinemas/$partnerId');
+    expect(find.text('Já Passou'), findsNothing);
+    expect(find.text('Nenhuma sessão disponível neste cinema.'), findsOneWidget);
   });
 
   testWidgets('prices by cinema and the VIP block', (tester) async {

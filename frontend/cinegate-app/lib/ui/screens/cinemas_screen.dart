@@ -29,6 +29,7 @@ class CinemasScreen extends StatelessWidget {
         final city = chosen != null && catalog.cities.contains(chosen) ? chosen : null;
         final cinemas = catalog.cinemasIn(city);
         final current = PageOf.of(cinemas, page);
+        final now = context.read<AppServices>().now();
         return AppShell(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CityBar(cities: catalog.cities),
@@ -48,7 +49,7 @@ class CinemasScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         '${cinema.address?.full ?? l.cinemaNoAddress}\n'
-                        '${l.cinemaShowtimes(catalog.showtimesOf(cinema.id).length)}',
+                        '${l.cinemaShowtimes(catalog.onSaleOf(cinema.id, now).length)}',
                         style: const TextStyle(color: Tokens.textSecondary, height: 1.4),
                       ),
                     ),
@@ -82,10 +83,6 @@ class CinemaScreen extends StatelessWidget {
           return AppShell(child: Text(l.cinemaNotFound, style: const TextStyle(color: Tokens.textSecondary)));
         }
         final address = cinema.address;
-        final now = context.read<AppServices>().now();
-        /*the cinema's showtimes by movie, paginated by movie*/
-        final movies = Catalog([cinema], {cinema.id: catalog.showtimesOf(cinema.id)}).movies(null, now);
-        final current = PageOf.of(movies, page);
         return AppShell(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(cinema.name, style: Theme.of(context).textTheme.displaySmall),
@@ -101,31 +98,37 @@ class CinemaScreen extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 28),
-            if (movies.isEmpty) Text(l.noShowtimes, style: const TextStyle(color: Tokens.textSecondary)),
             NowBuilder(
               every: const Duration(seconds: 30),
-              builder: (context, now) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (final movie in current.items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 28),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      InkWell(
-                        onTap: () => context.go('/movies/${movie.slug}'),
-                        child: Poster(title: movie.title, url: movie.posterUrl, width: 96),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(movie.title, style: Theme.of(context).textTheme.titleLarge),
-                          const SizedBox(height: 10),
-                          PagedShowtimes(showtimes: [for (final s in movie.showtimes) s.showtime], now: now),
-                        ]),
-                      ),
-                    ]),
-                  ),
-              ]),
+              builder: (context, now) {
+                /*only what can still be bought: a showtime closed for sale or over leaves the page (and its movie, when
+                it was the last one), also while the page is open*/
+                final movies = Catalog([cinema], {cinema.id: catalog.onSaleOf(cinema.id, now)}).movies(null, now);
+                final current = PageOf.of(movies, page);
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (movies.isEmpty) Text(l.noShowtimes, style: const TextStyle(color: Tokens.textSecondary)),
+                  for (final movie in current.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 28),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        InkWell(
+                          onTap: () => context.go('/movies/${movie.slug}'),
+                          child: Poster(title: movie.title, url: movie.posterUrl, width: 96),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(movie.title, style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: 10),
+                            PagedShowtimes(showtimes: [for (final s in movie.showtimes) s.showtime], now: now),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  PaginationBar(page: current.page, pages: current.pages, onPage: (n) => goToPage(context, n)),
+                ]);
+              },
             ),
-            PaginationBar(page: current.page, pages: current.pages, onPage: (n) => goToPage(context, n)),
           ]),
         );
       });

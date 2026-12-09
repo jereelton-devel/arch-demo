@@ -121,7 +121,7 @@
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
 | Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 017: 1117 testes, 14 módulos) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 71 testes (2026-12-09, spec 017) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 74 testes (2026-12-09, spec 036: a vitrine mostra só as sessões à venda) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
 | Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–26 em ordem) | asserts verdes (2026-12-09, spec 017: 393 requisições / 831 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |

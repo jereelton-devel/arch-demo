@@ -45,7 +45,8 @@ void main() {
 
   test('the same movie in two cinemas is one movie, showtimes by start, poster from any of them', () {
     final movies = catalog().movies(null, now);
-    expect(movies.map((m) => m.slug), ['o-ultimo-algoritmo', 'cache-invalido', 'encerrado']);
+    /*a movie whose showtimes are all closed is out of the showcase (2026-12-09)*/
+    expect(movies.map((m) => m.slug), ['o-ultimo-algoritmo', 'cache-invalido']);
     final movie = movies.first;
     expect(movie.title, 'O Último Algoritmo');
     expect(movie.cinemas.map((c) => c.code), ['CINE-CENTRO', 'CINE-DEMO']);
@@ -53,8 +54,8 @@ void main() {
     expect(movie.posterUrl, 'http://m/p.png');
     expect(movie.bannerUrl, 'http://m/b.gif');
     expect(movie.lowestPrice, 15);
-    /*closed showtimes go last*/
-    expect(movies.last.nextOnSale(now), isNull);
+    expect(movies.every((m) => m.nextOnSale(now) != null), isTrue);
+    expect(catalog().movie('encerrado', now), isNull);
   });
 
   test('cities, cinemas of a city and the movies there', () {
@@ -78,10 +79,23 @@ void main() {
 
   test('price range of each ticket type of a cinema', () {
     final c = catalog();
-    final demo = c.prices(partnerId);
+    final demo = c.prices(partnerId, now);
     expect(demo.map((r) => '${r.label} ${r.min}-${r.max}'), ['Inteira 30.0-30.0', 'Meia-entrada estudante 15.0-15.0']);
-    expect(c.prices(centroId).map((r) => r.label), ['Inteira', 'PCD']);
-    expect(c.prices('none'), isEmpty);
+    expect(c.prices(centroId, now).map((r) => r.label), ['Inteira', 'PCD']);
+    expect(c.prices('none', now), isEmpty);
+    /*only the showtimes on sale: a closed one does not count*/
+    final closed = Catalog(const [
+      cineDemo
+    ], {
+      partnerId: [
+        showtime(
+            id: '7',
+            startsAt: now.subtract(const Duration(hours: 3)),
+            endsAt: now.subtract(const Duration(hours: 1)),
+            types: const [TicketType(code: 'VIP', label: 'VIP', price: 99)]),
+      ],
+    });
+    expect(closed.prices(partnerId, now), isEmpty);
   });
 
   test('media kind by the extension of the URL (R7)', () {

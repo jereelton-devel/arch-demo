@@ -47,18 +47,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('movie page lists the showtimes with the late sale and closed badges', (tester) async {
+  testWidgets('movie page lists the showtimes on sale with the late sale badge; a closed one only by its link',
+      (tester) async {
     api.showtimeList = [
       showtime(id: '1', title: 'Filme'),
-      showtime(id: '2', title: 'Filme', startsAt: now.subtract(const Duration(minutes: 25)), endsAt: now.add(const Duration(minutes: 95))),
-      showtime(id: '3', title: 'Filme', startsAt: now.subtract(const Duration(minutes: 90)), endsAt: now.add(const Duration(minutes: 30))),
+      showtime(
+          id: '2',
+          title: 'Filme',
+          startsAt: now.subtract(const Duration(minutes: 25)),
+          endsAt: now.add(const Duration(minutes: 95))),
+      showtime(
+          id: '3',
+          title: 'Filme',
+          startsAt: now.subtract(const Duration(minutes: 90)),
+          endsAt: now.add(const Duration(minutes: 30))),
     ];
     await open(tester, '/movies/filme');
 
     expect(find.text('Cine Demo'), findsOneWidget);
     expect(find.text('Começou há 25 min'), findsOneWidget);
+    expect(find.text('Vendas encerradas'), findsNothing);
+    expect(find.byKey(const ValueKey('showtime-3')), findsNothing);
+    expect(find.textContaining('a partir de'), findsNWidgets(2));
+
+    /*the direct link of a closed showtime (an old e-mail or order) still tells why it cannot be bought*/
+    await open(tester, '/partners/$partnerId/showtimes/3');
     expect(find.text('Vendas encerradas'), findsOneWidget);
-    expect(find.textContaining('a partir de'), findsNWidgets(3));
   });
 
   testWidgets('reserving without login leads to the login and back', (tester) async {

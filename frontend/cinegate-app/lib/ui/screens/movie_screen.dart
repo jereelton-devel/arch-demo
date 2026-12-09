@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_services.dart';
+import '../../domain/sales_window.dart';
 import '../../domain/storefront.dart';
 import '../../l10n_gen.dart';
 import '../../models/catalog.dart';
@@ -57,8 +58,14 @@ class _MovieView extends StatelessWidget {
     final wide = width >= 1000;
     final city = context.watch<CityChoice>().city;
     final cinemas = movie.cinemas;
-    final here = [for (final c in cinemas) if (city == null || city.has(c)) c];
-    final elsewhere = [for (final c in cinemas) if (!here.contains(c)) c];
+    final here = [
+      for (final c in cinemas)
+        if (city == null || city.has(c)) c
+    ];
+    final elsewhere = [
+      for (final c in cinemas)
+        if (!here.contains(c)) c
+    ];
     final ordered = [...here, ...elsewhere];
     final current = PageOf.of(ordered, page);
     final banner = movie.bannerUrl;
@@ -114,18 +121,22 @@ class _MovieView extends StatelessWidget {
           const SizedBox(height: 28),
           Text(l.movieChooseCinema, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          for (final cinema in current.items) ...[
-            if (elsewhere.isNotEmpty && here.isNotEmpty && cinema == elsewhere.first)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Text(l.movieOtherCities, style: const TextStyle(color: Tokens.textSecondary, fontSize: 16)),
-              ),
-            _CinemaShowtimes(
-              cinema: cinema,
-              showtimes: [for (final s in movie.showtimes) if (s.partner.id == cinema.id) s.showtime],
-              now: now,
-            ),
-          ],
+          /*only what can still be bought: a showtime that closes while the page is open leaves it (and its cinema, when
+          it was the last one there)*/
+          for (final cinema in current.items)
+            if (onSale([
+              for (final s in movie.showtimes)
+                if (s.partner.id == cinema.id) s.showtime
+            ], now)
+                case final showtimes when showtimes.isNotEmpty) ...[
+              if (elsewhere.isNotEmpty && here.isNotEmpty && cinema == elsewhere.first)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(l.movieOtherCities, style: const TextStyle(color: Tokens.textSecondary, fontSize: 16)),
+                ),
+              _CinemaShowtimes(cinema: cinema, showtimes: showtimes, now: now),
+            ],
+          if (movie.nextOnSale(now) == null) Text(l.movieNotFound, style: const TextStyle(color: Tokens.textSecondary)),
           PaginationBar(page: current.page, pages: current.pages, onPage: (n) => goToPage(context, n)),
         ]),
       ),

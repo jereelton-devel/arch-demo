@@ -42,13 +42,17 @@ compilado no app: uma imagem por ambiente).
 
 ## Telas
 
+A vitrine (Em cartaz, filme, cinemas e preços) mostra só as sessões que ainda podem ser compradas: com a venda
+encerrada (40 min antes do fim, spec 033) ou já terminada, a sessão sai da lista, e o filme sem nenhuma sessão à venda
+sai de Em cartaz. Só o link direto de uma sessão (`/partners/:pid/showtimes/:sid`) ainda mostra "Vendas encerradas".
+
 | Rota | Tela | Backend |
 |---|---|---|
 | `/` | **Em cartaz** (spec 036): banner 16:9 dos destaques (imagem, GIF ou vídeo, carrossel de 6 s), seletor "Você está em" (cidade no `localStorage`) e um card por filme (cartaz 2:3, cinemas, próxima sessão, "a partir de"), 20 por página (`?page=`) | `GET /partners`, `GET /partners/{id}/showtimes` |
 | `/movies/:slug` | Filme: ficha enviada pelo parceiro (classificação indicativa com as cores oficiais e descritores, gêneros, duração, ano, país, sinopse com "Ler mais", direção, elenco, distribuidora, trailer em diálogo ou link), campo ausente não aparece; sinopse à direita no desktop, embaixo no celular; cada horário com o botão "Comprar" abaixo do preço, que abre os assentos; cinemas que exibem (os da cidade escolhida primeiro) e os horários de cada um, com os selos "começou há X min" e "vendas encerradas"; o horário abre os assentos | idem |
-| `/cinemas`, `/cinemas/:pid` | Cinemas da cidade com o endereço e o número de sessões; cinema com "Como chegar" (mapa externo) e as sessões por filme | idem |
+| `/cinemas`, `/cinemas/:pid` | Cinemas da cidade com o endereço e o número de sessões à venda; cinema com "Como chegar" (mapa externo) e as sessões por filme, só as que ainda podem ser compradas (encerradas e terminadas ficam fora) | idem |
 | `/cities` | Cidades com cinema; escolher a cidade volta para Em cartaz | `GET /partners` |
-| `/prices` | Faixa de preço por tipo de ingresso em cada cinema e o aviso "Clientes VIP: em breve" (regra na spec 037) | idem |
+| `/prices` | Faixa de preço por tipo de ingresso em cada cinema (das sessões à venda) e o aviso "Clientes VIP: em breve" (regra na spec 037) | idem |
 | `/partners/:pid/showtimes/:sid` | Mapa de assentos (até 10), reserva (login antes; os assentos voltam com `?seats=`) e aceite da entrada com o filme começado | `GET .../showtimes/{id}`, `POST /orders` (`Idempotency-Key`) |
 | `/orders/:id` | Pedido, conforme o status: tipos de ingresso e confirmação, meio de pagamento, checkout do cinema ou PIX (QR + copia e cola, consulta a cada 3 s), ingressos e nota, cancelamento (antes de pagar, ou pago em até 15 min com motivo), estorno | `PUT /orders/{id}/tickets`, `POST .../confirm`, `POST .../pay`, `POST .../cancel` |
 | `/orders` | Meus pedidos, 20 por página, paginados no servidor (`?page=`) | `GET /orders?page&size` (`X-Total-Count`) |
