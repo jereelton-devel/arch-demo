@@ -4,7 +4,10 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { CardPayment, CheckoutCharge } from '../models';
 
-/** Public checkout of the simulator (no X-Api-Key): card checkout page and PIX of the simulated bank app. */
+/**
+ * Public checkout of the simulator (no X-Api-Key): the card checkout page. The PIX is paid in the bank of the customer
+ * (BANK-SIMULATOR, spec 042), which reads the charge and tells the cinema by itself.
+ */
 @Injectable({ providedIn: 'root' })
 export class CheckoutApi {
   private readonly http = inject(HttpClient);
@@ -14,16 +17,7 @@ export class CheckoutApi {
     return this.http.get<CheckoutCharge>(`${this.base}/charges/${encodeURIComponent(chargeId)}`);
   }
 
-  chargeOfPixCode(pixCode: string): Observable<CheckoutCharge> {
-    return this.http.get<CheckoutCharge>(`${this.base}/pix`, { params: { code: pixCode.trim() } });
-  }
-
   payWithCard(chargeId: string, card: CardPayment): Observable<CheckoutCharge> {
     return this.http.post<CheckoutCharge>(`${this.base}/charges/${encodeURIComponent(chargeId)}/card-payments`, card);
-  }
-
-  payWithPix(chargeId: string, pixCode: string, approved: boolean): Observable<CheckoutCharge> {
-    return this.http.post<CheckoutCharge>(`${this.base}/charges/${encodeURIComponent(chargeId)}/pix-payments`,
-      { pixCode: pixCode.trim(), outcome: approved ? 'APPROVED' : 'REFUSED' });
   }
 }

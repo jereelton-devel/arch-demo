@@ -1,0 +1,26 @@
+meta {
+  name: CORS Preflight From The Bank App
+  type: http
+  seq: 1
+}
+
+options {
+  url: {{bankSimulatorUrl}}/pix/payments
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: {{bankAppOrigin}}
+  Access-Control-Request-Method: POST
+  Access-Control-Request-Headers: authorization,content-type,idempotency-key
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("origin allowed", function () {
+    expect(res.headers["access-control-allow-origin"]).to.equal(bru.getEnvVar("bankAppOrigin"));
+  });
+}

@@ -38,13 +38,22 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`). Fora do fluxo de compra desde a spec 026 (reservado ao modo `PLATFORM`, BACKLOG) |
 | CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
 | CINEGATE-SHORTENER | aleatória | `cinegate_shortener` | Links curtos (spec 041): criados pelos serviços na rota interna, abertos por qualquer navegador em `/s/{code}` do ROUTER (sem Access-Code), `302` só para origens permitidas, validade obrigatória; usado no e-mail de confirmação |
-| CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`) |
+| CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`); recebe a liquidação do PIX do banco do cliente (`/partner-simulator/pix/settlements`, assinada, spec 042) |
+
+**Fora da plataforma** (spec 042): o **BANK-SIMULATOR** (`simulators/bank-simulator`, porta **33020**, banco e usuário
+MySQL `bank_simulator`, pacote `com.huntercodexs.banksimulator`, erros 14000–14099) é o banco simulado **do cliente**,
+um terceiro como o simulador do cinema, e **sem `cinegate` em nada** (decisão do usuário, 2026-12-09): contas de
+demonstração, saldo, extrato, consulta e pagamento do PIX "copia e cola" e aviso assinado (HMAC) ao recebedor, que é
+sempre o cinema. Fora do Eureka e do ROUTER; a plataforma não fala com ele. Cadeia real: o cliente paga no banco dele
+→ o banco avisa o cinema → o cinema avisa a plataforma (`CHARGE_PAID`) → a plataforma avisa o cliente.
 
 Frontends (fora do reactor Maven) em `frontend/`, cada um com `README.md` próprio: `cinegate-app` (app do cliente
 final, **Flutter** web na porta **4200**, spec 014) e `cine-demo` (site do parceiro **simulado** "Cine Demo", **Angular**,
-porta **4300**, spec 034: checkout do cartão, banco simulado do PIX e back-office; fala só com o PARTNER-SIMULATOR, com
-CORS em `partner.cors.allowed-origins`). Angular é exclusivo do Cine Demo (decisão do usuário, 2026-12-07); os
-frontends da plataforma são Flutter. Os frontends da plataforma falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
+porta **4300**, spec 034: checkout do cartão e back-office; fala só com o PARTNER-SIMULATOR, com
+CORS em `partner.cors.allowed-origins`) e `bank-demo` (app do banco **simulado do cliente** "Banco Demo", **Angular**,
+porta **4400**, spec 042: entrar, saldo, pagar PIX, extrato; fala só com o BANK-SIMULATOR, CORS em
+`bank.cors.allowed-origins`). Angular só nos simuladores de terceiros, Cine Demo e Banco Demo (decisões do usuário,
+2026-12-07 e 2026-12-09); os frontends da plataforma são Flutter. Os frontends da plataforma falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
 `config/cors/CorsFilter`, que também descarta os headers CORS dos serviços). Frontend novo: origem nessa propriedade;
 header novo enviado pelo navegador: nos `Access-Control-Allow-Headers` do filtro.
 
@@ -115,7 +124,8 @@ ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 00
 
 ## Build Maven: o POM agregador da raiz
 
-O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 14 serviços. Ele existe para que um único
+O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 14 serviços e o BANK-SIMULATOR
+(`simulators/bank-simulator`, fora da plataforma, só para o build e o CI). Ele existe para que um único
 comando, `./mvnw clean package` na raiz, compile e teste todos os serviços de uma vez (o *reactor* do Maven, na ordem
 listada). É o que usam o CI (`.github/workflows/ci.yml`), o `build-all.sh` e a verificação padrão das specs. Também
 permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/cinegate-users test`) usando o Maven Wrapper da raiz.
@@ -144,9 +154,10 @@ docker compose -f resources/support/docker/docker-compose.yml up -d   # MySQL :3
 resources/support/scripts/build-all.sh [--tests]            # build (sem testes por padrão)
 resources/support/scripts/start-all.sh                      # sobe os serviços (e o simulador do parceiro) na ordem e espera o Eureka
 resources/support/scripts/status.sh | stop-all.sh
-resources/support/scripts/start-app.sh [--no-build|--stop] [cinegate-app|cine-demo]  # frontends (containers nginx): :4200 e :4300
+resources/support/scripts/start-app.sh [--no-build|--stop] [cinegate-app|cine-demo|bank-demo]  # frontends (nginx): :4200, :4300 e :4400
 (cd frontend/cinegate-app && ~/flutter/bin/flutter analyze && ~/flutter/bin/flutter test)   # testes do app
 (cd frontend/cine-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Cine Demo
+(cd frontend/bank-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Banco Demo
 python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
 ```
 
@@ -173,7 +184,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   no ARB (`lib/l10n/app_pt.arb`), nunca fixos em Dart. Mudança visível no app → verificação no navegador com a
   plataforma no ar, registrada na spec (capturas em `resources/specs/evidencias/<spec>/`). Cine Demo (spec 034):
   `npm test` (Vitest + jsdom: domínio, serviços HTTP com `HttpTestingController`, telas com serviços falsos, sem rede)
-  e `ng build` estrito sem avisos, no job `frontend-cine-demo`; textos em `src/app/i18n/pt-BR.json`.
+  e `ng build` estrito sem avisos, no job `frontend-cine-demo`; textos em `src/app/i18n/pt-BR.json`. Banco Demo
+  (spec 042): o mesmo, no job `frontend-bank-demo`.
 - **O comportamento atual é o contrato:** um teste novo documenta o que o serviço faz hoje; bug encontrado é corrigido
   com um teste que falha no código anterior e registrado na spec (não "congelado" no teste). Exceções ficam fora dos
   testes de fluxo só com justificativa na spec (ex.: endpoints OAuth2 do AUTHORIZATOR, `JdbcTokenStore` → spec 006, que troca o OAuth2 legado).
@@ -181,7 +193,9 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   a plataforma no ar. Pastas 01–17 por serviço/recurso; **cenários** (spec 022): `18 Journeys` (casos de uso do
   cliente), `19 Partner Faults` (parceiro lento, fora do ar, recusas, eventos perturbados) e `20 Concurrency and
   Time` (disputa de assento, expiração em segundos), `21 Partner Checkout` (checkout público do Cine Demo, spec 034) e
-  `22 Storefront` (vitrine do app: cinemas e cidades, mídia da sessão, 2º cinema isolado, pedidos paginados, spec 036). Os cenários usam os **controles de demonstração do simulador**
+  `22 Storefront` (vitrine do app: cinemas e cidades, mídia da sessão, 2º cinema isolado, pedidos paginados, spec 036),
+  e `27 Bank Simulator` (banco do cliente: sessão, saldo, extrato, PIX de uma cobrança do cinema, spec 042; o
+  `21 Partner Checkout/04` paga o PIX por ele). Os cenários usam os **controles de demonstração do simulador**
   (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
   evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`. Uma subpasta por
   cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova. Variáveis de runtime ausentes
@@ -227,7 +241,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Faixas: USERS 2000–2099, USER-ADDRESSES 3000–3099, MAILER 4000–4099, ORDER 5000–5099, PAYMENT 6000–6099,
   INVOICE 7000–7099, PARTNER-INTEGRATION 8000–8099, PARTNER-SIMULATOR 9000–9099, AUTHORIZATOR 10000–10099 (só rotas
   internas; reservadas: CINEGATE-AUDIT 11000–11099 (spec 024) e CINEGATE-ROOM-EDITOR 12000–12099 (spec 009)),
-  SHORTENER 13000–13099 (spec 041); próximo serviço: 14000–14099.
+  SHORTENER 13000–13099 (spec 041); BANK-SIMULATOR 14000–14099 (spec 042, fora da plataforma); próximo serviço:
+  15000–15099.
   ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
   `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
   cliente logado, `50014` token de outro client que não o do Access-Code, `50015` `/admin` fora das redes permitidas
@@ -305,7 +320,9 @@ inteiro no diff indica que o CRLF foi perdido.
 
 ```
 platform/                 # um projeto Maven por serviço
-frontend/                 # frontends (cinegate-app = app do cliente, Flutter, 014; cine-demo = parceiro simulado, Angular, 034)
+simulators/               # terceiros simulados fora da plataforma (bank-simulator = banco do cliente, 042)
+frontend/                 # frontends (cinegate-app = app do cliente, Flutter, 014; cine-demo = parceiro simulado, Angular, 034;
+                          #   bank-demo = banco do cliente simulado, Angular, 042)
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
 resources/diagrams/       # diagramas atuais (old/ = histórico; old/midias/ = imagens da documentação original)
@@ -334,6 +351,6 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
 - **Rede local (spec 039):** pelos scripts, só o ROUTER escuta em todas as interfaces; os demais (discovery, simulador e
   serviços) escutam em `127.0.0.1` e se registram no Eureka com esse endereço (`service_java_opts` em `env.sh`). Não
   exponha serviço novo na rede: ele entra nessa regra sozinho. Em cluster, o equivalente é a `NetworkPolicy` (spec 012).
-- Os scripts sobem 14 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
-  máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:
+- Os scripts sobem 15 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
+  máquina fica sem memória e o sistema mata processos. Consumo medido (~6,5 GB com MySQL e Mailpit) e perfis de máquina:
   `resources/planning/requisitos-de-hardware.md`.

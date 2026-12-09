@@ -71,6 +71,12 @@ a 14ª JVM, com os mesmos `JAVA_OPTS`, ocupa **345 MB** de RSS (sem Sleuth/Zipki
 serviços, 396–405 MB na mesma medição). As 14 JVMs somam **5,6 GB**; com MySQL e Mailpit, a plataforma fica em
 **~6,1 GB**, ainda dentro dos perfis abaixo (o mínimo de 8 GB fica mais apertado; recomendado continua 16 GB).
 
+**BANK-SIMULATOR (spec 042, medido em 2026-12-09, plataforma no ar depois da jornada do PIX e das pastas Bruno 21 e
+27):** a 15ª JVM (banco simulado do usuário, fora da plataforma), com os mesmos `JAVA_OPTS`, ocupa **333 MB** de RSS e
+34 threads (sem Spring Cloud, como o simulador do cinema, 362 MB na mesma medição). As 15 JVMs somam **6,07 GB**; com
+MySQL e Mailpit, **~6,5 GB**. O app Banco Demo (container nginx) ocupa ~8 MB, imagem de 49 MB e build estático de
+344 KB. O mínimo de 8 GB fica no limite (só a plataforma, sem IDE nem navegador); recomendado continua 16 GB.
+
 | Indicador | Valor | Leitura |
 |---|---|---|
 | Heap usado por JVM | 49–87 MB (máx. 256 MB) | folga de ~3×: **sem risco de `OutOfMemoryError`** no uso de demonstração |
@@ -86,7 +92,7 @@ serviços, 396–405 MB na mesma medição). As 14 JVMs somam **5,6 GB**; com My
 
 | Perfil | RAM | CPU | Disco livre | Para quê |
 |---|---|---|---|---|
-| Mínimo | **8 GB** | 4 núcleos | 10 GB (SSD) | só a plataforma + terminal; sem IDE aberta e sem build com a plataforma no ar. Apertado: ~5,4 GB da plataforma + ~1,5 GB do sistema |
+| Mínimo | **8 GB** | 4 núcleos | 10 GB (SSD) | só a plataforma + terminal; sem IDE aberta e sem build com a plataforma no ar. No limite: ~6,5 GB do ambiente local (15 JVMs, spec 042) + ~1,5 GB do sistema |
 | **Recomendado** | **16 GB** | 4 núcleos / 8 threads | 20 GB (SSD) | plataforma + IDE (2–4 GB) + navegador + Bruno; build com a plataforma parada |
 | Confortável | 24–32 GB | 6–8 núcleos | 30 GB (SSD) | tudo acima + build com a plataforma no ar + observabilidade local (spec 007) ou Kubernetes local (kind/minikube, +2–4 GB) |
 
@@ -168,3 +174,4 @@ Pontos a decidir na spec 012 (não são hardware, mas mudam o tamanho):
 | 2026-12-07 | App do cliente em container (nginx) no lugar do `serve-web.py`; build do Flutter dentro da imagem | + ~8 MB do container (−20 MB do servidor Python); + 2,8 GB de disco (imagem do Flutter) | 16 GB (sem mudança) |
 | 2026-12-07 | Spec 034: Cine Demo (Angular) em container nginx; simulador com checkout público e CORS (JVM sem mudança de `JAVA_OPTS`, não medida de novo) | + ~7 MB do container; build com pico de ~0,5 GB; + 0,23 GB de disco (imagem do Node) | 16 GB (sem mudança) |
 | 2026-12-09 | Spec 041: CINEGATE-SHORTENER, 14ª JVM (`-Xmx256m`, sem Sleuth) | + 345 MB; 14 JVMs = 5,6 GB, plataforma ~6,1 GB | 16 GB (sem mudança) |
+| 2026-12-09 | Spec 042: BANK-SIMULATOR, 15ª JVM (banco simulado do usuário, `-Xmx256m`) + app Banco Demo (nginx) | + 333 MB e ~8 MB; 15 JVMs = 6,07 GB, ambiente local ~6,5 GB | 16 GB (sem mudança; 8 GB no limite) |

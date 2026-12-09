@@ -5,6 +5,8 @@
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPTS_DIR}/../../.." && pwd)"
 PLATFORM_DIR="${ROOT_DIR}/platform"
+# Third-party systems simulated outside the platform (spec 042): no cinegate name, no Eureka, no ROUTER
+SIMULATORS_DIR="${ROOT_DIR}/simulators"
 RUN_DIR="${RUN_DIR:-${ROOT_DIR}/resources/support/.run}"
 LOG_DIR="${RUN_DIR}/logs"
 COMPOSE_FILE="${ROOT_DIR}/resources/support/docker/docker-compose.yml"
@@ -13,7 +15,7 @@ export JAVA_HOME="${JAVA_HOME:-${HOME}/.jdk/jdk1.8.0_212}"
 JAVA_BIN="${JAVA_HOME}/bin/java"
 MVN="${MVN:-${ROOT_DIR}/mvnw}"
 
-# Heap limited per JVM: there are 14 processes; without a limit the machine runs out of memory and the kernel kills processes.
+# Heap limited per JVM: there are 15 processes; without a limit the machine runs out of memory and the kernel kills processes.
 JAVA_OPTS="${JAVA_OPTS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}"
 
 # Network (spec 039): only the ROUTER (the entry point) listens on every interface; the other services and the discovery
@@ -48,8 +50,9 @@ ROUTER_URL="${ROUTER_URL:-http://localhost:33001}"
 # Platform infrastructure (starts first, in this order)
 INFRA_SERVICES=(cinegate-discovery cinegate-router)
 
-# Simulated external systems: fixed port, outside Eureka and the ROUTER
-EXTERNAL_SERVICES=(cinegate-partner-simulator)
+# Simulated external systems: fixed port, outside Eureka and the ROUTER (the cinema of the partner and, spec 042, the
+# bank of the customer)
+EXTERNAL_SERVICES=(cinegate-partner-simulator bank-simulator)
 
 # Application services (register in Eureka with a random port)
 APP_SERVICES=(
@@ -72,9 +75,11 @@ ALL_SERVICES=("${INFRA_SERVICES[@]}" "${EXTERNAL_SERVICES[@]}" "${APP_SERVICES[@
 START_TIMEOUT="${START_TIMEOUT:-240}"
 STOP_TIMEOUT="${STOP_TIMEOUT:-60}"
 
-# Returns the executable jar of a service (ignores *.jar.original)
+# Returns the executable jar of a service, in platform/ or simulators/ (ignores *.jar.original)
 service_jar() {
-  ls "${PLATFORM_DIR}/$1/target/"*.jar 2>/dev/null | grep -v '\.original$' | head -n 1
+  # "|| true": the service is in only one of the two folders (ls fails on the other, and pipefail would stop the caller)
+  { ls "${PLATFORM_DIR}/$1/target/"*.jar "${SIMULATORS_DIR}/$1/target/"*.jar 2>/dev/null || true; } \
+    | grep -v '\.original$' | head -n 1
 }
 
 # Name registered in Eureka (spring.application.name) = directory name in upper case

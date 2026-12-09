@@ -1,0 +1,43 @@
+meta {
+  name: Pay The PIX In The Bank
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/payments
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+  Idempotency-Key: {{checkoutBankKey}}
+}
+
+body:json {
+  {
+    "pixCode": "{{checkoutPixQrCode}}",
+    "password": "{{bankPassword}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("checkoutBankKey", "checkout-pix-" + Date.now());
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("settled: the cinema accepted the notice", function () {
+    expect(res.body.status).to.equal("SETTLED");
+    expect(res.body.receiverName).to.equal("Cine Demo");
+    expect(res.body.amount).to.equal(25);
+    expect(res.body.endToEndId.length).to.equal(32);
+  });
+}
+
+docs {
+  Spec 042: debit in the account of Maria and signed notice to the cinema, which pays the charge (CHARGE_PAID to the platform).
+}

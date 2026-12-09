@@ -17,7 +17,6 @@ import { TPipe } from './i18n/i18n';
         <span class="spacer"></span>
         <nav class="main-nav">
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
-          <a routerLink="/pix" routerLinkActive="active">{{ 'nav.pix' | t }}</a>
           <a routerLink="/admin" routerLinkActive="active">{{ 'nav.backOffice' | t }}</a>
         </nav>
       </div>

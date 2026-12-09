@@ -1,0 +1,32 @@
+meta {
+  name: Pay Again (Same Key)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/payments
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+  Idempotency-Key: {{bankPayKey}}
+}
+
+body:json {
+  {
+    "pixCode": "{{bankPixCode}}",
+    "password": "{{bankPassword}}"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("same receipt, no second debit", function () {
+    expect(res.body.endToEndId).to.equal(bru.getVar("bankEndToEndId"));
+  });
+}

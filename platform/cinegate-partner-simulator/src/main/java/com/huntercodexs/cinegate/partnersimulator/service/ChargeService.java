@@ -101,6 +101,23 @@ public class ChargeService {
         return toDto(charge);
     }
 
+    /**
+     * PIX settled by the bank of the payer (spec 042): the end-to-end id of the transfer is the transaction id, the
+     * seats are sold and the invoice issued at once, as in the checkout. The same end-to-end id again changes nothing.
+     */
+    public ChargeDto settlePix(String chargeId, String endToEndId) {
+        ChargeEntity charge = byChargeId(chargeId);
+        if (endToEndId.equals(charge.getTransactionId())) {
+            return toDto(charge);
+        }
+        LocalDateTime now = now();
+        charge.pay(endToEndId, now, false);
+        charge.issueInvoice(invoiceNumber(), now);
+        log.info("Charge " + charge.getChargeId() + " paid by PIX " + endToEndId);
+        publish(PartnerEventType.CHARGE_PAID, charge);
+        return toDto(charge);
+    }
+
     /** Demo: the partner issues the invoice of a paid charge later (INVOICE_ISSUED). */
     public ChargeDto issueInvoice(String chargeId) {
         ChargeEntity charge = byChargeId(chargeId);

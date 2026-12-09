@@ -19873,7 +19873,7 @@
      ]
     },
     {
-     "name": "04 PIX In The Bank App",
+     "name": "04 PIX In The Bank Of The Customer",
      "item": [
       {
        "name": "Reserve A4",
@@ -20132,7 +20132,79 @@
        "response": []
       },
       {
-       "name": "Pay The PIX",
+       "name": "Pay The PIX In The Bank",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"checkoutBankKey\", \"checkout-pix-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"settled: the cinema accepted the notice\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"SETTLED\");",
+           "  pm.expect(pm.response.json().receiverName).to.eql(\"Cine Demo\");",
+           "  pm.expect(pm.response.json().amount).to.eql(25);",
+           "  pm.expect(pm.response.json().endToEndId.length).to.eql(32);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{checkoutBankKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "description": "Spec 042: debit in the account of Maria and signed notice to the cinema, which pays the charge (CHARGE_PAID to the platform).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{checkoutPixQrCode}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "The Charge Is Paid",
        "event": [
         {
          "listen": "test",
@@ -20142,8 +20214,88 @@
            "pm.test(\"status 200\", function () {",
            "  pm.response.to.have.status(200);",
            "});",
-           "pm.test(\"PAID\", function () {",
+           "pm.test(\"PAID by the bank\", function () {",
            "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/pix?code={{checkoutPixQrCodeEncoded}}",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "pix"
+         ]
+        },
+        "description": "The cinema shows the charge paid."
+       },
+       "response": []
+      },
+      {
+       "name": "Bank Notice Without Signature",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 9025\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9025);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerPixUrl}}/settlements",
+         "host": [
+          "{{partnerPixUrl}}"
+         ],
+         "path": [
+          "settlements"
+         ]
+        },
+        "description": "Spec 042: only the bank with the shared secret settles a PIX (HMAC-SHA256 over X-Timestamp + raw body).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"endToEndId\": \"E9999999920261209000000000000000\",\n  \"pixCode\": \"{{checkoutPixQrCode}}\",\n  \"amount\": 25.0,\n  \"paidAt\": \"2026-12-09T22:00:00\",\n  \"payerBank\": \"Fake Bank\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "The Cinema Has No Bank Page",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 404\", function () {",
+           "  pm.response.to.have.status(404);",
            "});"
           ]
          }
@@ -20169,7 +20321,7 @@
           "pix-payments"
          ]
         },
-        "description": "The customer confirms the PIX in the bank app (CHARGE_PAID).",
+        "description": "Spec 042: the old route of the simulated bank inside the cinema is gone.",
         "body": {
          "mode": "raw",
          "raw": "{\n  \"pixCode\": \"{{checkoutPixQrCode}}\",\n  \"outcome\": \"APPROVED\"\n}",
@@ -24553,6 +24705,1164 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "27 Bank Simulator",
+   "item": [
+    {
+     "name": "01 Session",
+     "item": [
+      {
+       "name": "Login (Maria)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"holder and token\", function () {",
+           "  pm.expect(pm.response.json().holderName).to.eql(\"Maria Silva\");",
+           "  pm.expect(pm.response.json().token.length).to.be.above(30);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankToken\", body.token);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/sessions",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "sessions"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"branch\": \"{{bankBranch}}\",\n  \"account\": \"{{bankAccount}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Unknown Account",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14001\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14001);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/sessions",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "sessions"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"branch\": \"0001\",\n  \"account\": \"99999-9\",\n  \"password\": \"123456\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Invalid Data",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 14000\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14000);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/sessions",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "sessions"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"branch\": \"0001\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Without Session",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14003\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14003);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "02 Account",
+     "item": [
+      {
+       "name": "Balance",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"account of Maria\", function () {",
+           "  pm.expect(pm.response.json().branch).to.eql(\"0001\");",
+           "  pm.expect(pm.response.json().account).to.eql(\"12345-6\");",
+           "  pm.expect(typeof pm.response.json().balance).to.eql(\"number\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankBalance\", body.balance);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Demo Deposit",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"deposit settled\", function () {",
+           "  pm.expect(pm.response.json().kind).to.eql(\"DEPOSIT\");",
+           "  pm.expect(pm.response.json().status).to.eql(\"SETTLED\");",
+           "  pm.expect(pm.response.json().amount).to.eql(50);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/deposits",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "deposits"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 50.00\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Deposit Over The Limit",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 14004\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14004);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/deposits",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "deposits"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 1000.01\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Statement",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"most recent first, total in the header\", function () {",
+           "  pm.expect(pm.response.json()[0].kind).to.eql(\"DEPOSIT\");",
+           "  pm.expect(Number(pm.response.headers.get(\"x-total-count\"))).to.be.above(0);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/statement?page=0&size=5",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "statement"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "03 PIX",
+     "item": [
+      {
+       "name": "Reserve A5",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"bankReserveKey\", \"bank-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankReservationCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{bankReserveKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "description": "Seat of the showtime of 21 Partner Checkout (its setup runs first when missing).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{checkoutShowtimeId}}\",\n  \"seats\": [\n    \"A5\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (PIX)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankPixCode\", body.pixQrCode);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{bankReservationCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{bankReservationCode}}",
+          "charge"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"PIX\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Preview",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"receiver and amount from the cinema\", function () {",
+           "  pm.expect(pm.response.json().receiverName).to.eql(\"Cine Demo\");",
+           "  pm.expect(pm.response.json().amount).to.eql(25);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/preview",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "preview"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Unknown PIX Code",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"errorCode 14010\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14010);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/preview",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "preview"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"NOT-A-PIX|x|1.00\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Without Idempotency-Key",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 400\", function () {",
+           "  pm.response.to.have.status(400);",
+           "});",
+           "pm.test(\"errorCode 14015\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14015);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay With A Wrong Password",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"bankPayKey\", \"bank-pay-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14014\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14014);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{bankPayKey}}-wrong",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "description": "Counts one wrong password (3 lock the account for 15 minutes); the right one next clears it.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\",\n  \"password\": \"000000\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"settled\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"SETTLED\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankEndToEndId\", body.endToEndId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{bankPayKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Again (Same Key)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"same receipt, no second debit\", function () {",
+           "  pm.expect(pm.response.json().endToEndId).to.eql(pm.collectionVariables.get(\"bankEndToEndId\"));",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{bankPayKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Already Paid",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 409\", function () {",
+           "  pm.response.to.have.status(409);",
+           "});",
+           "pm.test(\"errorCode 14011\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14011);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/preview",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "preview"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"pixCode\": \"{{bankPixCode}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Statement Shows The PIX",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"the PIX to the cinema\", function () {",
+           "  pm.expect(pm.response.json()[0].kind).to.eql(\"PIX_OUT\");",
+           "  pm.expect(pm.response.json()[0].counterparty).to.eql(\"Cine Demo\");",
+           "  pm.expect(pm.response.json()[0].endToEndId).to.eql(pm.collectionVariables.get(\"bankEndToEndId\"));",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/statement?size=1",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "statement"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "04 CORS",
+     "item": [
+      {
+       "name": "CORS Preflight From The Bank App",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"origin allowed\", function () {",
+           "  pm.expect(pm.response.headers.get(\"access-control-allow-origin\")).to.eql(pm.variables.get(\"bankAppOrigin\"));",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "OPTIONS",
+        "header": [
+         {
+          "key": "Origin",
+          "value": "{{bankAppOrigin}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Method",
+          "value": "POST",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Headers",
+          "value": "authorization,content-type,idempotency-key",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "CORS Preflight From The Cine Demo",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 403\", function () {",
+           "  pm.response.to.have.status(403);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "OPTIONS",
+        "header": [
+         {
+          "key": "Origin",
+          "value": "{{partnerAppOrigin}}",
+          "type": "text"
+         },
+         {
+          "key": "Access-Control-Request-Method",
+          "value": "POST",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/pix/payments",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "pix",
+          "payments"
+         ]
+        },
+        "description": "The cinema app is not the bank app."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "05 Logout",
+     "item": [
+      {
+       "name": "Logout",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 204\", function () {",
+           "  pm.response.to.have.status(204);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "DELETE",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/sessions",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "sessions"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Token After Logout",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14003\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14003);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    }
+   ]
   }
  ],
  "variable": [
@@ -24619,6 +25929,30 @@
   {
    "key": "partnerAppOrigin",
    "value": "http://localhost:4300"
+  },
+  {
+   "key": "partnerPixUrl",
+   "value": "http://localhost:33010/partner-simulator/pix"
+  },
+  {
+   "key": "bankSimulatorUrl",
+   "value": "http://localhost:33020/bank-simulator/api"
+  },
+  {
+   "key": "bankAppOrigin",
+   "value": "http://localhost:4400"
+  },
+  {
+   "key": "bankBranch",
+   "value": "0001"
+  },
+  {
+   "key": "bankAccount",
+   "value": "12345-6"
+  },
+  {
+   "key": "bankPassword",
+   "value": "123456"
   },
   {
    "key": "appAccessCode",
@@ -25169,6 +26503,14 @@
    "value": ""
   },
   {
+   "key": "checkoutShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "checkoutBankKey",
+   "value": ""
+  },
+  {
    "key": "checkoutPixCodeKey",
    "value": ""
   },
@@ -25186,10 +26528,6 @@
   },
   {
    "key": "checkoutPixQrCodeEncoded",
-   "value": ""
-  },
-  {
-   "key": "checkoutShowtimeId",
    "value": ""
   },
   {
@@ -25286,6 +26624,34 @@
   },
   {
    "key": "selfCode",
+   "value": ""
+  },
+  {
+   "key": "bankBalance",
+   "value": ""
+  },
+  {
+   "key": "bankReserveKey",
+   "value": ""
+  },
+  {
+   "key": "bankReservationCode",
+   "value": ""
+  },
+  {
+   "key": "bankPayKey",
+   "value": ""
+  },
+  {
+   "key": "bankPixCode",
+   "value": ""
+  },
+  {
+   "key": "bankEndToEndId",
+   "value": ""
+  },
+  {
+   "key": "bankToken",
    "value": ""
   }
  ]

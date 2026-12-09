@@ -35,6 +35,8 @@ public enum ApiError {
     PIX_CODE_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, 9021, "The PIX code does not match a charge"),
     INVALID_MEDIA_URL(HttpStatus.BAD_REQUEST, 9022, "Invalid media URL (absolute http or https, at most 500 characters)"),
     INVALID_MOVIE_DETAILS(HttpStatus.BAD_REQUEST, 9023, "Invalid movie details (see the limits of each field)"),
+    PIX_AMOUNT_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, 9024, "The amount paid is not the amount of the charge"),
+    INVALID_BANK_SIGNATURE(HttpStatus.UNAUTHORIZED, 9025, "Invalid or expired signature of the bank notice"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

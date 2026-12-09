@@ -41,7 +41,8 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
    | O quê | Onde |
    |---|---|
    | App CineGate (usuário) | `http://localhost:4200` |
-   | Cine Demo: site, checkout do cartão e banco PIX | `http://localhost:4300`, `/checkout/<id>`, `/pix` |
+   | Cine Demo: site e checkout do cartão | `http://localhost:4300`, `/checkout/<id>` |
+   | Banco Demo: banco do usuário, paga o PIX (agência `0001`, conta `12345-6` ou `65432-1`, senha `123456`) | `http://localhost:4400` |
    | Cine Demo: back-office do cinema | `http://localhost:4300/admin/login` |
    | Mailpit (todos os e-mails enviados) | `http://localhost:8025` |
    | ROUTER (API) | `http://localhost:33001` |
@@ -559,27 +560,37 @@ PDF (spec 028).
 
 - O usuário escolhe PIX ao finalizar
 - O app mostra o QR e o copia e cola do cliente, com o prazo
-- O usuário paga no app do banco
+- O usuário paga no app do **banco dele** (Banco Demo, apartado da plataforma e do cliente, spec 042)
+  - O banco mostra quem recebe (o cliente, isto é, o cinema) e o valor, consultados no cliente; o usuário confirma com
+    a senha da conta
+  - O banco debita e avisa o cliente (aviso assinado); o cliente paga a cobrança e avisa a plataforma (`CHARGE_PAID`)
   - O pedido pendente de PIX não pode ser cancelado pelo usuário
 - O app consulta até o pagamento ser confirmado
 - A nota do cliente pode chegar depois (`INVOICE_ISSUED`)
-- Variação: o banco recusa o pagamento (UC-0023)
+- Variações: código desconhecido, cobrança vencida ou já paga → o banco não paga; o cliente recusa o aviso (cobrança
+  vencida entre a consulta e o pagamento) → o banco devolve o dinheiro; cliente fora do ar → o banco reenvia o aviso e
+  devolve depois de 10 tentativas
 
-**Situação:** ✅ (specs 026 e 034: banco simulado no Cine Demo).
-**Cobertura:** Fluxo `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest`, `CheckoutFlowTest`,
-`pix.spec.ts` · Bruno 13, 18, 21 (04) · Tela 014/09–10, 034/07–08.
+**Situação:** ✅ (spec 026; banco do usuário separado na spec 042, verificado no navegador em 2026-12-09).
+**Cobertura:** Fluxo `OrderFlowTest`, `InternalOrderFlowTest`, `OrderEventServiceTest`, `CheckoutFlowTest`
+(liquidação pelo banco), `BankFlowTest`, `ReceiverClientTest`, `screens.spec.ts` do Banco Demo · Bruno 13, 18,
+21 (04), 27 · Tela 014/09–10, 042/01–07.
 **Antes:** CP5, SP2.
 
 **Como testar:**
 
 1. Faça a compra do UC-0004 escolhendo **PIX**.
 2. Copie o "copia e cola" mostrado no app.
-3. Abra o banco simulado (`:4300/pix`), cole o código e clique em **Pagar**.
-4. Volte ao app: o pedido fica pago sozinho. Tente cancelar antes de pagar: o app não permite.
-5. Variações: **Recusar** no banco (UC-0023); colar o código de outra cobrança (`9021`).
-6. Bruno: `13 PIX`, `21 Partner Checkout/04`.
+3. Abra o Banco Demo (`:4400`), entre (agência `0001`, conta `12345-6`, senha `123456`), **Pagar com Pix**, cole o
+   código, confira o cinema e o valor e confirme com a senha.
+4. Volte ao app: o pedido fica pago sozinho e os ingressos chegam por e-mail. Tente cancelar antes de pagar: o app
+   não permite.
+5. Variações: colar um código inválido (o banco não reconhece); pagar de novo o mesmo código (já paga); saldo baixo
+   (adicione saldo de demonstração no início do banco).
+6. Bruno: `13 PIX`, `21 Partner Checkout/04`, `27 Bank Simulator`.
 
-**Esperado:** pago em poucos segundos; a nota pode chegar depois (emitir pelo back-office).
+**Esperado:** pago em poucos segundos; o extrato do banco mostra o Pix para o cinema; a nota pode chegar depois
+(emitir pelo back-office).
 
 ### UC-0022 - Usuário reserva e desiste (cancela antes de pagar)
 
@@ -612,7 +623,8 @@ PDF (spec 028).
 
 **Como testar:**
 
-1. Faça a compra com o cartão `4000 0000 0000 0002`, ou com PIX e **Recusar** no banco simulado.
+1. Faça a compra com o cartão `4000 0000 0000 0002`. Com PIX, a recusa só existe pelo back-office (passo 3): no PIX
+   real o banco do pagador não recusa uma cobrança, ou paga ou ela vence (spec 042).
 2. Volte ao app e abra o pedido.
 3. Alternativa: no back-office (**Cobranças**), clique em **Recusar** numa cobrança pendente.
 4. Bruno: `10 Refused Payment`.

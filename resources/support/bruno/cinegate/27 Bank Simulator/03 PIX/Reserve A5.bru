@@ -1,0 +1,45 @@
+meta {
+  name: Reserve A5
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+  Idempotency-Key: {{bankReserveKey}}
+}
+
+body:json {
+  {
+    "showtimeId": "{{checkoutShowtimeId}}",
+    "seats": [
+      "A5"
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("bankReserveKey", "bank-" + Date.now());
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("bankReservationCode", res.body.code);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Seat of the showtime of 21 Partner Checkout (its setup runs first when missing).
+}

@@ -223,7 +223,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **S1 — Ator "Cine Demo (Angular)"** junto do PARTNER-SIMULATOR (sistema externo): navegador em `localhost:4300`
   (`frontend/cine-demo`) → simulador direto (porta 33010, **fora do ROUTER**), rótulo "HTTPS + CORS
   (`partner.cors.allowed-origins`)". A seta pontilhada de F1 passa a terminar nele: app CineGate → Cine Demo
-  "checkout do cartão (`checkoutUrl`) / PIX no banco simulado".
+  "checkout do cartão (`checkoutUrl`)". (Desde a spec 042 o PIX não é mais pago no Cine Demo: ver BK1–BK3.)
 - [ ] **S2 — Duas áreas no Cine Demo:** "checkout público (link = `chargeId`)" e "back-office do cinema (`X-Api-Key`)".
   Opcional, como nota no ator.
 - [ ] **S3 — O pagamento continua chegando à plataforma só pelos eventos** (`CHARGE_PAID`/`CHARGE_REFUSED`/
@@ -283,10 +283,24 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **AC2 — MAILER → USERS** com o destinatário escolhido pelo tipo (`ACCOUNT_EMAIL` ou `PENDING_EMAIL`), sempre
   resolvido pelo `userId` (nenhum serviço manda e-mail para um endereço livre).
 
+### Banco simulado do usuário (spec 042)
+
+- [ ] **BK1 — Ator externo novo "Banco do usuário": BANK-SIMULATOR** (`simulators/bank-simulator`, porta 33020, banco
+  `bank_simulator`) e o app **Banco Demo** (Angular, navegador em `localhost:4400`), fora da plataforma (sem Eureka,
+  sem ROUTER, sem `cinegate` no nome), no namespace dos externos, ao lado do simulador do cinema. Seta navegador →
+  BANK-SIMULATOR "HTTPS + CORS (`bank.cors.allowed-origins`), sessão Bearer".
+- [ ] **BK2 — Setas BANK-SIMULATOR → PARTNER-SIMULATOR:** "consulta do PIX (`GET /checkout/pix?code=`)" e "aviso de
+  liquidação assinado (`POST /pix/settlements`, HMAC `X-Timestamp`/`X-Signature`)". Nenhuma seta entre o banco e a
+  plataforma: o pagamento chega à plataforma só pelo `CHARGE_PAID` do cinema (cadeia real: usuário → banco → cinema →
+  plataforma → usuário).
+- [ ] **BK3 — Seta pontilhada do usuário:** app CineGate (copia o código PIX) → Banco Demo (paga). Sai a seta "PIX no
+  banco simulado" do Cine Demo (S1).
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-09 | Spec 042: itens BK1–BK3 (banco do usuário BANK-SIMULATOR e app Banco Demo, fora da plataforma; aviso assinado ao cinema) e ajuste em S1; diagrama não alterado |
 | 2026-12-09 | Spec 017 (etapa 1): itens AC1–AC2 (rotas internas de senha e login no AUTHORIZATOR; destinatário do MAILER); diagrama não alterado |
 | 2026-12-09 | Spec 041: itens EL1–EL2 (serviço CINEGATE-SHORTENER e as setas do link curto); diagrama não alterado |
 | 2026-12-08 | Spec 040: item CI1 (correlation-id na borda e nas chamadas); diagrama não alterado |

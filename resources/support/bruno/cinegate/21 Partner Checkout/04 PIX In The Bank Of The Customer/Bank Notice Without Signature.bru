@@ -1,0 +1,34 @@
+meta {
+  name: Bank Notice Without Signature
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{partnerPixUrl}}/settlements
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "endToEndId": "E9999999920261209000000000000000",
+    "pixCode": "{{checkoutPixQrCode}}",
+    "amount": 25.0,
+    "paidAt": "2026-12-09T22:00:00",
+    "payerBank": "Fake Bank"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode 9025", function () {
+    expect(res.body.errorCode).to.equal(9025);
+  });
+}
+
+docs {
+  Spec 042: only the bank with the shared secret settles a PIX (HMAC-SHA256 over X-Timestamp + raw body).
+}

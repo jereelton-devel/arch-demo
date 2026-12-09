@@ -3,7 +3,6 @@ package com.huntercodexs.cinegate.partnersimulator.controller;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiErrorDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.checkout.CardPaymentRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.checkout.CheckoutChargeDto;
-import com.huntercodexs.cinegate.partnersimulator.dto.checkout.PixPaymentRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.service.CheckoutService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,11 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
-
 /**
- * Public checkout of the simulated partner (spec 034), used by the Cine Demo app: the card checkout page and the PIX
- * paid in the simulated bank app. Outside the API prefix: no X-Api-Key (the customer does not have it; the random
+ * Public checkout of the simulated partner (spec 034), used by the Cine Demo app (card checkout page) and by the bank
+ * of the payer, which looks up the PIX before paying it (spec 042). Outside the API prefix: no X-Api-Key (the customer does not have it; the random
  * charge id is the payment link) and no injected faults. Works with the demo controls disabled, like the checkout of
  * a real partner.
  */
@@ -40,7 +37,7 @@ public class CheckoutController {
         return service.view(chargeId);
     }
 
-    @Operation(summary = "Find the charge of a PIX \"copia e cola\" (simulated bank app)")
+    @Operation(summary = "Find the charge of a PIX \"copia e cola\" (bank of the payer, before paying)")
     @ApiResponse(responseCode = "422", description = "Not a PIX code of a charge (9021)",
             content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     @GetMapping("/pix")
@@ -56,15 +53,5 @@ public class CheckoutController {
     @PostMapping(path = CHARGE + "/card-payments", consumes = MediaType.APPLICATION_JSON_VALUE)
     public CheckoutChargeDto payWithCard(@PathVariable String chargeId, @RequestBody CardPaymentRequestDto request) {
         return service.payWithCard(chargeId, request);
-    }
-
-    @Operation(summary = "Pay or refuse a PIX charge in the simulated bank app")
-    @ApiResponse(responseCode = "409", description = "Another payment method (9020), expired (9016) or not pending (9017)",
-            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @ApiResponse(responseCode = "422", description = "The PIX code is not the one of the charge (9021)",
-            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
-    @PostMapping(path = CHARGE + "/pix-payments", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public CheckoutChargeDto payWithPix(@PathVariable String chargeId, @Valid @RequestBody PixPaymentRequestDto request) {
-        return service.payWithPix(chargeId, request);
     }
 }

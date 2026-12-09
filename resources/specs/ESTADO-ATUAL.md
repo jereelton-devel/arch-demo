@@ -1,6 +1,8 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-09 (spec 017, etapa 1, prioridade 0: recuperação e troca de senha e troca de e-mail
+- **Atualizado em:** 2026-12-09 (spec 042, prioridade 0: banco simulado do usuário, BANK-SIMULATOR e app Banco Demo,
+  apartados da plataforma e do cinema: o usuário paga o PIX no banco dele, o banco avisa o cinema, o cinema avisa a
+  plataforma; antes, a spec 017, etapa 1, prioridade 0: recuperação e troca de senha e troca de e-mail
   do cliente, com links curtos e telas no app, sem mudar o dono da conta; antes, a spec 041, prioridade 0: encurtador de links CINEGATE-SHORTENER, com o e-mail de
   confirmação levando um link curto `/s/{code}` do ROUTER; antes, em 2026-12-08, a spec 040: correlation-id `X-Correlation-Id` em toda resposta do
   ROUTER e nos logs de todos os serviços; antes, a spec 039: segurança do Admin e do Eureka, com usuário do operador,
@@ -21,6 +23,11 @@
 - Serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
   AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE,
   SHORTENER e PARTNER-SIMULATOR (externo simulado).
+- Fora da plataforma (spec 042): **BANK-SIMULATOR** em `simulators/bank-simulator` (porta 33020, banco
+  `bank_simulator`, sem `cinegate` no nome, fora do Eureka e do ROUTER), o banco simulado do usuário: contas de
+  demonstração (Maria Silva e João Souza, senha 123456), sessão com bloqueio por senha, saldo, extrato, saldo de
+  demonstração, consulta e pagamento do PIX copia e cola com `Idempotency-Key`, aviso assinado (HMAC) ao cinema em
+  `/partner-simulator/pix/settlements`, devolução quando o cinema recusa e reenvio do aviso por job (`JobLock`).
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP (síncrona, spec 023), cadastro de usuários e
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
@@ -85,12 +92,17 @@
   dos headers CORS.
 - Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
   4300 (`start-app.sh`, container nginx), tema claro próprio. Área do cliente pública: checkout do cartão (a
-  `checkoutUrl` da cobrança abre `/checkout/<chargeId>`; cartões de teste) e o "app do banco" do PIX (`/pix`).
+  `checkoutUrl` da cobrança abre `/checkout/<chargeId>`; cartões de teste). O PIX não é mais pago aqui (spec 042).
   Back-office com a `X-Api-Key`: sessões e mapa da sala, bilheteria, reservas, cobranças (aprovar, recusar, atrasar,
   emitir nota), eventos (reenvio e envio perturbado) e controles de demonstração. Fala direto com o simulador (CORS
   `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
-  ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave com a cidade. 45
+  ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave com a cidade. 41
   testes (`ng test`, Vitest + jsdom).
+- Banco Demo, banco simulado do usuário (spec 042): `frontend/bank-demo`, **Angular** 22 na porta 4400
+  (`start-app.sh bank-demo`, container nginx), identidade própria de banco e aviso "sem dinheiro real". Entrar,
+  início com saldo e últimas movimentações, saldo de demonstração, "Pagar com Pix" (colar o código → conferir o cinema
+  e o valor → senha → comprovante com o E2E; enviado, em processamento ou devolvido com o motivo) e extrato paginado.
+  Fala só com o BANK-SIMULATOR (CORS `bank.cors.allowed-origins`). 15 testes (Vitest + jsdom).
 - Dois cinemas de demonstração (spec 036): **Cine Demo** (São Paulo – SP, `PTN-CINE-DEMO`) e **Cine Demo Centro** (Rio de
   Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`), servidos pelo mesmo simulador como
   inquilinos escolhidos pela `X-Api-Key` (sessões, reservas, cobranças, falhas e eventos isolados; eventos assinados com
@@ -119,12 +131,13 @@
 
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
-| Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 017: 1117 testes, 14 módulos) |
+| Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 15 JVMs 6,1 GB + MySQL/Mailpit ~0,46 GB (2026-12-09, spec 042: BANK-SIMULATOR 333 MB); recomendado 16 GB |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 042: 1140 testes, 15 módulos com o BANK-SIMULATOR) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 74 testes (2026-12-09, spec 036: a vitrine mostra só as sessões à venda) |
-| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
-| Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–26 em ordem) | asserts verdes (2026-12-09, spec 017: 393 requisições / 831 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-09, spec 042: sem a página `/pix`) |
+| Banco Demo | `cd frontend/bank-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 15 testes; build sem avisos (2026-12-09, spec 042) |
+| Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | apps UP no Eureka e os dois sistemas externos rodando (simulador do cinema :33010 e BANK-SIMULATOR :33020) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–27 em ordem) | asserts verdes (2026-12-09, spec 042: 419 requisições / 878 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

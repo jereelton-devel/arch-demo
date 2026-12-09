@@ -1,0 +1,32 @@
+meta {
+  name: Balance
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("bankBalance", res.body.balance);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("account of Maria", function () {
+    expect(res.body.branch).to.equal("0001");
+    expect(res.body.account).to.equal("12345-6");
+    expect(typeof res.body.balance).to.equal("number");
+  });
+}

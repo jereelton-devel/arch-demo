@@ -1,7 +1,8 @@
 # CineGate local infrastructure (the Java services run on the host - see resources/support/scripts).
 # Usage (from the repository root): docker compose -f resources/support/docker/docker-compose.yml up -d
-# Frontends (profile "app"): customer app :4200 (Flutter web + nginx) and Cine Demo :4300 (simulated partner,
-# Angular + nginx): resources/support/scripts/start-app.sh
+# Frontends (profile "app"): customer app :4200 (Flutter web + nginx), Cine Demo :4300 (simulated partner,
+# Angular + nginx) and Banco Demo :4400 (simulated bank of the customer, Angular + nginx):
+# resources/support/scripts/start-app.sh
 # Database reset (reloads the seeds): docker compose -f resources/support/docker/docker-compose.yml down -v
 # Users: root (DB_ROOT_PASSWORD) only for administration; each service uses its own user (init/01-cinegate-users.sh)
 name: cinegate
@@ -63,6 +64,18 @@ services:
     container_name: cine-demo
     ports:
       - "${CINE_DEMO_PORT:-4300}:80"
+    restart: unless-stopped
+
+  # Banco Demo (spec 042): app of the simulated bank of the customer, outside the platform. Calls the BANK-SIMULATOR on
+  # the host (port 33020, CORS bank.cors.allowed-origins).
+  bank-demo:
+    profiles: ["app"]
+    build:
+      context: ../../../frontend/bank-demo
+    image: bank-demo:local
+    container_name: bank-demo
+    ports:
+      - "${BANK_DEMO_PORT:-4400}:80"
     restart: unless-stopped
 
 volumes:

@@ -3,10 +3,12 @@
 #   cinegate-app - customer app (Flutter web, spec 014) at http://localhost:${APP_PORT} (default 4200, the origin
 #                  allowed by the ROUTER CORS and the one of the verification e-mail link);
 #   cine-demo    - simulated partner Cine Demo (Angular, spec 034) at http://localhost:${CINE_DEMO_PORT} (default 4300,
-#                  the origin allowed by the simulator CORS and the one of the card checkoutUrl).
+#                  the origin allowed by the simulator CORS and the one of the card checkoutUrl);
+#   bank-demo    - simulated bank of the customer Banco Demo (Angular, spec 042) at http://localhost:${BANK_DEMO_PORT}
+#                  (default 4400, the origin allowed by the BANK-SIMULATOR CORS).
 # The builds run inside the images (Dockerfile of each app): no Flutter nor Node needed on the host. Requires Docker
 # and the platform up (start-all.sh).
-# Usage: start-app.sh [--no-build|--stop] [cinegate-app|cine-demo]   (no app name = both)
+# Usage: start-app.sh [--no-build|--stop] [cinegate-app|cine-demo|bank-demo]   (no app name = all)
 # The --dart-define values of the customer app (API_BASE_URL, APP_ACCESS_CODE, APP_CLIENT_ID, APP_CLIENT_SECRET,
 # APP_RULES_CODE) are build arguments taken from the environment when set; otherwise its demonstration defaults.
 set -euo pipefail
@@ -14,7 +16,8 @@ source "$(dirname "$0")/env.sh"
 
 APP_PORT="${APP_PORT:-4200}"
 CINE_DEMO_PORT="${CINE_DEMO_PORT:-4300}"
-export APP_PORT CINE_DEMO_PORT
+BANK_DEMO_PORT="${BANK_DEMO_PORT:-4400}"
+export APP_PORT CINE_DEMO_PORT BANK_DEMO_PORT
 COMPOSE=(docker compose -f "${ROOT_DIR}/resources/support/docker/docker-compose.yml" --profile app)
 
 mode=start
@@ -23,14 +26,18 @@ for arg in "$@"; do
   case "${arg}" in
     --stop) mode=stop ;;
     --no-build) mode=no-build ;;
-    cinegate-app|cine-demo) apps+=("${arg}") ;;
-    *) echo "usage: $0 [--no-build|--stop] [cinegate-app|cine-demo]" >&2; exit 2 ;;
+    cinegate-app|cine-demo|bank-demo) apps+=("${arg}") ;;
+    *) echo "usage: $0 [--no-build|--stop] [cinegate-app|cine-demo|bank-demo]" >&2; exit 2 ;;
   esac
 done
-[ ${#apps[@]} -eq 0 ] && apps=(cinegate-app cine-demo)
+[ ${#apps[@]} -eq 0 ] && apps=(cinegate-app cine-demo bank-demo)
 
 port_of() {
-  if [ "$1" = "cine-demo" ]; then echo "${CINE_DEMO_PORT}"; else echo "${APP_PORT}"; fi
+  case "$1" in
+    cine-demo) echo "${CINE_DEMO_PORT}" ;;
+    bank-demo) echo "${BANK_DEMO_PORT}" ;;
+    *) echo "${APP_PORT}" ;;
+  esac
 }
 
 if [ "${mode}" = "stop" ]; then

@@ -1,0 +1,30 @@
+meta {
+  name: Unknown PIX Code
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/preview
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "pixCode": "NOT-A-PIX|x|1.00"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("errorCode 14010", function () {
+    expect(res.body.errorCode).to.equal(14010);
+  });
+}

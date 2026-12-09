@@ -89,7 +89,7 @@ describe('Checkout (card)', () => {
     expect(page().querySelector('[data-testid=result-expired]')).not.toBeNull();
   });
 
-  it('sends a PIX charge to the bank app and explains an unknown charge', async () => {
+  it('sends a PIX charge to the bank of the customer and explains an unknown charge', async () => {
     api.charge.mockReturnValue(of(checkoutCharge({ method: 'PIX' })));
     await open();
     expect(page().textContent).toContain('Esta cobrança é por PIX');

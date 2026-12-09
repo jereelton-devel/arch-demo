@@ -9,13 +9,11 @@ import { ShowtimeDetailPage } from './ui/admin/showtime-detail';
 import { Showtimes } from './ui/admin/showtimes';
 import { Checkout } from './ui/checkout';
 import { Home } from './ui/home';
-import { Pix } from './ui/pix';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Cine Demo' },
-  /*customer area (public): the checkoutUrl of a card charge and the simulated bank app*/
+  /*customer area (public): the checkoutUrl of a card charge (the PIX is paid in the bank of the customer, spec 042)*/
   { path: 'checkout/:chargeId', component: Checkout, title: 'Cine Demo · Pagamento' },
-  { path: 'pix', component: Pix, title: 'Cine Demo · PIX' },
   /*back-office of the cinema (X-Api-Key)*/
   { path: 'admin/login', component: Login, title: 'Cine Demo · Back-office' },
   {

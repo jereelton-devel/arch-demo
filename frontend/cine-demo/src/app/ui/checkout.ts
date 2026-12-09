@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { errorMessage, toApiError } from '../api/api-error';
 import { CheckoutApi } from '../api/checkout-api';
 import { CardField, TEST_CARDS, formatCardNumber, formatExpiry, invalidCardFields } from '../domain/card';
@@ -16,7 +15,7 @@ import { MoneyPipe } from './pipes';
  */
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, RouterLink, TPipe, MoneyPipe, ChargeSummary, Countdown],
+  imports: [ReactiveFormsModule, TPipe, MoneyPipe, ChargeSummary, Countdown],
   template: `
     <section class="page narrow">
       <h1>{{ 'checkout.title' | t }}</h1>
@@ -27,7 +26,6 @@ import { MoneyPipe } from './pipes';
       } @else if (charge(); as c) {
         @if (c.method !== 'CREDIT_CARD') {
           <div class="alert info">{{ 'checkout.isPix' | t }}</div>
-          <a class="button secondary" routerLink="/pix">{{ 'checkout.goPix' | t }}</a>
         } @else if (c.status === 'PAID') {
           <div class="card result" data-testid="result-paid">
             <div class="icon" aria-hidden="true">✅</div>

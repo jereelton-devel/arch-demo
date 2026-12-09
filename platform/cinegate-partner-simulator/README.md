@@ -41,8 +41,14 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
     `9019`) e paga pelo **cartão de teste**: `4111 1111 1111 1111` aprovado com nota, `4000 0000 0000 0002` recusado,
     `4000 0000 0000 0010` aprovado sem nota, outro válido aprovado. Os dados do cartão **não são gravados nem
     registrados em log** (`toString` mascarado);
-  - `GET /pix?code=` e `POST /charges/{chargeId}/pix-payments` (`{pixCode, outcome}`): o "app do banco" do cliente
-    resolve o copia e cola e paga ou recusa; código de outra cobrança `9021`, meio diferente `9020`.
+  - `GET /pix?code=`: a cobrança de um copia e cola (consultada pelo banco do cliente antes de pagar; código de outra
+    cobrança `9021`). A antiga `POST /charges/{chargeId}/pix-payments` (banco dentro do cinema) saiu na spec 042.
+- Liquidação do PIX pelo banco do cliente (spec 042): `POST /partner-simulator/pix/settlements` (prefixo
+  `pix.prefix`, sem `X-Api-Key`), corpo `{endToEndId, pixCode, amount, paidAt, payerBank}`, assinado pelo banco
+  (`X-Timestamp` + `X-Signature` = `sha256=` + HMAC-SHA256 de `timestamp.corpo bruto` com
+  `partner.pix.bank-secret`, janela `partner.pix.signature-tolerance-seconds`; senão `9025`). Confere o valor (`9024`),
+  o prazo (`9016`) e se está pendente (`9017`), paga a cobrança com o `endToEndId` como `transactionId`, emite a nota
+  e publica o `CHARGE_PAID`. Repetir o mesmo `endToEndId` devolve a cobrança paga, sem efeito novo.
   - A `checkoutUrl` das cobranças de cartão é `partner.checkout-base-url` + `/<chargeId>`
     (`http://localhost:4300/checkout/<id>`, a tela do Cine Demo).
 - Leituras do back-office (spec 034): `GET /demo/reservations?showtimeId=&limit=` (com a cobrança de cada reserva) e
@@ -102,7 +108,8 @@ todo filme de demonstração está sempre à venda na vitrine do app, que só li
 ## Erros
 Faixa `9000`–`9099` (cobrança: `9013` não encontrada, `9014` reserva não cobrável, `9015` não estornável, `9016`
 cobrança expirada, `9017` não pendente, `9018` não paga; checkout: `9019` dados do cartão inválidos, `9020` meio de
-pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida, `9023` ficha do filme inválida).
+pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida, `9023` ficha do filme inválida;
+spec 042: `9024` valor do PIX diferente da cobrança, `9025` aviso do banco sem assinatura válida).
 
 ## Testes
 Testes unitários e de fluxo (inclui `DemoFlowTest`, `FaultTest`, `ChargeServiceTest`, `ChargeFlowTest`,

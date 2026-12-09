@@ -1,0 +1,31 @@
+meta {
+  name: Preview
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/preview
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "pixCode": "{{bankPixCode}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("receiver and amount from the cinema", function () {
+    expect(res.body.receiverName).to.equal("Cine Demo");
+    expect(res.body.amount).to.equal(25);
+  });
+}

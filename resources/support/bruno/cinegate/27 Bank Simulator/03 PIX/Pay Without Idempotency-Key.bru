@@ -1,0 +1,31 @@
+meta {
+  name: Pay Without Idempotency-Key
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/payments
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "pixCode": "{{bankPixCode}}",
+    "password": "{{bankPassword}}"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 14015", function () {
+    expect(res.body.errorCode).to.equal(14015);
+  });
+}

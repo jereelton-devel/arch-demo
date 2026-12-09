@@ -1,0 +1,25 @@
+meta {
+  name: Statement
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me/statement?page=0&size=5
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("most recent first, total in the header", function () {
+    expect(res.body[0].kind).to.equal("DEPOSIT");
+    expect(Number(res.headers["x-total-count"])).to.be.above(0);
+  });
+}

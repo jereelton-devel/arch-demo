@@ -1,0 +1,28 @@
+meta {
+  name: Unknown Account
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{bankSimulatorUrl}}/sessions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch": "0001",
+    "account": "99999-9",
+    "password": "123456"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode 14001", function () {
+    expect(res.body.errorCode).to.equal(14001);
+  });
+}

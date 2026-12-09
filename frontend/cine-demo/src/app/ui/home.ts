@@ -13,7 +13,6 @@ import { TPipe } from '../i18n/i18n';
         <div class="card">
           <h2>{{ 'home.customerTitle' | t }}</h2>
           <p>{{ 'home.customerText' | t }}</p>
-          <a class="button accent" routerLink="/pix">{{ 'home.pixButton' | t }}</a>
         </div>
         <div class="card">
           <h2>{{ 'home.backOfficeTitle' | t }}</h2>

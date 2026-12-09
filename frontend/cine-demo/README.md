@@ -10,8 +10,8 @@ Duas áreas:
 - **Cliente (pública):**
   - `/checkout/<chargeId>`: checkout do cartão. É a `checkoutUrl` da cobrança, aberta pelo app CineGate. Mostra
     resumo, contagem do prazo, formulário com validação (Luhn, validade, CVV) e os cartões de teste.
-  - `/pix`: o "app do banco" do cliente. Cola-se o copia e cola do PIX e escolhe-se "Pagar" ou "Recusar". Também
-    aceita `?code=`.
+  - O PIX **não** é pago aqui: desde a spec 042 o cliente paga no banco dele (Banco Demo, `frontend/bank-demo`), que
+    avisa o cinema. Uma cobrança PIX aberta no checkout mostra só esse aviso.
   - Os dados do cartão vão só ao simulador, que não os grava nem registra em log.
 - **Back-office do cinema (`/admin`, chave `X-Api-Key`):**
   - Sessões: criar, cancelar, mapa da sala, venda e liberação no balcão, reservas.
@@ -29,7 +29,7 @@ imagem `node:26.14.0-alpine` (`npm ci` + `ng build`) e serve o `dist/cine-demo/b
 
 ```bash
 resources/support/scripts/start-app.sh cine-demo            # só o Cine Demo em http://localhost:4300
-resources/support/scripts/start-app.sh                      # os dois apps (cinegate-app :4200 e cine-demo :4300)
+resources/support/scripts/start-app.sh                      # os três apps (cinegate-app :4200, cine-demo :4300, bank-demo :4400)
 resources/support/scripts/start-app.sh --no-build cine-demo # última imagem, sem rebuild
 resources/support/scripts/start-app.sh --stop cine-demo
 ```
@@ -54,7 +54,7 @@ npx ng build       # build de produção (TypeScript e templates estritos; sem a
 ```
 
 Testes: domínio (`card`, `format`, `seat-map`), textos (`i18n`), serviços HTTP com `HttpTestingController`
-(`checkout-api`, `api-key`), e telas com serviços falsos (`checkout`, `pix`, `charges`, `showtime-detail`). Também
+(`checkout-api`, `api-key`), e telas com serviços falsos (`checkout`, `charges`, `showtime-detail`). Também
 rodam no CI (job `frontend-cine-demo`).
 
 ## Estrutura
@@ -69,7 +69,7 @@ src/
     domain/       cartão (Luhn, formatação), datas/valores, mapa da sala
     i18n/         pt-BR.json (todos os textos) + serviço I18n e pipe `t`
     api/          CheckoutApi (público), PartnerApi (back-office), chave/interceptor/guard, erros → mensagens
-    ui/           home, checkout, pix, contagem, resumo; admin/ (acesso, sessões, detalhe, cobranças, eventos, demonstração)
+    ui/           home, checkout, contagem, resumo; admin/ (acesso, sessões, detalhe, cobranças, eventos, demonstração)
 public/fonts/     Poppins SemiBold/Bold (licença OFL)
 public/media/     mídia de demonstração dos filmes (spec 036): posters/<slug>.png (600×900) e banners/<slug>.png|gif|webm
                   (16:9); ilustrações próprias geradas para a demonstração, sem direitos de terceiros

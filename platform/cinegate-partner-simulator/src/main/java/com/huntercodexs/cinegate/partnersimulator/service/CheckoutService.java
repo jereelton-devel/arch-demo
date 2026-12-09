@@ -9,7 +9,7 @@ import com.huntercodexs.cinegate.partnersimulator.domain.ChargeMethod;
 import com.huntercodexs.cinegate.partnersimulator.domain.ChargeStatus;
 import com.huntercodexs.cinegate.partnersimulator.dto.checkout.CardPaymentRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.dto.checkout.CheckoutChargeDto;
-import com.huntercodexs.cinegate.partnersimulator.dto.checkout.PixPaymentRequestDto;
+import com.huntercodexs.cinegate.partnersimulator.dto.checkout.PixSettlementRequestDto;
 import com.huntercodexs.cinegate.partnersimulator.mapper.SimulatorMapper;
 import lombok.extern.slf4j.Slf4j;
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenants;
@@ -23,7 +23,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Public checkout of the partner (spec 034): the card checkout page and the PIX of the simulated bank app. The charge
+ * Public checkout of the partner (spec 034): the card checkout page, the PIX looked up by the bank of the payer and its
+ * settlement notice (spec 042). The charge
  * id (random UUID) is the payment link, as in a real checkout. The payment itself is the same as the demo control
  * (ChargeService.pay): it sells the seats and announces CHARGE_PAID / INVOICE_ISSUED or CHARGE_REFUSED. The card data
  * only decides the outcome (test cards) and is discarded.
@@ -54,7 +55,7 @@ public class CheckoutService {
         return toDto(byChargeId(chargeId));
     }
 
-    /** Resolves the PIX "copia e cola" typed in the simulated bank app. */
+    /** Resolves the PIX "copia e cola" for the bank of the payer, before the payment (spec 042). */
     @Transactional(readOnly = true)
     public CheckoutChargeDto viewPix(String pixCode) {
         return toDto(byPixCode(pixCode));
@@ -69,16 +70,22 @@ public class CheckoutService {
         return toDto(charge);
     }
 
-    public CheckoutChargeDto payWithPix(String chargeId, PixPaymentRequestDto request) {
-        ChargeEntity charge = byChargeId(chargeId);
-        ChargeEntity coded = byPixCode(request.getPixCode());
-        if (!coded.getChargeId().equals(charge.getChargeId())) {
-            throw new ApiException(ApiError.PIX_CODE_MISMATCH);
+    /**
+     * Notice of the bank of the payer (spec 042): the PIX of the charge was paid. The signature is checked by the
+     * controller. Same end-to-end id again = same answer (the bank repeats the notice when it gets no answer).
+     */
+    public CheckoutChargeDto settlePix(PixSettlementRequestDto request) {
+        ChargeEntity charge = byPixCode(request.getPixCode());
+        if (request.getEndToEndId().equals(charge.getTransactionId())) {
+            return toDto(charge);
+        }
+        if (charge.getAmount().amount().compareTo(request.getAmount()) != 0) {
+            throw new ApiException(ApiError.PIX_AMOUNT_MISMATCH);
         }
         payable(charge, ChargeMethod.PIX);
-        boolean approved = "APPROVED".equals(request.getOutcome());
-        log.info("Checkout: PIX payment of charge " + chargeId + " -> " + request.getOutcome());
-        charges.pay(charge.getChargeId(), approved, approved, false);
+        log.info("PIX of charge " + charge.getChargeId() + " settled by " + request.getPayerBank() + " ("
+                + request.getEndToEndId() + ")");
+        charges.settlePix(charge.getChargeId(), request.getEndToEndId());
         return toDto(charge);
     }
 

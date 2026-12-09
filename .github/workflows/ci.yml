@@ -76,3 +76,31 @@ jobs:
 
       - name: Container image (Angular build + nginx)
         run: docker build -t cine-demo:ci .
+
+  # Banco Demo (spec 042): app of the simulated bank of the customer, outside the platform
+  frontend-bank-demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/bank-demo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 26.14.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26.14.0"
+          cache: npm
+          cache-dependency-path: frontend/bank-demo/package-lock.json
+
+      - name: Dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests (Vitest + jsdom)
+        run: npm test
+
+      - name: Build (strict)
+        run: npx ng build --configuration production
+
+      - name: Container image (Angular build + nginx)
+        run: docker build -t bank-demo:ci .

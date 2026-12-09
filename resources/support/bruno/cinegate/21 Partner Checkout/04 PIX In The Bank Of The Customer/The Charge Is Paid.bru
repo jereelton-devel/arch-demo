@@ -1,0 +1,24 @@
+meta {
+  name: The Charge Is Paid
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{partnerCheckoutUrl}}/pix?code={{checkoutPixQrCodeEncoded}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("PAID by the bank", function () {
+    expect(res.body.status).to.equal("PAID");
+  });
+}
+
+docs {
+  The cinema shows the charge paid.
+}

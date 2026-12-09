@@ -30,25 +30,12 @@ describe('CheckoutApi', () => {
     expect(result).toEqual(checkoutCharge({ expiresAt: (result as { expiresAt: string }).expiresAt }));
   });
 
-  it('sends the card and the PIX payment', () => {
+  it('sends the card payment (the PIX is paid in the bank of the customer, spec 042)', () => {
     const card = { holder: 'MARIA', number: '4111 1111 1111 1111', expiry: '12/30', cvv: '123' };
     api.payWithCard('c-1', card).subscribe();
     const cardRequest = http.expectOne(`${base}/charges/c-1/card-payments`);
     expect(cardRequest.request.body).toEqual(card);
     cardRequest.flush(checkoutCharge({ status: 'PAID' }));
-
-    api.payWithPix('c-2', ' PIX-PARTNER-SIM|c-2|50.00 ', false).subscribe();
-    const pixRequest = http.expectOne(`${base}/charges/c-2/pix-payments`);
-    expect(pixRequest.request.body).toEqual({ pixCode: 'PIX-PARTNER-SIM|c-2|50.00', outcome: 'REFUSED' });
-    pixRequest.flush(checkoutCharge({ status: 'REFUSED' }));
-  });
-
-  it('finds the charge of a PIX code (URL encoded)', () => {
-    api.chargeOfPixCode('PIX-PARTNER-SIM|c-2|50.00').subscribe();
-    const request = http.expectOne(r => r.url === `${base}/pix`);
-    expect(request.request.params.get('code')).toBe('PIX-PARTNER-SIM|c-2|50.00');
-    expect(request.request.urlWithParams).toContain('code=PIX-PARTNER-SIM%7Cc-2%7C50.00');
-    request.flush(checkoutCharge({ method: 'PIX' }));
   });
 
   it('turns the error code into the message of the screen', () => {

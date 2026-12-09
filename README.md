@@ -84,6 +84,7 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 | sales | CINEGATE-INVOICE | [`cinegate-invoice`](platform/cinegate-invoice/README.md) | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
 | core | CINEGATE-SHORTENER | [`cinegate-shortener`](platform/cinegate-shortener/README.md) | aleatória | `cinegate_shortener` | Links curtos dos e-mails (spec 041): criados pelos serviços, abertos em `/s/{code}` do ROUTER (`302` para o app, ou para a tela de link expirado) |
 | externo (simulador) | CINEGATE-PARTNER-SIMULATOR | [`cinegate-partner-simulator`](platform/cinegate-partner-simulator/README.md) | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
+| fora da plataforma | BANK-SIMULATOR | [`bank-simulator`](simulators/bank-simulator/README.md) | 33020 | `bank_simulator` | Banco simulado **do usuário** (spec 042): contas de demonstração, saldo, extrato, PIX copia e cola com aviso assinado ao cinema. Fora do Eureka e do ROUTER |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
 Cada serviço tem um `README.md` na própria pasta (link na tabela) com objetivo, funcionalidades, API, dependências,
@@ -190,7 +191,7 @@ resources/support/scripts/build-all.sh
 # 3. sobe os serviços na ordem correta (discovery, router, simulador do parceiro, demais) e espera o Eureka (~2 min)
 resources/support/scripts/start-all.sh
 
-# 4. frontends: app do usuário (:4200) e Cine Demo (:4300), em containers nginx
+# 4. frontends: app do usuário (:4200), Cine Demo (:4300) e Banco Demo (:4400), em containers nginx
 resources/support/scripts/start-app.sh
 
 # 5. fluxos ponta a ponta: collection Bruno (ver "Collections") com a plataforma no ar
@@ -268,7 +269,8 @@ Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demon
 | O quê | Endereço | Acesso |
 |---|---|---|
 | App do usuário (Flutter) | http://localhost:4200 | Cadastro e login pelo próprio app |
-| Cine Demo: site, checkout do cartão e banco PIX | http://localhost:4300 | — |
+| Cine Demo: site e checkout do cartão | http://localhost:4300 | — |
+| Banco Demo: banco do usuário, paga o PIX (spec 042) | http://localhost:4400 | Agência `0001`, conta `12345-6` (Maria Silva) ou `65432-1` (João Souza), senha `123456` |
 | Cine Demo: back-office | http://localhost:4300/admin/login | Chave `cine-demo-api-key-0001` (Cine Demo, São Paulo) ou `cine-centro-api-key-0001` (Cine Demo Centro, Rio de Janeiro) |
 | Mailpit (todos os e-mails enviados) | http://localhost:8025 | — |
 | Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER, só da rede local ou privada) ou http://localhost:33000/admin (direto, só nesta máquina) | Usuário do operador `cinegate-admin`, senha `cinegate-admin-demo-0001` (`ADMIN_USERNAME`/`ADMIN_PASSWORD_HASH`, hash BCrypt), na tela de login do Admin; o "Logout" do menu encerra a sessão. 5 senhas erradas bloqueiam o login por 15 min |
@@ -304,6 +306,7 @@ na spec 007.
 | CINEGATE-INVOICE | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html |
 | CINEGATE-SHORTENER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-shortener/swagger-ui/index.html |
 | CINEGATE-PARTNER-SIMULATOR (direto, fora do ROUTER; header `X-Api-Key`) | http://localhost:33010/partner-simulator/swagger-ui/index.html |
+| BANK-SIMULATOR (direto, fora da plataforma; sessão Bearer) | http://localhost:33020/bank-simulator/swagger-ui/index.html |
 
 **Sem tela:** CINEGATE-AUTHORIZATOR (OAuth2) e CINEGATE-RULES. Os serviços de porta aleatória mudam de porta a cada
 subida (veja a atual no Eureka); o acesso normal é sempre pelo ROUTER (`:33001`). Fora do navegador: MySQL
@@ -476,11 +479,13 @@ nova salva por um setup entra no mapa `providers` do `collection.bru`.
 | `18 Journeys` | casos de uso do cliente no app (spec 022): sem conta → cadastro → validação → compra → ingressos (UC1); cadastra e desiste (UC1b); logado compra de novo (UC2); reserva e cancela (UC2b); reserva e abandona, com expiração em segundos (UC2c) |
 | `19 Partner Faults` | parceiro fora do ar (`8007`), lento, recusando a reserva (`5006`), em timeout na reserva (`5009` + nova tentativa com a mesma `Idempotency-Key`), fora do ar no cancelamento, recusando ou demorando na confirmação após o cartão (`5018`, estorno e assento liberado); eventos repetido (`DUPLICATE`), com assinatura errada, com timestamp antigo e fora de ordem |
 | `20 Concurrency and Time` | dois clientes no mesmo assento (`5006`), bilheteria × reserva (`9003`), reserva que expira na escolha, antes do pagamento ou pelo job do parceiro |
-| `21 Partner Checkout` | checkout público do Cine Demo (spec 034): resumo sem `X-Api-Key`, cartão aprovado/recusado/sem nota pelos cartões de teste, dados inválidos (`9019`), PIX pelo copia e cola (`9020`/`9021`), leituras do back-office e preflight CORS da origem `:4300` |
+| `21 Partner Checkout` | checkout público do Cine Demo (spec 034): resumo sem `X-Api-Key`, cartão aprovado/recusado/sem nota pelos cartões de teste, dados inválidos (`9019`), PIX pelo copia e cola pago no banco do usuário (spec 042: `9020`/`9021`, `9025`), leituras do back-office e preflight CORS da origem `:4300` |
 | `22 Storefront` | vitrine do app (spec 036): cinemas com endereço (filtro por cidade e UF), mídia da sessão (pôster e banner, `9022` para URL inválida), o segundo cinema (`CINE-CENTRO`) isolado do `CINE-DEMO` e os pedidos página a página (`X-Total-Count`, `X-Page`) |
 | `23 Admin` | Spring Boot Admin (specs 038/039) pelo ROUTER e direto no discovery, com o usuário do operador; usuário de máquina → 403; outras redes → 403 `50015`; CSRF |
 | `24 Correlation Id` | spec 040: `X-Correlation-Id` em toda resposta do ROUTER (inclusive recusas), id válido do cliente mantido e normalizado, inválido trocado |
 | `25 Short Links` | spec 041: conta interna cria o link curto (`201`), `/s/{code}` sem Access-Code → `302` para o app com `no-store`/`no-referrer`, código desconhecido → tela de link expirado, destino de outra origem (`13001`), validade fora do intervalo (`13002`) e criação sem Access-Code interno (`50011`). A pasta `16` confere que o e-mail de confirmação traz o link curto |
+| `26 Account Self-Service` | spec 017 (etapa 1): esqueci a senha (resposta igual para e-mail desconhecido), redefinição pelo link do e-mail (senha fraca `2000`, link usado), sessões antigas e refresh recusados, troca de senha (atual errada, igual à atual), troca de e-mail com confirmação no novo endereço, aviso ao antigo, login só com o novo e sessão mantida (`2012`–`2016`) |
+| `27 Bank Simulator` | spec 042: banco simulado do usuário (BANK-SIMULATOR, fora da plataforma): login (`14001`, `14000`, `14003`), saldo, saldo de demonstração (`14004`), extrato com `X-Total-Count`, PIX de uma cobrança do cinema (consulta, código desconhecido `14010`, sem `Idempotency-Key` `14015`, senha errada `14014`, pagamento, repetição com a mesma chave, já paga `14011`), CORS da origem `:4400` e logout. A pasta `21/04` paga o PIX pelo banco e confere a recusa do aviso sem assinatura (`9025`) |
 
 Além do status HTTP, os testes conferem campos do corpo (ex.: `status = PAID`, `errorCode = 5010`). Os assentos
 vendidos ficam `SOLD` no simulador; como cada execução usa sessões novas, isso não impede repetir a collection. Os

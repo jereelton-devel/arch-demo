@@ -1,0 +1,30 @@
+meta {
+  name: Already Paid
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/preview
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "pixCode": "{{bankPixCode}}"
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode 14011", function () {
+    expect(res.body.errorCode).to.equal(14011);
+  });
+}

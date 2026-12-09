@@ -1,0 +1,21 @@
+meta {
+  name: Logout
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{bankSimulatorUrl}}/sessions
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

@@ -29,5 +29,7 @@
         <module>platform/cinegate-payment</module>
         <module>platform/cinegate-invoice</module>
         <module>platform/cinegate-shortener</module>
+        <!-- outside the platform (spec 042): simulated bank of the customer, only built and tested here -->
+        <module>simulators/bank-simulator</module>
     </modules>
 </project>

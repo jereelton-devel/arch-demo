@@ -12,7 +12,7 @@ for service in "${ALL_SERVICES[@]}"; do
     printf '  %-30s stopped\n' "${service}"
   fi
 done
-for app in cinegate-app:${APP_PORT:-4200} cine-demo:${CINE_DEMO_PORT:-4300}; do
+for app in cinegate-app:${APP_PORT:-4200} cine-demo:${CINE_DEMO_PORT:-4300} bank-demo:${BANK_DEMO_PORT:-4400}; do
   name="${app%%:*}"
   state="$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "${name}" 2>/dev/null)"
   if [ -n "${state}" ]; then

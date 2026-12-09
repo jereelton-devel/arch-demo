@@ -1,0 +1,20 @@
+meta {
+  name: Without Session
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode 14003", function () {
+    expect(res.body.errorCode).to.equal(14003);
+  });
+}

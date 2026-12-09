@@ -1,0 +1,26 @@
+meta {
+  name: Statement Shows The PIX
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me/statement?size=1
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the PIX to the cinema", function () {
+    expect(res.body[0].kind).to.equal("PIX_OUT");
+    expect(res.body[0].counterparty).to.equal("Cine Demo");
+    expect(res.body[0].endToEndId).to.equal(bru.getVar("bankEndToEndId"));
+  });
+}

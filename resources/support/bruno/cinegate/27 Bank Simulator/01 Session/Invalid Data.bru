@@ -1,0 +1,26 @@
+meta {
+  name: Invalid Data
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{bankSimulatorUrl}}/sessions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch": "0001"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 14000", function () {
+    expect(res.body.errorCode).to.equal(14000);
+  });
+}

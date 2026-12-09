@@ -1,0 +1,38 @@
+meta {
+  name: Pay
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{bankSimulatorUrl}}/pix/payments
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+  Idempotency-Key: {{bankPayKey}}
+}
+
+body:json {
+  {
+    "pixCode": "{{bankPixCode}}",
+    "password": "{{bankPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("bankEndToEndId", res.body.endToEndId);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("settled", function () {
+    expect(res.body.status).to.equal("SETTLED");
+  });
+}

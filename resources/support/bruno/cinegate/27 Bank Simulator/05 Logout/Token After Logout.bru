@@ -1,0 +1,24 @@
+meta {
+  name: Token After Logout
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode 14003", function () {
+    expect(res.body.errorCode).to.equal(14003);
+  });
+}
