@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.partnersimulator.config.demo;
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenant;
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenants;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ShowtimeEntity;
+import com.huntercodexs.cinegate.partnersimulator.domain.ShowtimeStatus;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ShowtimeRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.Normalizer;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
@@ -32,9 +35,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Demo catalog, created on startup for each cinema (tenant, spec 036) that has no showtimes. Showtimes created before
+ * Demo catalog of each cinema (tenant, spec 036): on startup and by the {@link DemoCatalogJob}, a cinema without an
+ * upcoming showtime of the demo movies (scheduled and starting more than partner.demo.catalog-lead-minutes from now)
+ * receives a new day of them, tomorrow, so the storefront always has movies with a banner on sale. Showtimes created before
  * spec 003 receive the default ticket types; demo movies without media receive the demo poster and banner (served by
  * the Cine Demo site, partner.demo.media-base-url) and the movie sheet of demo/movies.json (spec 036, R14).
  */
@@ -57,8 +63,15 @@ public class DemoDataLoader implements ApplicationRunner {
     @Autowired
     Tenants tenants;
 
+    @Autowired
+    Clock clock;
+
     @Value("${partner.demo.media-base-url:http://localhost:4300/media}")
     String mediaBaseUrl;
+
+    /*a demo showtime starting sooner than this no longer counts: the next day is created before the last one ends*/
+    @Value("${partner.demo.catalog-lead-minutes:120}")
+    long catalogLeadMinutes;
 
     @Override
     @Transactional
@@ -76,17 +89,34 @@ public class DemoDataLoader implements ApplicationRunner {
         if (withSheet > 0) {
             log.info("Demo movie sheet added to " + withSheet + " showtime(s)");
         }
+        ensureUpcomingCatalog(sheets);
+    }
+
+    /** Creates a new day of demo showtimes for each cinema without an upcoming one; returns the cinemas served. */
+    @Transactional
+    public int ensureUpcomingCatalog() {
+        return ensureUpcomingCatalog(movieSheets());
+    }
+
+    private int ensureUpcomingCatalog(Map<String, MovieDetailsDto> sheets) {
+        LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneOffset.UTC));
+        List<String> titles = MOVIES.stream().map(movie -> movie.title).collect(Collectors.toList());
+        int created = 0;
         int index = 0;
         for (Tenant tenant : tenants.all()) {
-            if (repository.countByTenant(tenant.getCode()) == 0) {
-                createCatalog(tenant, index, sheets);
+            boolean upcoming = repository.findByTenantAndMovieTitleInAndStartsAtAfter(tenant.getCode(), titles,
+                    now.plusMinutes(catalogLeadMinutes)).stream()
+                    .anyMatch(showtime -> showtime.getStatus() == ShowtimeStatus.SCHEDULED);
+            if (!upcoming) {
+                createCatalog(tenant, index, sheets, now.toLocalDate().plusDays(1));
+                created++;
             }
             index++;
         }
+        return created;
     }
 
-    private void createCatalog(Tenant tenant, int index, Map<String, MovieDetailsDto> sheets) {
-        LocalDate tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
+    private void createCatalog(Tenant tenant, int index, Map<String, MovieDetailsDto> sheets, LocalDate tomorrow) {
         for (DemoMovie movie : MOVIES) {
             /*each cinema shows the movies of its turn first, then the others an hour later*/
             boolean own = movie.cinema == index % 2;
@@ -97,7 +127,7 @@ public class DemoDataLoader implements ApplicationRunner {
             ensureDemoMovie(showtime, sheets);
             repository.save(showtime);
         }
-        log.info("Demo showtimes created for " + tenant.getCode());
+        log.info("Demo showtimes created for " + tenant.getCode() + " on " + tomorrow);
     }
 
     /** Poster and banner of a demo movie that has none yet. */

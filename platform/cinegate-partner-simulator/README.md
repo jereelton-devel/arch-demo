@@ -93,6 +93,11 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
 `ReservationExpirationJob` (30 s): expira reservas vencidas (e a cobrança pendente delas) e avisa a plataforma.
 `POST /demo/expirations` faz o mesmo na hora.
 
+`DemoCatalogJob` (10 min, também na subida): o cinema sem sessão futura dos filmes de demonstração (agendada e
+começando a mais de `partner.demo.catalog-lead-minutes`, 120) ganha um novo dia delas, amanhã (UTC), com cartaz,
+banner e ficha. Assim a vitrine do app nunca fica sem filmes com banner (spec 036). Desligável com
+`PARTNER_DEMO_CATALOG_JOB_ENABLED=false`.
+
 ## Erros
 Faixa `9000`–`9099` (cobrança: `9013` não encontrada, `9014` reserva não cobrável, `9015` não estornável, `9016`
 cobrança expirada, `9017` não pendente, `9018` não paga; checkout: `9019` dados do cartão inválidos, `9020` meio de
