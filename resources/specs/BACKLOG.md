@@ -26,6 +26,8 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 
 | Item | Observação |
 |---|---|
+| Frontends mostram o correlation-id nos erros ("código para o suporte") | spec 040, D5: o app (ARB) e o Cine Demo (`pt-BR.json`) leem o `X-Correlation-Id` da resposta (o CORS do ROUTER já o expõe) e o mostram nas telas de erro; o Cine Demo fala com o simulador, que hoje não devolve o header |
+| Remover o Sleuth e o Zipkin dos serviços | decisão do usuário (2026-12-08): devem sair do projeto; o correlation-id da spec 040 já não depende deles (dependências, `spring.sleuth.*`, `spring.zipkin.*`, `ZipkinConfig`/`Sampler`) |
 | Basic auth no actuator dos 9 serviços sem Spring Security (USERS, ORDER etc.) | spec 039: fora do escopo; com os serviços escutando só em `127.0.0.1` (R8) o risco local some, e em cluster a `NetworkPolicy` (012) isola. Reforço opcional, exige o Spring Security em cada serviço e o login nos metadados do Eureka para o Admin |
 | Bloqueio de login do discovery compartilhado entre réplicas | spec 039: o bloqueio por tentativas é em memória (discovery de instância única); com réplicas (012), guardar fora do processo |
 | Restrição por método HTTP nas rotas do Access-Code (`allowedRoutes`/`anonymousRoutes`) | spec 015 resolveu o caso do app com padrões `*`/`$`; métodos tornariam as regras mais finas (ex.: app só com `GET` no PARTNER-INTEGRATION) |

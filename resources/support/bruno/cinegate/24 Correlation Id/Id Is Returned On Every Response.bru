@@ -1,0 +1,22 @@
+meta {
+  name: Id Is Returned On Every Response
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: none
+}
+
+tests {
+  test("refused by the router (no token) and still with the id", function () {
+    expect(res.status).to.equal(401);
+    expect(/^[0-9a-f]{32}$/.test(res.headers["x-correlation-id"])).to.equal(true);
+  });
+}
+
+docs {
+  Without credentials the ROUTER refuses the call, and the response still has the id to look for in the logs.
+}

@@ -13,6 +13,12 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   padrão `http://localhost:4200`, o app do cliente) sem Access-Code; outra origem → 403 e nenhum header CORS. Nas
   demais requisições põe `Access-Control-Allow-Origin` + `Vary: Origin`, expõe `X-Total-Count` e `X-Page` (paginação
   dos pedidos, spec 036) e descarta os `Access-Control-*` dos serviços.
+- `CorrelationIdEdgeFilter` (spec 040), o primeiro filtro de servlet: aceita o `X-Correlation-Id` do cliente se válido
+  (32 hexadecimais ou UUID, normalizado), senão gera um; repassa o id normalizado ao serviço, escreve
+  `X-Correlation-Id` em **toda** resposta (repasse, recusa `500xx`, erro, preflight, `/admin`) e grava uma linha de
+  acesso por requisição (método, path sem query string, status, duração, Access-Code; nunca token nem corpo;
+  `router.access-log.enabled`). O `RestTemplate` do status check e do `check_token` leva o id
+  (`CorrelationIdInterceptor`). O CORS permite e expõe o header.
 - `AccessControlRouterFilter`, em ordem:
   1. valida o path (`;`, `%2F`, `..` → `50008`); atalhos para Swagger/`api-docs` e para o Spring Boot Admin (`/admin/**`, spec 038);
   2. busca o Access-Code na tabela `access_control_router` e confere o status do serviço de destino
@@ -48,8 +54,8 @@ Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do servi
 `50008`–`50015` (regras acima).
 
 ## Testes
-101 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
-`/admin`, spec 038, e a rede permitida, spec 039); `AllowedNetworksTest` (CIDR IPv4/IPv6, só IP literal, entrada
+115 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
+`/admin`, spec 038, e a rede permitida, spec 039); `CorrelationIdEdgeFilterTest` e `CorrelationIdTest` (spec 040); `AllowedNetworksTest` (CIDR IPv4/IPv6, só IP literal, entrada
 inválida falha na subida); o `CorsFilter` (`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços
 descartados); o `EventStreamResponseFilter` (`EventStreamResponseFilterTest`: headers enviados antes do primeiro
 evento e `flush` a cada leitura, numa resposta que só entrega ao cliente no `flush`, como o Tomcat).

@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.postalcode.rules;
 
+import com.huntercodexs.cinegate.postalcode.config.correlation.CorrelationIdInterceptor;
 import com.huntercodexs.cinegate.postalcode.config.codexsresponser.exception.CodexsResponserException;
 import com.huntercodexs.cinegate.postalcode.dto.RulesRequestDto;
 import com.huntercodexs.cinegate.postalcode.dto.RulesResponseDto;
@@ -37,7 +38,13 @@ public class RulesService {
     @Autowired
     HttpServletRequest httpServletRequest;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    /*call to the platform (through the ROUTER): carries the correlation id (spec 040)*/
+    private final RestTemplate restTemplate = withCorrelationId(new RestTemplate());
+
+    static RestTemplate withCorrelationId(RestTemplate restTemplate) {
+        restTemplate.getInterceptors().add(new CorrelationIdInterceptor());
+        return restTemplate;
+    }
 
     private String getAccessToken() {
         /*Get OAuth2 Access Token*/

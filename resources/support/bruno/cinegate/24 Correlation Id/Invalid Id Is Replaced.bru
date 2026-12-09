@@ -1,0 +1,26 @@
+meta {
+  name: Invalid Id Is Replaced
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: none
+}
+
+headers {
+  X-Correlation-Id: not-an-id
+}
+
+tests {
+  test("an invalid id never goes further: a new one is used", function () {
+    expect(res.headers["x-correlation-id"]).to.not.equal("not-an-id");
+    expect(/^[0-9a-f]{32}$/.test(res.headers["x-correlation-id"])).to.equal(true);
+  });
+}
+
+docs {
+  Anything that is not 32 hex or a UUID is replaced by a new id; the value of the client is not forwarded to the services.
+}

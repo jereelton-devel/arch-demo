@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.job;
 
+import com.huntercodexs.cinegate.payment.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.payment.service.PaymentService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,11 @@ public class PixExpirationJob {
     @Scheduled(fixedDelayString = "${payment.pix.expiration-job.interval-ms:30000}",
             initialDelayString = "${payment.pix.expiration-job.interval-ms:30000}")
     public void run() {
+        /*each round is a new transaction with its own correlation id (spec 040)*/
+        CorrelationId.runAsNew(this::runRound);
+    }
+
+    void runRound() {
         for (Long id : service.duePixIds()) {
             try {
                 service.expirePix(id);

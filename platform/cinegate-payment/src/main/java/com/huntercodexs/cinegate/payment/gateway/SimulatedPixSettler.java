@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.gateway;
 
+import com.huntercodexs.cinegate.payment.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.payment.service.PaymentService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,11 @@ public class SimulatedPixSettler {
 
     @Scheduled(fixedDelayString = "${payment.simulator.pix-settle-interval-ms:2000}")
     public void run() {
+        /*each round is a new transaction with its own correlation id (spec 040)*/
+        CorrelationId.runAsNew(this::runRound);
+    }
+
+    void runRound() {
         LocalDateTime createdBefore = LocalDateTime.now(clock).minusSeconds(settleSeconds);
         for (Long id : service.pendingPixIdsCreatedBefore(createdBefore)) {
             try {

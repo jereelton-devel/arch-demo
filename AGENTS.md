@@ -266,6 +266,12 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
 - Configuração sensível sempre por variável de ambiente com default de demonstração: `${DB_PASSWORD:cinegate_users_pwd}`.
   Cada serviço usa o próprio usuário MySQL (`cinegate_<serviço>`, `GRANT` só no próprio banco, spec 016); serviço
   novo com banco ganha o usuário pelo `01-cinegate-users.sh` (todo banco `cinegate_*`).
+- **Correlation-id (spec 040):** todo serviço tem `config/correlation` (copie do `cinegate-users`: `CorrelationId`,
+  filtro de entrada, interceptor de saída no `RestTemplateBuilder` e config) e `logging.pattern.level` com
+  `[%X{correlationId}]`. `RestTemplate` criado com `new` para chamar a plataforma recebe o `CorrelationIdInterceptor`
+  (nunca nos clientes de terceiros); tarefa entregue a executor usa `CorrelationId.propagate`, rodada de `@Scheduled`
+  usa `CorrelationId.runAsNew`. O ROUTER devolve o `X-Correlation-Id` em toda resposta. Não dependa do Sleuth/Zipkin
+  para isso (decisão do usuário: devem sair do projeto).
 - Use `@Slf4j`; nada de `System.out.println`. Não exponha mais endpoints do actuator que `health,info,metrics,prometheus`.
 - Novo serviço ou rota: siga `.claude/skills/new-service/SKILL.md` (rotas Zuul por recurso, inclusive para recurso novo de serviço existente, módulo no POM raiz, `env.sh`, seed,
   collection Bruno, testes de fluxo, README).

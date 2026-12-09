@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnerintegration.event;
 
+import com.huntercodexs.cinegate.partnerintegration.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerRepository;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEntity;
 import com.huntercodexs.cinegate.partnerintegration.config.router.RouterClient;
@@ -54,7 +55,7 @@ public class PartnerEventForwarder {
     });
 
     public void forwardAsync(Long id) {
-        executor.execute(() -> forward(id));
+        executor.execute(CorrelationId.propagate(() -> forward(id))); /*keeps the correlation id of the caller (spec 040)*/
     }
 
     /** Returns true when CINEGATE-ORDER accepted the event. */

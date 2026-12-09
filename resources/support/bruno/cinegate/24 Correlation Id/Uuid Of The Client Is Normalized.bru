@@ -1,0 +1,25 @@
+meta {
+  name: Uuid Of The Client Is Normalized
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: none
+}
+
+headers {
+  X-Correlation-Id: 0123ABCD-89AB-4DEF-8123-456789ABCDEF
+}
+
+tests {
+  test("a UUID is accepted in lower case without the hyphens", function () {
+    expect(res.headers["x-correlation-id"]).to.equal("0123abcd89ab4def8123456789abcdef");
+  });
+}
+
+docs {
+  UUIDs are accepted and normalized (32 lower case hex).
+}

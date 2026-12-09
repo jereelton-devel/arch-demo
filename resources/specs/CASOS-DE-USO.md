@@ -45,7 +45,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
    | Cine Demo: back-office do cinema | `http://localhost:4300/admin/login` |
    | Mailpit (todos os e-mails enviados) | `http://localhost:8025` |
    | ROUTER (API) | `http://localhost:33001` |
-   | Spring Boot Admin (saúde dos serviços; login do Eureka `cinegate` / `1234567890-1111-2222-3411111-000001`) | `http://localhost:33001/admin` ou `http://localhost:33000/admin` |
+   | Spring Boot Admin (saúde dos serviços; usuário do operador `cinegate-admin` / `cinegate-admin-demo-0001`) | `http://localhost:33001/admin` ou `http://localhost:33000/admin` |
 
 3. Chaves do back-office, uma por cinema:
 
@@ -76,7 +76,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
 | [3. Usuário: vitrine](#3-usuário-vitrine) | UC-0014 a UC-0019 |
 | [4. Usuário: compra](#4-usuário-compra) | UC-0004, UC-0020 a UC-0032 |
 | [5. Cliente: operação do cinema](#5-cliente-operação-do-cinema) | UC-0033 a UC-0042 |
-| [6. Operador](#6-operador) | UC-0043 a UC-0046, UC-0068 |
+| [6. Operador](#6-operador) | UC-0043 a UC-0046, UC-0068, UC-0069 |
 | [7. Plataforma: integração, falhas e consistência](#7-plataforma-integração-falhas-e-consistência) | UC-0047 a UC-0056 |
 | [8. Plataforma: segurança e serviços de apoio](#8-plataforma-segurança-e-serviços-de-apoio) | UC-0057 a UC-0062 |
 | [9. Negócio da plataforma](#9-negócio-da-plataforma) | UC-0063 a UC-0067 |
@@ -1040,6 +1040,35 @@ Bruno 23 · Tela `evidencias/038/` e `evidencias/039/`.
 403 (no formulário, volta ao login com erro); o logout encerra a sessão; o CINEGATE-PARTNER-SIMULATOR não aparece
 (sistema externo do cinema).
 
+### UC-0069 - Operador rastreia uma transação pelo correlation-id
+
+- Quem chamou a plataforma (usuário, cinema, frontend ou script) informa o `X-Correlation-Id` da resposta
+  - toda resposta do ROUTER traz o id, inclusive as recusas (`401`, `403`, `500xx`) e os erros
+  - um parceiro ou frontend pode enviar o próprio id (32 hexadecimais ou UUID) e encontrar a transação dos dois lados
+- O operador procura o id nos logs e vê a transação em todos os serviços que participaram
+  - ROUTER (linha de acesso: método, path, status, tempo e Access-Code), serviços, chamadas entre eles e o simulador
+  - tarefas em segundo plano (avisos ao ORDER, repasse de eventos) levam o id de quem as criou; cada rodada de job
+    tem um id próprio
+
+**Situação:** ✅ spec 040. O id é próprio da plataforma, independente do Sleuth e do Zipkin. As telas dos frontends
+ainda não mostram o id nos erros (BACKLOG).
+**Cobertura:** `CorrelationIdTest` e `CorrelationIdFilterTest` (todos os serviços), `CorrelationIdEdgeFilterTest` e
+`CorsFilterTest` (ROUTER) · Bruno 24.
+
+**Como testar:**
+
+1. Faça uma chamada com um id seu:
+   `curl -s -D - -o /dev/null -H 'X-Correlation-Id: 0123456789abcdef0123456789abcdef' http://localhost:33001/huntercodexs/api/v1/cinegate/partners`
+   → a resposta traz o mesmo `X-Correlation-Id`.
+2. Procure o id nos logs: `grep -r 0123456789abcdef0123456789abcdef ~/logs/CINEGATE-*`.
+3. Faça uma compra pelo app (`http://localhost:4200`), copie o `X-Correlation-Id` da chamada `POST .../orders` nas
+   ferramentas do navegador (aba Rede) e procure-o nos logs: o ROUTER mostra uma linha de acesso para cada chamada da
+   transação (inclusive as chamadas entre os serviços), e os serviços que registraram algo nela (ex.: ORDER e
+   simulador) aparecem com o mesmo id.
+4. Bruno: `24 Correlation Id`.
+
+**Esperado:** o mesmo id na resposta e nos logs de todos os serviços da transação; id inválido trocado por um novo.
+
 ---
 
 ## 7. Plataforma: integração, falhas e consistência
@@ -1368,11 +1397,11 @@ Bruno 23 · Tela `evidencias/038/` e `evidencias/039/`.
 | 3. Usuário: vitrine | 6 | — | — |
 | 4. Usuário: compra | 11 | 2 | 1 |
 | 5. Cliente: operação do cinema | 8 | — | 2 |
-| 6. Operador | 1 | 2 | 2 |
+| 6. Operador | 2 | 2 | 2 |
 | 7. Plataforma: integração, falhas e consistência | 9 | — | 1 |
 | 8. Plataforma: segurança e serviços de apoio | 5 | — | 1 |
 | 9. Negócio da plataforma | — | — | 5 |
-| **Total (68)** | **45** | **5** | **18** |
+| **Total (69)** | **46** | **5** | **18** |
 
 Os 🕓 seguem a ordem do `ROADMAP.md`. O cadastro do cliente (UC-0001, UC-0005) e o console do operador (UC-0043 a
 UC-0046) são os próximos do bloco 1.

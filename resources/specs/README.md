@@ -40,6 +40,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 036 | [Vitrine do app do cliente: menu, cinemas por cidade, mídia e paginação](036-vitrine-do-app-do-cliente.md) | concluida | RF007, ajustes do usuário sobre a 014 |
 | 038 | [Spring Boot Admin no CINEGATE-DISCOVERY](038-spring-boot-admin.md) | concluida | RF013, IMPL017/035; prioridade 0 |
 | 039 | [Segurança do Admin, do Eureka e do acesso direto aos serviços](039-seguranca-do-admin-e-do-discovery.md) | concluida | RF011, IMPL015/033; prioridade 0 |
+| 040 | [Correlation-Id: rastreio de uma transação em todos os serviços](040-correlation-id.md) | concluida | RF013, IMPL017/031; prioridade 0 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste
 índice quando forem escritas.

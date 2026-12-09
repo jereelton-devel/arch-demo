@@ -1,0 +1,25 @@
+meta {
+  name: Id Of The Client Comes Back
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/partners
+  body: none
+  auth: none
+}
+
+headers {
+  X-Correlation-Id: 0123456789abcdef0123456789abcdef
+}
+
+tests {
+  test("the id sent by the client is the id of the transaction", function () {
+    expect(res.headers["x-correlation-id"]).to.equal("0123456789abcdef0123456789abcdef");
+  });
+}
+
+docs {
+  A partner or frontend that already has an id for its own transaction sends it and finds the same transaction on both sides.
+}

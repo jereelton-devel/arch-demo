@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.payment.event;
 
+import com.huntercodexs.cinegate.payment.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.payment.config.router.RouterClient;
 import com.huntercodexs.cinegate.payment.database.repository.PaymentRepository;
 import com.huntercodexs.cinegate.payment.dto.PaymentEventDto;
@@ -53,7 +54,7 @@ public class OrderNotifier {
     });
 
     public void notifyAsync(PaymentEventDto event) {
-        executor.execute(() -> notifyOrder(event));
+        executor.execute(CorrelationId.propagate(() -> notifyOrder(event))); /*keeps the correlation id of the caller (spec 040)*/
     }
 
     /** Returns true when CINEGATE-ORDER accepted the event. */

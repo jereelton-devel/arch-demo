@@ -34,10 +34,10 @@ import java.util.stream.Collectors;
 public class CorsFilter implements Filter {
 
     static final String ALLOWED_METHODS = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
-    static final String ALLOWED_HEADERS = "Authorization, Access-Code, Content-Type, Idempotency-Key";
+    static final String ALLOWED_HEADERS = "Authorization, Access-Code, Content-Type, Idempotency-Key, X-Correlation-Id";
     static final String MAX_AGE = "1800";
-    /*response headers the browser may read (spec 036: pagination of the order list)*/
-    static final String EXPOSED_HEADERS = "X-Total-Count, X-Page";
+    /*response headers the browser may read (spec 036: pagination of the order list; spec 040: correlation id)*/
+    static final String EXPOSED_HEADERS = "X-Total-Count, X-Page, X-Correlation-Id";
 
     private final Set<String> allowedOrigins;
 
@@ -50,7 +50,8 @@ public class CorsFilter implements Filter {
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilterRegistration() {
         FilterRegistrationBean<CorsFilter> registration = new FilterRegistrationBean<>(this);
-        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        /*right after the correlation id filter (spec 040), so a preflight also carries the id*/
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         registration.addUrlPatterns("/*");
         return registration;
     }

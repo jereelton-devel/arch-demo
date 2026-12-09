@@ -262,10 +262,16 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **SG2 — Serviços só na máquina local:** só o ROUTER fica exposto na rede; discovery, serviços e simulador
   escutam em `127.0.0.1` (em cluster: `NetworkPolicy`, spec 012). Nota de legenda ("só o ROUTER é alcançável de fora").
 
+### Correlation-id (spec 040)
+
+- [ ] **CI1 — `X-Correlation-Id` na borda:** primeiro passo do ROUTER (aceita ou gera o id, devolve em toda resposta,
+  linha de acesso) e o id seguindo em todas as setas entre serviços e até o simulador. Nota de legenda.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-08 | Spec 040: item CI1 (correlation-id na borda e nas chamadas); diagrama não alterado |
 | 2026-12-08 | Spec 039: itens SG1–SG2 (usuário do operador e rede do `/admin`; serviços só na máquina local); diagrama não alterado |
 | 2026-12-08 | Spec 038: itens SB1–SB2 (Spring Boot Admin no discovery, acesso pelo ROUTER em `/admin`); diagrama não alterado |
 | 2026-12-07 | Spec 036: itens VT1–VT3 (2º cinema no simulador, mídia carregada do site do cinema, endereço do cinema e pedidos paginados); diagrama não alterado |

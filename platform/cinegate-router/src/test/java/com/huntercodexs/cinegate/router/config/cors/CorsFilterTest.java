@@ -35,6 +35,8 @@ public class CorsFilterTest {
         assertEquals(APP, response.getHeader("Access-Control-Allow-Origin"));
         assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("Access-Code"));
         assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("Idempotency-Key"));
+        /*spec 040: the browser may send its own correlation id*/
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("X-Correlation-Id"));
         assertTrue(response.getHeader("Access-Control-Allow-Methods").contains("PUT"));
         /*not forwarded to Zuul (no Access-Code in a preflight)*/
         assertNull(chain.getRequest());
@@ -65,7 +67,7 @@ public class CorsFilterTest {
         assertEquals("Origin", response.getHeader("Vary"));
         assertSame(request, chain.getRequest());
         /*spec 036: the app reads the pagination headers of the order list*/
-        assertEquals("X-Total-Count, X-Page", response.getHeader("Access-Control-Expose-Headers"));
+        assertEquals("X-Total-Count, X-Page, X-Correlation-Id", response.getHeader("Access-Control-Expose-Headers"));
     }
 
     @Test

@@ -21990,6 +21990,171 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "24 Correlation Id",
+   "item": [
+    {
+     "name": "Id Is Returned On Every Response",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"refused by the router (no token) and still with the id\", function () {",
+         "  pm.response.to.have.status(401);",
+         "  pm.expect(/^[0-9a-f]{32}$/.test(pm.response.headers.get(\"x-correlation-id\"))).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "Without credentials the ROUTER refuses the call, and the response still has the id to look for in the logs."
+     },
+     "response": []
+    },
+    {
+     "name": "Id Of The Client Comes Back",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"the id sent by the client is the id of the transaction\", function () {",
+         "  pm.expect(pm.response.headers.get(\"x-correlation-id\")).to.eql(\"0123456789abcdef0123456789abcdef\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Correlation-Id",
+        "value": "0123456789abcdef0123456789abcdef",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "A partner or frontend that already has an id for its own transaction sends it and finds the same transaction on both sides."
+     },
+     "response": []
+    },
+    {
+     "name": "Uuid Of The Client Is Normalized",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"a UUID is accepted in lower case without the hyphens\", function () {",
+         "  pm.expect(pm.response.headers.get(\"x-correlation-id\")).to.eql(\"0123abcd89ab4def8123456789abcdef\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Correlation-Id",
+        "value": "0123ABCD-89AB-4DEF-8123-456789ABCDEF",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "UUIDs are accepted and normalized (32 lower case hex)."
+     },
+     "response": []
+    },
+    {
+     "name": "Invalid Id Is Replaced",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"an invalid id never goes further: a new one is used\", function () {",
+         "  pm.expect(pm.response.headers.get(\"x-correlation-id\")).to.not.eql(\"not-an-id\");",
+         "  pm.expect(/^[0-9a-f]{32}$/.test(pm.response.headers.get(\"x-correlation-id\"))).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "X-Correlation-Id",
+        "value": "not-an-id",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/partners",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "partners"
+       ]
+      },
+      "description": "Anything that is not 32 hex or a UUID is replaced by a new id; the value of the client is not forwarded to the services."
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [

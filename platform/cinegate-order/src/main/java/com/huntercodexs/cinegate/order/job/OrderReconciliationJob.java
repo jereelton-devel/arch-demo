@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.order.job;
 
+import com.huntercodexs.cinegate.order.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.order.client.PartnerIntegrationClient;
 import com.huntercodexs.cinegate.order.config.error.ApiError;
 import com.huntercodexs.cinegate.order.config.error.ApiException;
@@ -72,6 +73,11 @@ public class OrderReconciliationJob {
     @Scheduled(initialDelayString = "${order.reconcile-interval-ms:60000}",
             fixedDelayString = "${order.reconcile-interval-ms:60000}")
     public void run() {
+        /*each round is a new transaction with its own correlation id (spec 040)*/
+        CorrelationId.runAsNew(this::runRound);
+    }
+
+    void runRound() {
         if (!jobLock.tryLock(LOCK)) {
             return;
         }

@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.job;
 
+import com.huntercodexs.cinegate.partnersimulator.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.partnersimulator.service.ReservationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,11 @@ public class ReservationExpirationJob {
     @Scheduled(fixedDelayString = "${partner.expiration-job.interval-ms:30000}",
             initialDelayString = "${partner.expiration-job.interval-ms:30000}")
     public void run() {
+        /*each round is a new transaction with its own correlation id (spec 040)*/
+        CorrelationId.runAsNew(this::runRound);
+    }
+
+    void runRound() {
         int expired = 0;
         for (String code : service.dueReservationCodes()) {
             try {

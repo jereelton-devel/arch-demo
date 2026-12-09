@@ -21,7 +21,7 @@ Situação: **existente** (atende), **parcial** (existe base, falta completar), 
 | RF010 | Acessibilidade (legendas, audiodescrição, UI adaptada) | parcial | tipo de ingresso `PCD` e assentos `WHEELCHAIR`/`COMPANION` do parceiro (spec 003); no app, assentos com cor e ícone e nó próprio para leitor de tela (spec 014) | 008 (metadados) |
 | RF011 | Segurança (autenticação, criptografia, proteção) | parcial | OAuth2 + Access-Code + filtro do ROUTER; token amarrado ao client do Access-Code, identidade do cliente final (`X-Customer-Id`), senhas BCrypt com bloqueio por tentativas (spec 015); CPF da nota cifrado (AES-256-GCM) e mascarado, registro de acesso a dado pessoal, usuário MySQL por serviço (spec 016); Admin/Eureka com usuário do operador (BCrypt, CSRF, bloqueio) e serviços só na máquina local (spec 039) | 017 (direitos do titular), 006, 013 |
 | RF012 | Escalabilidade | parcial | Eureka/Ribbon, um banco por serviço | 012 |
-| RF013 | Monitoramento e manutenção | parcial | actuator (`health,info,metrics,prometheus`), Sleuth, Spring Boot Admin no DISCOVERY em `/admin` (spec 038) | 038 (Spring Boot Admin, concluída), 007 |
+| RF013 | Monitoramento e manutenção | parcial | actuator (`health,info,metrics,prometheus`), Sleuth, Spring Boot Admin no DISCOVERY em `/admin` (spec 038), correlation-id `X-Correlation-Id` em todos os serviços (spec 040) | 038 (Spring Boot Admin, concluída), 040 (correlation-id, concluída), 007 |
 | RF014 | Dispositivos móveis | não iniciado | — | BACKLOG (depois da 014) |
 | RF015 | Recomendação | não iniciado | — | BACKLOG |
 | RF016 | Análise de dados | não iniciado | — | BACKLOG (depois da 011) |
@@ -95,6 +95,7 @@ com a rota `/admin` do ROUTER órfã desde o commit inicial), não da evolução
 |---|---|---|---|---|---|
 | 0 | 038 | [Spring Boot Admin no CINEGATE-DISCOVERY](038-spring-boot-admin.md) (**concluída**, 2026-12-08) | Spring Boot Admin 2.0.x embutido no Eureka Server em `/admin`, acessado pelo ROUTER (`/admin/**` sem Access-Code, com o basic auth do Eureka), seguindo o desenho do `spring-boot-admin-demo` do usuário | IMPL017/035 (RF013) | — |
 | 0 | 039 | [Segurança do Admin, do Eureka e do acesso direto aos serviços](039-seguranca-do-admin-e-do-discovery.md) (**concluída**, 2026-12-08) | Usuário próprio do operador (BCrypt) separado da credencial de máquina, CSRF e bloqueio por tentativas no login, `/admin` do ROUTER só de redes permitidas (`50015`), serviços e discovery escutando só na máquina local (sem acesso direto pela rede), Swagger anunciando o ROUTER. HTTPS fica na 013 | IMPL015/033 (RF011) | 038 |
+| 0 | 040 | [Correlation-Id](040-correlation-id.md) (**concluída**, 2026-12-08) | `X-Correlation-Id` próprio (independente do Sleuth/Zipkin) em toda resposta do ROUTER, aceito do cliente quando válido, propagado a todos os serviços, threads, jobs e ao simulador, com uma linha de acesso por requisição no ROUTER | IMPL017/031 (RF013) | — |
 
 ### 1. Frontends funcionais (urgente, primeiro)
 

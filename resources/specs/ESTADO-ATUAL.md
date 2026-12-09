@@ -1,6 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-08 (spec 039, prioridade 0: segurança do Admin e do Eureka, com usuário do operador,
+- **Atualizado em:** 2026-12-08 (spec 040, prioridade 0: correlation-id `X-Correlation-Id` em toda resposta do
+  ROUTER e nos logs de todos os serviços; antes, a spec 039: segurança do Admin e do Eureka, com usuário do operador,
   CSRF, bloqueio por tentativas, `/admin` só de redes permitidas e serviços só na máquina local; antes, a spec 038:
   Spring Boot Admin embutido no CINEGATE-DISCOVERY em `/admin`, também pelo ROUTER; antes, em 2026-12-07, a spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
   cartaz e banner de mídia, paginação e um 2º cinema de demonstração no Rio de Janeiro; antes, a 034: Cine Demo em
@@ -27,6 +28,9 @@
   de redes locais/privadas, `50015`), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
   métricas; actuator limitado a `health,info,metrics,prometheus`; o link de cada serviço abre o Swagger dele pelo ROUTER). Endereços de todas as telas: README da raiz,
   "Acessos pelo navegador".
+- Correlation-id (spec 040): `X-Correlation-Id` em toda resposta do ROUTER (aceito do cliente se válido), repassado
+  entre os serviços, threads, jobs e o simulador, e no início de cada linha de log (`[correlationId]`); linha de acesso
+  por requisição no ROUTER. Próprio da plataforma, independente do Sleuth/Zipkin. README: "Como rastrear uma transação".
 - Rede local (spec 039): pelos scripts, só o ROUTER (`:33001`) aceita conexões de outros aparelhos; discovery,
   simulador e serviços escutam em `127.0.0.1` (`CINEGATE_BIND_ADDRESS`). O Swagger aberto pelo ROUTER anuncia o ROUTER
   como servidor (`ForwardedHeadersConfig` nos 8 serviços com Swagger).
@@ -103,11 +107,11 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-08, spec 039: 864 testes) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-08, spec 040: 1010 testes) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–23 em ordem) | asserts verdes (2026-12-08, spec 039: 352 requisições / 755 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–24 em ordem) | asserts verdes (2026-12-08, spec 040: 356 requisições / 759 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

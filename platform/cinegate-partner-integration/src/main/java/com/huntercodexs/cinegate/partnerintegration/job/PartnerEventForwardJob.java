@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnerintegration.job;
 
+import com.huntercodexs.cinegate.partnerintegration.config.correlation.CorrelationId;
 import com.huntercodexs.cinegate.partnerintegration.database.model.PartnerEventEntity;
 import com.huntercodexs.cinegate.partnerintegration.database.repository.PartnerEventRepository;
 import com.huntercodexs.cinegate.partnerintegration.domain.PartnerEventStatus;
@@ -44,6 +45,11 @@ public class PartnerEventForwardJob {
     @Scheduled(fixedDelayString = "${partner.events.forward-job.interval-ms:60000}",
             initialDelayString = "${partner.events.forward-job.interval-ms:60000}")
     public void run() {
+        /*each round is a new transaction with its own correlation id (spec 040)*/
+        CorrelationId.runAsNew(this::runRound);
+    }
+
+    void runRound() {
         if (!jobLock.tryLock(LOCK)) {
             return;
         }

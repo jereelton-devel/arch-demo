@@ -23,6 +23,7 @@ reserva de assentos no parceiro, pagamento (adquirente simulada), nota (emissor 
 - Requisitos
 - Como rodar localmente
 - Acessos pelo navegador
+- Como rastrear uma transação (correlation-id)
 - Como consumir as APIs
 - Collections (Bruno e Postman)
 - Testes e CI
@@ -294,6 +295,30 @@ na spec 007.
 **Sem tela:** CINEGATE-AUTHORIZATOR (OAuth2) e CINEGATE-RULES. Os serviços de porta aleatória mudam de porta a cada
 subida (veja a atual no Eureka); o acesso normal é sempre pelo ROUTER (`:33001`). Fora do navegador: MySQL
 (`localhost:3708`) e SMTP do Mailpit (`:1025`). Conferir tudo de uma vez: `resources/support/scripts/status.sh`.
+
+
+# Como rastrear uma transação (correlation-id)
+
+Toda resposta do ROUTER traz o header **`X-Correlation-Id`** (spec 040): 32 caracteres hexadecimais que identificam a
+transação em todos os serviços que participaram dela. O mesmo id aparece no início de cada linha de log
+(`[correlationId]`) do ROUTER, dos serviços, das chamadas entre eles, das tarefas em segundo plano e do simulador do
+parceiro. Cada rodada de job tem um id próprio.
+
+- **Enviar o próprio id** (opcional): `X-Correlation-Id: <32 hexadecimais>` ou um UUID. O ROUTER o mantém e o devolve
+  normalizado (minúsculo, sem hífens); valor inválido é trocado por um id novo.
+- **Achar a transação:** `grep -r <id> ~/logs/CINEGATE-*` (arquivos de `logging.file`).
+- **Linha de acesso do ROUTER:** uma por requisição, ex.
+  `[0123...cdef] INFO ... CorrelationIdEdgeFilter - POST /huntercodexs/api/v1/cinegate/orders 201 182ms access-code=APP-WEB`
+  (sem token, corpo nem query string; desligável com `ROUTER_ACCESS_LOG_ENABLED=false`). O status check que o ROUTER
+  faz antes de repassar também aparece, com o mesmo id.
+- Nos navegadores, o header é legível pelos frontends (CORS). O mecanismo é próprio da plataforma, independente do
+  Sleuth e do Zipkin.
+
+```bash
+curl -s -D - -o /dev/null -H 'X-Correlation-Id: 0123456789abcdef0123456789abcdef' \
+  http://localhost:33001/huntercodexs/api/v1/cinegate/partners | grep -i correlation
+grep -r 0123456789abcdef0123456789abcdef ~/logs/CINEGATE-*
+```
 
 
 # Como consumir as APIs

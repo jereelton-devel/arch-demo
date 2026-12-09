@@ -86,6 +86,8 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
 ## Dados e dependências
 - Banco `cinegate_partner_simulator`: `showtimes`, `ticket_types`, `seats`, `reservations`, `charges`.
 - Chama: ROUTER (token + webhook de eventos). Chamado por: PARTNER-INTEGRATION (conector `SIMULATOR`).
+- Correlation-id (spec 040): usa o `X-Correlation-Id` recebido (ou gera um) nos logs e o envia nas chamadas à
+  plataforma; o aviso de evento em segundo plano leva o id de quem o criou e cada rodada do job tem um id próprio.
 
 ## Jobs
 `ReservationExpirationJob` (30 s): expira reservas vencidas (e a cobrança pendente delas) e avisa a plataforma.

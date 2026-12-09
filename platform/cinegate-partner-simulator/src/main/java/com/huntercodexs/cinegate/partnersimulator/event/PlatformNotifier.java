@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.event;
 
+import com.huntercodexs.cinegate.partnersimulator.config.correlation.CorrelationId;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.Tenant;
@@ -134,7 +135,7 @@ public class PlatformNotifier {
             log.info("Platform notifications disabled, event not sent: " + event.getType() + " " + event.getEventId());
             return;
         }
-        executor.execute(() -> deliver(event));
+        executor.execute(CorrelationId.propagate(() -> deliver(event))); /*keeps the correlation id of the caller (spec 040)*/
     }
 
     /** Delivers the event with retries. Returns true when the platform accepted it (2xx). */

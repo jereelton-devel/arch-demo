@@ -1,0 +1,8 @@
+meta {
+  name: 24 Correlation Id
+  seq: 24
+}
+
+docs {
+  Spec 040: every response of the ROUTER carries X-Correlation-Id, the id of the transaction in the logs of every service that took part (grep it in ~/logs). A valid id sent by the client (32 hex or a UUID) is kept and comes back normalized; an invalid one is replaced. Read only: runs again without down -v.
+}
