@@ -1,0 +1,26 @@
+meta {
+  name: Logout Without Csrf Token Is Refused
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/logout
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{adminUsername}}
+  password: {{adminPassword}}
+}
+
+tests {
+  test("status 403: the logout form needs the CSRF token", function () {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  Spec 039 (R4): screens of the Admin need the CSRF token (XSRF-TOKEN cookie + field _csrf); a forged POST without it is refused before the login is checked.
+}

@@ -1,7 +1,8 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-08 (spec 038, prioridade 0: Spring Boot Admin embutido no CINEGATE-DISCOVERY em `/admin`,
-  também pelo ROUTER; antes, em 2026-12-07, a spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
+- **Atualizado em:** 2026-12-08 (spec 039, prioridade 0: segurança do Admin e do Eureka, com usuário do operador,
+  CSRF, bloqueio por tentativas, `/admin` só de redes permitidas e serviços só na máquina local; antes, a spec 038:
+  Spring Boot Admin embutido no CINEGATE-DISCOVERY em `/admin`, também pelo ROUTER; antes, em 2026-12-07, a spec 036 concluída: vitrine do app com menu, cidades, cinemas com endereço, filmes com
   cartaz e banner de mídia, paginação e um 2º cinema de demonstração no Rio de Janeiro; antes, a 034: Cine Demo em
   Angular, com o checkout do cartão e o banco simulado do PIX. Próxima spec: 035, console de operação; ROADMAP de
   2026-12-06: frontends funcionais 014 → 034 → 035 e o cadastro do cinema 029 (etapa 1) primeiro, depois negócio a partir
@@ -21,9 +22,14 @@
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
 - Monitoramento (spec 038): Spring Boot Admin 2.0.6 no CINEGATE-DISCOVERY (`http://localhost:33001/admin` pelo ROUTER
-  ou `:33000/admin`; tela de login do Admin com o usuário do Eureka e logout com sessão; basic auth para as máquinas), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
+  ou `:33000/admin`; tela de login do Admin com o usuário do operador `cinegate-admin` (BCrypt, CSRF, bloqueio após 5
+  erros) e logout com sessão; o usuário de máquina do Eureka só alcança `/eureka/**` e `/actuator/**`; pelo ROUTER, só
+  de redes locais/privadas, `50015`), com os serviços descobertos pelo Eureka (status, health com detalhes, info e
   métricas; actuator limitado a `health,info,metrics,prometheus`; o link de cada serviço abre o Swagger dele pelo ROUTER). Endereços de todas as telas: README da raiz,
   "Acessos pelo navegador".
+- Rede local (spec 039): pelos scripts, só o ROUTER (`:33001`) aceita conexões de outros aparelhos; discovery,
+  simulador e serviços escutam em `127.0.0.1` (`CINEGATE_BIND_ADDRESS`). O Swagger aberto pelo ROUTER anuncia o ROUTER
+  como servidor (`ForwardedHeadersConfig` nos 8 serviços com Swagger).
 - Ids públicos (spec 025): o id `AUTO_INCREMENT` de um registro não sai do banco do serviço; rotas, respostas,
   referências entre serviços, token do cliente (`customer:{publicId}`) e `X-Customer-Id` usam o `publicId` (UUID).
 - Compra em tempo real (specs 003 e 026): reserva de 10 min com `Idempotency-Key` → tipos de ingresso com preços do
@@ -97,11 +103,11 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-07, spec 036 concluída) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-08, spec 039: 864 testes) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–23 em ordem) | asserts verdes (2026-12-08, spec 038: 349 requisições / 750 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–23 em ordem) | asserts verdes (2026-12-08, spec 039: 352 requisições / 755 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

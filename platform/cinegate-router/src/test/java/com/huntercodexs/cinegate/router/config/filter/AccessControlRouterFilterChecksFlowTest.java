@@ -61,6 +61,7 @@ public class AccessControlRouterFilterChecksFlowTest {
         ReflectionTestUtils.setField(filter, "urlAuthorizator", ROUTER);
         ReflectionTestUtils.setField(filter, "basicAuthRequestCheckServiceStatus", "eureka:secret");
         ReflectionTestUtils.setField(filter, "statusCheckBaseUrl", ROUTER);
+        filter.setAdminAllowedNetworks("127.0.0.0/8,::1/128");
 
         serviceStatus(ResponseEntity.ok("alive"));
 

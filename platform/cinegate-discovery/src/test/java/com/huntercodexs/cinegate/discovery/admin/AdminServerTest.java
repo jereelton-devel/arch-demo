@@ -15,8 +15,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Spec 038: the Spring Boot Admin runs inside the Eureka Server under /admin (spring-boot-admin-demo design),
- * protected by the same basic auth as the Eureka, without changing the Eureka itself.
+ * Spec 038: the Spring Boot Admin runs inside the Eureka Server under /admin (spring-boot-admin-demo design), without
+ * changing the Eureka itself. Spec 039: only the human user of the operator opens it; the machine user gets 403.
  */
 @RunWith(SpringRunner.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -36,7 +36,12 @@ public class AdminServerTest {
     @Autowired
     private ServiceInstanceConverter converter;
 
+    /*demo operator of application.properties (cinegate.admin.*)*/
     private TestRestTemplate logged() {
+        return rest.withBasicAuth("cinegate-admin", "cinegate-admin-demo-0001");
+    }
+
+    private TestRestTemplate machine() {
         return rest.withBasicAuth("test-user", "test-password");
     }
 
@@ -44,8 +49,17 @@ public class AdminServerTest {
     public void adminWithoutCredentialIsUnauthorized() {
         assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/admin", String.class).getStatusCode());
         assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/admin/applications", String.class).getStatusCode());
-        assertEquals(HttpStatus.UNAUTHORIZED, rest.withBasicAuth("test-user", "wrong")
+        assertEquals(HttpStatus.UNAUTHORIZED, rest.withBasicAuth("cinegate-admin", "wrong")
                 .getForEntity("/admin", String.class).getStatusCode());
+    }
+
+    @Test
+    public void machineUserDoesNotOpenTheAdminNorTheEurekaDashboard() {
+        assertEquals(HttpStatus.FORBIDDEN, machine().getForEntity("/admin", String.class).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, machine().getForEntity("/admin/applications", String.class).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, machine().getForEntity("/", String.class).getStatusCode());
+        assertEquals(HttpStatus.OK, machine().getForEntity("/eureka/apps", String.class).getStatusCode());
+        assertEquals(HttpStatus.OK, machine().getForEntity("/actuator/health", String.class).getStatusCode());
     }
 
     @Test
@@ -71,6 +85,7 @@ public class AdminServerTest {
 
     @Test
     public void eurekaKeepsWorkingNextToTheAdmin() {
+        assertEquals(HttpStatus.OK, machine().getForEntity("/eureka/apps", String.class).getStatusCode());
         assertEquals(HttpStatus.OK, logged().getForEntity("/eureka/apps", String.class).getStatusCode());
         ResponseEntity<String> dashboard = logged().getForEntity("/", String.class);
         assertEquals(HttpStatus.OK, dashboard.getStatusCode());

@@ -21629,7 +21629,7 @@
        "script": {
         "type": "text/javascript",
         "exec": [
-         "pm.test(\"status 401: the discovery asks for the Eureka login\", function () {",
+         "pm.test(\"status 401: the discovery asks for the login of the operator\", function () {",
          "  pm.response.to.have.status(401);",
          "});"
         ]
@@ -21648,7 +21648,7 @@
         "admin"
        ]
       },
-      "description": "Through the ROUTER without the basic auth: the ROUTER forwards (no Access-Code needed) and the discovery answers 401."
+      "description": "Through the ROUTER without credentials: the ROUTER forwards (no Access-Code needed, local or private network) and the discovery answers 401 (a browser goes to the login page of the Admin)."
      },
      "response": []
     },
@@ -21688,12 +21688,12 @@
        "basic": [
         {
          "key": "username",
-         "value": "{{eurekaUsername}}",
+         "value": "{{adminUsername}}",
          "type": "string"
         },
         {
          "key": "password",
-         "value": "{{eurekaPassword}}",
+         "value": "{{adminPassword}}",
          "type": "string"
         }
        ]
@@ -21753,12 +21753,12 @@
        "basic": [
         {
          "key": "username",
-         "value": "{{eurekaUsername}}",
+         "value": "{{adminUsername}}",
          "type": "string"
         },
         {
          "key": "password",
-         "value": "{{eurekaPassword}}",
+         "value": "{{adminPassword}}",
          "type": "string"
         }
        ]
@@ -21803,12 +21803,12 @@
        "basic": [
         {
          "key": "username",
-         "value": "{{eurekaUsername}}",
+         "value": "{{adminUsername}}",
          "type": "string"
         },
         {
          "key": "password",
-         "value": "{{eurekaPassword}}",
+         "value": "{{adminPassword}}",
          "type": "string"
         }
        ]
@@ -21845,6 +21845,147 @@
        ]
       },
       "description": "Only /admin and /admin/... are the Admin shortcut; any other path goes through the status check, Access-Code and token of the ROUTER."
+     },
+     "response": []
+    },
+    {
+     "name": "Machine User Is Forbidden In The Admin",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403: the machine user only reaches the Eureka and the actuator\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/admin/applications",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "applications"
+       ]
+      },
+      "description": "Spec 039 (R2): the credential of the services (eureka.security.login) no longer opens the Admin nor the Eureka dashboard.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{eurekaUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{eurekaPassword}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Eureka Keeps The Machine User",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200: the services keep registering with the machine user\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{discoveryUrl}}/eureka/apps",
+       "host": [
+        "{{discoveryUrl}}"
+       ],
+       "path": [
+        "eureka",
+        "apps"
+       ]
+      },
+      "description": "Spec 039 (R2): /eureka/** with the machine user, as the Eureka clients of the services do. Direct on the discovery, which only listens on the local machine (R8).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{eurekaUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{eurekaPassword}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Logout Without Csrf Token Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 403: the logout form needs the CSRF token\", function () {",
+         "  pm.response.to.have.status(403);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/admin/logout",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "admin",
+        "logout"
+       ]
+      },
+      "description": "Spec 039 (R4): screens of the Admin need the CSRF token (XSRF-TOKEN cookie + field _csrf); a forged POST without it is refused before the login is checked.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{adminUsername}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{adminPassword}}",
+         "type": "string"
+        }
+       ]
+      }
      },
      "response": []
     }
@@ -21947,6 +22088,14 @@
   {
    "key": "eurekaPassword",
    "value": "1234567890-1111-2222-3411111-000001"
+  },
+  {
+   "key": "adminUsername",
+   "value": "cinegate-admin"
+  },
+  {
+   "key": "adminPassword",
+   "value": "cinegate-admin-demo-0001"
   },
   {
    "key": "accessToken",

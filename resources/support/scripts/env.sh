@@ -16,6 +16,29 @@ MVN="${MVN:-${ROOT_DIR}/mvnw}"
 # Heap limited per JVM: there are 13 processes; without a limit the machine runs out of memory and the kernel kills processes.
 JAVA_OPTS="${JAVA_OPTS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC}"
 
+# Network (spec 039): only the ROUTER (the entry point) listens on every interface; the other services and the discovery
+# listen only on this machine and register in Eureka with this address, so nobody on the network reaches a service
+# without the ROUTER. CINEGATE_BIND_ADDRESS=0.0.0.0 opens them again (on purpose, e.g. to debug from another machine).
+CINEGATE_BIND_ADDRESS="${CINEGATE_BIND_ADDRESS:-127.0.0.1}"
+PUBLIC_SERVICES=(cinegate-router)
+
+# JVM options of a service: JAVA_OPTS plus the listen address (not for the public services). "ipAddress" in camel
+# case: the Eureka client of Finchley reads this exact name when it builds the health URL of a fixed-port service.
+service_java_opts() {
+  local service="$1" public
+  for public in "${PUBLIC_SERVICES[@]}"; do
+    if [ "${service}" = "${public}" ]; then
+      echo "${JAVA_OPTS}"
+      return
+    fi
+  done
+  if [ "${CINEGATE_BIND_ADDRESS}" = "0.0.0.0" ]; then
+    echo "${JAVA_OPTS}"
+  else
+    echo "${JAVA_OPTS} -Dserver.address=${CINEGATE_BIND_ADDRESS} -Deureka.instance.ipAddress=${CINEGATE_BIND_ADDRESS}"
+  fi
+}
+
 # Eureka (same demo defaults as the application.properties)
 EUREKA_USERNAME="${EUREKA_USERNAME:-cinegate}"
 EUREKA_PASSWORD="${EUREKA_PASSWORD:-1234567890-1111-2222-3411111-000001}"

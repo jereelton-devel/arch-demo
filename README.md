@@ -258,14 +258,21 @@ Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demon
 | Cine Demo: site, checkout do cartão e banco PIX | http://localhost:4300 | — |
 | Cine Demo: back-office | http://localhost:4300/admin/login | Chave `cine-demo-api-key-0001` (Cine Demo, São Paulo) ou `cine-centro-api-key-0001` (Cine Demo Centro, Rio de Janeiro) |
 | Mailpit (todos os e-mails enviados) | http://localhost:8025 | — |
-| Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER) ou http://localhost:33000/admin (direto) | Tela de login do Admin com o mesmo usuário e senha do Eureka (linha abaixo); o "Logout" do menu encerra a sessão |
-| Eureka (serviços registrados e porta de cada um) | http://localhost:33000 | Usuário `cinegate`, senha `1234567890-1111-2222-3411111-000001` (`EUREKA_USERNAME`/`EUREKA_PASSWORD`). No navegador, o login é a tela do Admin (a mesma sessão abre o painel do Eureka); clientes e scripts usam basic auth |
-| Eureka: registro em XML (todos ou um serviço) | http://localhost:33000/eureka/apps e http://localhost:33000/eureka/apps/CINEGATE-USERS | Login do Eureka. `/eureka/` sozinho é a base da API REST dos clientes e responde 404 |
+| Spring Boot Admin (status, health, info e métricas de cada serviço) | http://localhost:33001/admin (pelo ROUTER, só da rede local ou privada) ou http://localhost:33000/admin (direto, só nesta máquina) | Usuário do operador `cinegate-admin`, senha `cinegate-admin-demo-0001` (`ADMIN_USERNAME`/`ADMIN_PASSWORD_HASH`, hash BCrypt), na tela de login do Admin; o "Logout" do menu encerra a sessão. 5 senhas erradas bloqueiam o login por 15 min |
+| Eureka (serviços registrados e porta de cada um) | http://localhost:33000 (só nesta máquina) | No navegador, o usuário do operador (linha acima; a mesma sessão abre o Admin e o painel do Eureka) |
+| Eureka: registro em XML (todos ou um serviço) | http://localhost:33000/eureka/apps e http://localhost:33000/eureka/apps/CINEGATE-USERS | Operador ou o usuário de máquina dos serviços: `cinegate`, senha `1234567890-1111-2222-3411111-000001` (`EUREKA_USERNAME`/`EUREKA_PASSWORD`), que só alcança `/eureka/**` e `/actuator/**` (no Admin e no painel, 403). `/eureka/` sozinho é a base da API REST dos clientes e responde 404 |
 | Saúde do ROUTER (Eureka, banco, Hystrix) | http://localhost:33001/actuator/health | — |
 
 O Spring Boot Admin (spec 038) roda dentro do CINEGATE-DISCOVERY e descobre os serviços pelo Eureka. Como o actuator
 dos serviços expõe só `health`, `info`, `metrics` e `prometheus`, as abas de env, loggers e threads ficam vazias.
-O CINEGATE-PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka).
+O CINEGATE-PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka). O link de cada serviço na
+lista abre o Swagger dele pelo ROUTER.
+
+**Rede (spec 039):** pelos scripts, só o ROUTER (`:33001`) aceita conexões de outros aparelhos; o discovery, o
+simulador e os serviços escutam só nesta máquina (`127.0.0.1`), então ninguém na rede chama um serviço sem passar pelo
+ROUTER. Para abrir de propósito (ex.: depurar de outra máquina): `CINEGATE_BIND_ADDRESS=0.0.0.0` antes do
+`start-all.sh`. O `/admin` pelo ROUTER só atende a rede local e as redes privadas (`ROUTER_ADMIN_ALLOWED_NETWORKS`;
+de fora: 403, código `50015`).
 O painel se atualiza ao vivo também pelo ROUTER (eventos SSE repassados pelo `EventStreamResponseFilter`). Prometheus e Grafana estão
 na spec 007.
 
@@ -373,7 +380,7 @@ Erros:
   `50008` = path inválido, `50009` = rota não permitida para o Access-Code (403), `50010` = cliente enviou
   `X-Partner-Code` (400), `50011` = rota `/internal/` com Access-Code não interno (403), `50012` = cliente enviou
   `X-Customer-Id` (400), `50013` = rota exige cliente logado (401), `50014` = token de outro client que não o do
-  Access-Code (401).
+  Access-Code (401), `50015` = `/admin` (Spring Boot Admin) fora das redes permitidas (403, spec 039).
 - **Serviços**: `{"errorCode": <int>, "message": "..."}`. Faixas: POSTAL-CODE `10–180`, USERS `2000–2099`,
   USER-ADDRESSES `3000–3099`, MAILER `4000–4099`, ORDER `5000–5099`, PAYMENT `6000–6099`, INVOICE `7000–7099`,
   PARTNER-INTEGRATION `8000–8099`, PARTNER-SIMULATOR `9000–9099`, AUTHORIZATOR `10000–10099` (só nas rotas

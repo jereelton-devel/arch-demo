@@ -1,0 +1,26 @@
+meta {
+  name: Eureka Keeps The Machine User
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{discoveryUrl}}/eureka/apps
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{eurekaUsername}}
+  password: {{eurekaPassword}}
+}
+
+tests {
+  test("status 200: the services keep registering with the machine user", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Spec 039 (R2): /eureka/** with the machine user, as the Eureka clients of the services do. Direct on the discovery, which only listens on the local machine (R8).
+}

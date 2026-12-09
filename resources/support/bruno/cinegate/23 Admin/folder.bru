@@ -4,5 +4,5 @@ meta {
 }
 
 docs {
-  Spec 038: Spring Boot Admin embedded in the CINEGATE-DISCOVERY under /admin (spring-boot-admin-demo design). Through the ROUTER (/admin/**, no Access-Code or token) and directly on the discovery, always with the basic auth of the Eureka. The Admin finds the applications in the Eureka registry. Read only: runs again without down -v.
+  Spec 038: Spring Boot Admin embedded in the CINEGATE-DISCOVERY under /admin (spring-boot-admin-demo design). Through the ROUTER (/admin/**, no Access-Code or token) and directly on the discovery, with the user of the operator (adminUsername, spec 039); the machine user of the Eureka gets 403. Through the ROUTER only from the local or private networks (other networks: 403, code 50015). Screens with CSRF token: a POST without it gets 403. The Admin finds the applications in the Eureka registry. Read only: runs again without down -v.
 }

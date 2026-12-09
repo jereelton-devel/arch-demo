@@ -20,7 +20,9 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
    `api.prefix=/huntercodexs/api/v1/cinegate` (prefixo único, spec 020; os controllers mapeiam o recurso, ex.: `${api.prefix}/tickets`), banco `cinegate_<nome>` com o usuário próprio
    (`${DB_USERNAME:cinegate_<nome>}` / `${DB_PASSWORD:cinegate_<nome>_pwd}`, spec 016), bloco Eureka/actuator igual
    aos serviços novos, springdoc (`/huntercodexs/api/v1/cinegate/docs/cinegate-<nome>/swagger-ui` e `/api-docs/cinegate-<nome>`).
-   Inclua o serviço em `cinegate.admin.documented-services` do discovery (link do Swagger no Spring Boot Admin, spec 038).
+   Inclua o serviço em `cinegate.admin.documented-services` do discovery (link do Swagger no Spring Boot Admin, spec 038)
+   e copie `config/web/ForwardedHeadersConfig` (+ teste) do `cinegate-users`, para o Swagger anunciar o ROUTER (spec 039).
+   O `env.sh` já faz o serviço escutar só em `127.0.0.1`; não o coloque em `PUBLIC_SERVICES`.
 3. `src/main/resources/database.sql` (DDL InnoDB) e o banco no mapa de
    `resources/support/docker/mysql/init/00-cinegate.sh`. Volumes existentes não recebem o seed, por isso
    `ddl-auto=update` cria as tabelas. O usuário do banco vem do `01-cinegate-users.sh` (todo banco `cinegate_*`; em volume

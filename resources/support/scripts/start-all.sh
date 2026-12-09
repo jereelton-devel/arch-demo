@@ -23,7 +23,7 @@ start_service() {
   fi
   echo "  starting ${service}"
   # shellcheck disable=SC2086
-  nohup "${JAVA_BIN}" ${JAVA_OPTS} -jar "${jar}" > "${LOG_DIR}/${service}.out" 2>&1 &
+  nohup "${JAVA_BIN}" $(service_java_opts "${service}") -jar "${jar}" > "${LOG_DIR}/${service}.out" 2>&1 &
   echo $! > "$(pid_file "${service}")"
 }
 

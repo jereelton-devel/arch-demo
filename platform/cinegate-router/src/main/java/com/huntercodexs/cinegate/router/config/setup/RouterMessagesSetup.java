@@ -83,7 +83,12 @@ public enum RouterMessagesSetup {
     SERVICE_TOKEN_CLIENT_MISMATCH_ERROR(
             HttpStatus.UNAUTHORIZED,
             50014,
-            "access token does not belong to the client of this access code");
+            "access token does not belong to the client of this access code"),
+
+    SERVICE_ADMIN_NETWORK_ERROR(
+            HttpStatus.FORBIDDEN,
+            50015,
+            "admin not allowed from this network");
 
     public HttpStatus httpStatus;
     public int code;

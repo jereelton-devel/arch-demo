@@ -49,6 +49,7 @@ public class AccessControlRouterFilterFlowTest {
         ReflectionTestUtils.setField(filter, "urlAuthorizator", "http://localhost:33001");
         ReflectionTestUtils.setField(filter, "basicAuthRequestCheckServiceStatus", "user:pass");
         ReflectionTestUtils.setField(filter, "statusCheckBaseUrl", "http://localhost:33001");
+        filter.setAdminAllowedNetworks("127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16");
 
         when(restTemplate.exchange(endsWith("/cinegate-status"), eq(HttpMethod.GET), any(HttpEntity.class),
                 eq(String.class))).thenReturn(ResponseEntity.ok("alive"));
@@ -78,7 +79,13 @@ public class AccessControlRouterFilterFlowTest {
     }
 
     private RequestContext call(String method, String path, String accessCode, String token, String... headers) {
+        return callFrom("127.0.0.1", method, path, accessCode, token, headers);
+    }
+
+    private RequestContext callFrom(String remoteAddr, String method, String path, String accessCode, String token,
+                                    String... headers) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+        request.setRemoteAddr(remoteAddr);
         request.setServerName("localhost");
         request.setServerPort(33001);
         if (accessCode != null) {
@@ -234,5 +241,40 @@ public class AccessControlRouterFilterFlowTest {
     public void pathThatOnlyStartsWithAdminIsNotTheShortcut() {
         RequestContext ctx = call("GET", "/administrator", null, null);
         assertFalse(ctx.sendZuulResponse());
+    }
+
+    /*Spec 039 (R6): the Admin only from the allowed networks, by the address of the connection*/
+    @Test
+    public void springBootAdminIsForwardedFromAPrivateNetwork() {
+        assertTrue(callFrom("192.168.15.26", "GET", "/admin/applications", null, null).sendZuulResponse());
+        assertTrue(callFrom("::1", "GET", "/admin", null, null).sendZuulResponse());
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void springBootAdminFromAnotherNetworkIsForbidden() {
+        RequestContext ctx = callFrom("203.0.113.9", "GET", "/admin", null, null);
+        assertRejected(ctx, 403, 50015);
+        assertTrue(ctx.getResponseBody(), ctx.getResponseBody().contains("admin not allowed from this network"));
+        verifyZeroInteractions(repository, restTemplate);
+    }
+
+    @Test
+    public void xForwardedForOfTheClientIsNotTrusted() {
+        assertRejected(callFrom("203.0.113.9", "GET", "/admin/applications", null, null,
+                "X-Forwarded-For", "127.0.0.1"), 403, 50015);
+    }
+
+    @Test
+    public void withoutAllowedNetworksTheAdminIsClosed() {
+        filter.setAdminAllowedNetworks("");
+        assertRejected(call("GET", "/admin", null, null), 403, 50015);
+    }
+
+    @Test
+    public void otherRoutesDoNotDependOnTheAdminNetworks() {
+        RequestContext ctx = callFrom("203.0.113.9", "GET",
+                "/huntercodexs/api/v1/cinegate/docs/cinegate-order/swagger-ui/index.html", null, null);
+        assertTrue(ctx.sendZuulResponse());
     }
 }

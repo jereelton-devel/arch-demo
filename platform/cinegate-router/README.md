@@ -23,7 +23,9 @@ que só requisições com Access-Code e token válidos, nas rotas permitidas, ch
   5. injeta `X-Partner-Code` (parceiro) e `X-Customer-Id` (cliente logado) e rejeita esses headers vindos do cliente
      (`50010`, `50012`).
 - `/admin/**` → Spring Boot Admin do CINEGATE-DISCOVERY (spec 038): atalho no filtro, sem Access-Code, token nem status
-  check; a proteção é o login do discovery (tela de login do Admin no navegador, basic auth para scripts; mesmo usuário do Eureka). Só `/admin` e `/admin/...` (ex.:
+  check; a proteção é o login do discovery (usuário do operador, spec 039). Só das redes de
+  `router.admin.allowed-networks` (CIDR, IP da conexão; `X-Forwarded-For` do cliente é ignorado; padrão: loopback e
+  redes privadas, env `ROUTER_ADMIN_ALLOWED_NETWORKS`); de fora, 403 `50015` (spec 039). Só `/admin` e `/admin/...` (ex.:
   `/administrator` segue o fluxo normal) e com as mesmas proteções de path (`50008`).
 - `EventStreamResponseFilter` (spec 038), filtro `post` logo antes do `SendResponseFilter` do Zuul: em respostas
   `text/event-stream` (Server-Sent Events, como as atualizações ao vivo do Spring Boot Admin) envia os headers na hora
@@ -43,15 +45,18 @@ interna, único em `/internal/`), `APP-WEB` (app do cliente final; anônimo tamb
 
 ## Erros
 Corpo `{"code", "message"}` (formato legado): `50001`–`50007` (status do serviço, token, Access-Code) e
-`50008`–`50014` (regras acima).
+`50008`–`50015` (regras acima).
 
 ## Testes
-87 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
-`/admin`, spec 038); o `CorsFilter` (`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços
+101 testes: o `run()` completo do filtro com `RestTemplate` e a tabela de Access-Code mockados (inclusive o atalho
+`/admin`, spec 038, e a rede permitida, spec 039); `AllowedNetworksTest` (CIDR IPv4/IPv6, só IP literal, entrada
+inválida falha na subida); o `CorsFilter` (`CorsFilterTest`: preflight permitido e negado, headers CORS dos serviços
 descartados); o `EventStreamResponseFilter` (`EventStreamResponseFilterTest`: headers enviados antes do primeiro
 evento e `flush` a cada leitura, numa resposta que só entrega ao cliente no `flush`, como o Tomcat).
 
 ## Pontos de atenção
+- Pelos scripts locais, o ROUTER é o único processo que escuta em todas as interfaces (spec 039); os serviços escutam
+  em `127.0.0.1` e se registram no Eureka com esse endereço.
 - Zuul e Spring Cloud Finchley.M9 estão fora de suporte; a spec 004 (caminho A) mantém o Zuul (Hoxton).
 - Cada requisição faz duas chamadas extras (status check + `check_token`): custo de latência; a spec 006 (JWT) troca
   o `check_token` por validação local.

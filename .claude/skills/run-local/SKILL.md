@@ -53,6 +53,10 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   a plataforma no ar e registrar na spec (capturas em `resources/specs/evidencias/<spec>/`).
 
 ## Diagnóstico
+- Rede (spec 039): só o ROUTER (`:33001`) responde pelo IP da rede; discovery, simulador e serviços só em
+  `127.0.0.1` (`CINEGATE_BIND_ADDRESS=0.0.0.0` reabre). Spring Boot Admin e painel do Eureka: usuário do operador
+  `cinegate-admin` / `cinegate-admin-demo-0001`; o usuário `cinegate` do Eureka recebe 403 nas telas. Login bloqueado
+  (5 erros em 15 min, por usuário + IP): espere 15 min ou reinicie o discovery.
 - App sem dados ou "Sem conexão": confira o ROUTER no ar e o CORS (`curl -X OPTIONS -H 'Origin: http://localhost:4200'
   -H 'Access-Control-Request-Method: GET' .../partners` → 200 com `Access-Control-Allow-Origin`); outra porta exige
   `ROUTER_CORS_ALLOWED_ORIGINS`. Resposta com dois `Access-Control-Allow-Origin` = algum caminho fora do `CorsFilter`.

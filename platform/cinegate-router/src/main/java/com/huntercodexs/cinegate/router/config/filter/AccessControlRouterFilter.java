@@ -45,6 +45,14 @@ public class AccessControlRouterFilter extends ZuulFilter {
     @Value("${router.status-check.base-url}")
     private String statusCheckBaseUrl;
 
+    /*Spec 039 (R6): networks allowed to reach the Spring Boot Admin through the router (router.admin.allowed-networks)*/
+    private AllowedNetworks adminAllowedNetworks;
+
+    @Value("${router.admin.allowed-networks}")
+    public void setAdminAllowedNetworks(String adminAllowedNetworks) {
+        this.adminAllowedNetworks = AllowedNetworks.parse(adminAllowedNetworks);
+    }
+
     @Autowired
     RestTemplate restTemplate;
 
@@ -90,7 +98,8 @@ public class AccessControlRouterFilter extends ZuulFilter {
     }
 
     /*Spring Boot Admin embedded in the CINEGATE-DISCOVERY (spec 038, zuul.routes.admin): /admin and /admin/... only,
-    protected by the basic auth of the discovery (the same login as the Eureka), not by Access-Code/token*/
+    protected by the login of the discovery (operator user, spec 039), not by Access-Code/token, and only from the
+    allowed networks*/
     private static final Pattern ADMIN_PATH = Pattern.compile("^/admin(/.*)?$");
 
     static boolean isAdminPath(String path) {
@@ -140,8 +149,13 @@ public class AccessControlRouterFilter extends ZuulFilter {
             return null;
         }
 
-        /*Spring Boot Admin (spec 038): the discovery asks for its own basic auth*/
+        /*Spring Boot Admin (spec 038): the discovery asks for its own login; only from the allowed networks (spec 039).
+        The address is the one of the connection: an X-Forwarded-For sent by the client is not trusted*/
         if (isAdminPath(path)) {
+            if (adminAllowedNetworks == null || !adminAllowedNetworks.allows(ctx.getRequest().getRemoteAddr())) {
+                log.warn("Admin refused for the address {}", ctx.getRequest().getRemoteAddr());
+                return rejectRequest(ctx, SERVICE_ADMIN_NETWORK_ERROR);
+            }
             /*forwarding to the discovery*/
             ctx.setSendZuulResponse(true);
             return null;

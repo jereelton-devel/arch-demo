@@ -1,0 +1,26 @@
+meta {
+  name: Machine User Is Forbidden In The Admin
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/applications
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{eurekaUsername}}
+  password: {{eurekaPassword}}
+}
+
+tests {
+  test("status 403: the machine user only reaches the Eureka and the actuator", function () {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  Spec 039 (R2): the credential of the services (eureka.security.login) no longer opens the Admin nor the Eureka dashboard.
+}

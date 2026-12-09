@@ -11,11 +11,11 @@ get {
 }
 
 tests {
-  test("status 401: the discovery asks for the Eureka login", function () {
+  test("status 401: the discovery asks for the login of the operator", function () {
     expect(res.status).to.equal(401);
   });
 }
 
 docs {
-  Through the ROUTER without the basic auth: the ROUTER forwards (no Access-Code needed) and the discovery answers 401.
+  Through the ROUTER without credentials: the ROUTER forwards (no Access-Code needed, local or private network) and the discovery answers 401 (a browser goes to the login page of the Admin).
 }

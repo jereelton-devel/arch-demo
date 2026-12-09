@@ -25,7 +25,7 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 
 | Serviço | Porta | Banco (MySQL :3708) | Papel |
 |---|---|---|---|
-| CINEGATE-DISCOVERY | 33000 | — | Eureka Server (basic auth) + Spring Boot Admin 2.0.6 em `/admin` (spec 038; também pelo ROUTER, sem Access-Code) |
+| CINEGATE-DISCOVERY | 33000 | — | Eureka Server (basic auth do usuário de máquina) + Spring Boot Admin 2.0.6 em `/admin` (spec 038; usuário do operador `cinegate.admin.*` com BCrypt, CSRF e bloqueio por tentativas, spec 039; também pelo ROUTER, sem Access-Code, só de redes permitidas) |
 | CINEGATE-ROUTER | 33001 | `cinegate_router` | Zuul + `AccessControlRouterFilter` (path, status do serviço, Access-Code, check_token) |
 | CINEGATE-AUTHORIZATOR | aleatória | `cinegate_authorizator` | OAuth2 (token, refresh, check_token); JdbcTokenStore; credenciais do cliente final (spec 015) |
 | CINEGATE-RULES | aleatória | `cinegate_rules` | Regras (`/check-rules`) |
@@ -229,7 +229,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   próximo serviço: 13000–13099).
   ROUTER: `50008` path inválido, `50009` rota não permitida para o Access-Code, `50010` cliente enviou `X-Partner-Code`,
   `50011` rota `/internal/` com Access-Code não interno, `50012` cliente enviou `X-Customer-Id`, `50013` rota exige
-  cliente logado, `50014` token de outro client que não o do Access-Code.
+  cliente logado, `50014` token de outro client que não o do Access-Code, `50015` `/admin` fora das redes permitidas
+  (`router.admin.allowed-networks`, spec 039).
 - **Conta de serviço interna:** jobs e callbacks entre serviços (sem usuário) usam o client OAuth2 `cinegate_internal`
   (`client_credentials`) + Access-Code `SYS-INTERNAL` (`internalAccess=1`) via `InternalTokenProvider`. O
   `RouterClient.exchange` repassa o token do usuário e cai na conta interna se não houver (ou se a requisição for de
@@ -322,6 +323,9 @@ resources/support/        # docker, scripts, bruno, postman, .run (runtime, igno
   no bloco 1; o backend segue na stack atual. **Exceção (2026-12-08, prioridade 0):** o Spring Boot Admin 2.0.6
   embutido no CINEGATE-DISCOVERY (spec 038), por ser parte do desenho original da plataforma. Dependências novas de uma spec de negócio
   usam versões compatíveis com a stack atual (Java 8, Boot 2.0.1).
+- **Rede local (spec 039):** pelos scripts, só o ROUTER escuta em todas as interfaces; os demais (discovery, simulador e
+  serviços) escutam em `127.0.0.1` e se registram no Eureka com esse endereço (`service_java_opts` em `env.sh`). Não
+  exponha serviço novo na rede: ele entra nessa regra sozinho. Em cluster, o equivalente é a `NetworkPolicy` (spec 012).
 - Os scripts sobem 13 JVMs com heap limitado (`JAVA_OPTS` em `resources/support/scripts/env.sh`); sem o limite a
   máquina fica sem memória e o sistema mata processos. Consumo medido (~5,4 GB) e perfis de máquina:
   `resources/planning/requisitos-de-hardware.md`.

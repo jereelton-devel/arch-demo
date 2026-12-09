@@ -1008,20 +1008,24 @@ Bruno 14.
 
 ### UC-0068 - Operador monitora a saúde dos serviços
 
-- O operador abre o Spring Boot Admin e entra pela tela de login dele (usuário e senha do Eureka)
-  - pelo ROUTER (`/admin`, sem Access-Code nem token) ou direto no discovery (`:33000/admin`)
+- O operador abre o Spring Boot Admin e entra pela tela de login dele com o usuário do operador (`cinegate-admin`)
+  - pelo ROUTER (`/admin`, sem Access-Code nem token, só da rede local ou privada) ou direto no discovery
+    (`:33000/admin`, só na própria máquina)
+- O usuário de máquina do Eureka não abre o painel (403); 5 senhas erradas bloqueiam o login por 15 min
 - O operador vê todos os serviços registrados no Eureka, com o status de cada um
 - O operador abre um serviço e vê a saúde com detalhes (banco, disco, Eureka), as informações e as métricas
 - O link do serviço na lista abre o Swagger dele pelo ROUTER (sem Swagger: o health)
 
-**Situação:** ✅ spec 038. O painel se atualiza ao vivo, pelo ROUTER ou direto. Abas de env, loggers e threads vazias: o actuator dos serviços expõe só `health,info,metrics,prometheus`.
+**Situação:** ✅ specs 038 e 039. O painel se atualiza ao vivo, pelo ROUTER ou direto. Abas de env, loggers e threads vazias: o actuator dos serviços expõe só `health,info,metrics,prometheus`.
 **Cobertura:** Fluxo `AdminServerTest` (discovery), `AccessControlRouterFilterTest`/`FlowTest` (atalho `/admin`),
-`EventStreamResponseFilterTest` (eventos ao vivo pelo ROUTER), `AdminLoginTest` (login e logout), `DocumentationLinkServiceInstanceConverterTest` (link do serviço) ·
-Bruno 23 · Tela `evidencias/038/`.
+`EventStreamResponseFilterTest` (eventos ao vivo pelo ROUTER), `AdminLoginTest` (login e logout), `DocumentationLinkServiceInstanceConverterTest` (link do serviço), `LoginAttemptsTest`/`LoginLockTest` (bloqueio),
+`AllowedNetworksTest` e `AccessControlRouterFilterFlowTest` (rede permitida, `50015`) ·
+Bruno 23 · Tela `evidencias/038/` e `evidencias/039/`.
 
 **Como testar:**
 
-1. Abra `http://localhost:33001/admin`: a tela de login do Admin aparece; entre com o usuário e a senha do Eureka.
+1. Abra `http://localhost:33001/admin`: a tela de login do Admin aparece; entre com `cinegate-admin` /
+   `cinegate-admin-demo-0001`. Com o usuário do Eureka (`cinegate`), a tela volta com erro.
 2. Confira a lista: 12 aplicações, todas UP, inclusive o CINEGATE-DISCOVERY.
 3. Clique em CINEGATE-USERS → Details: Info e Health (db, diskSpace, discoveryComposite); depois Metrics.
    Clique no link abaixo do nome (lista de aplicações): abre o Swagger do USERS pelo ROUTER.
@@ -1032,7 +1036,8 @@ Bruno 23 · Tela `evidencias/038/`.
    `http://localhost:33001/admin` de novo: pede o login outra vez.
 6. Bruno: `23 Admin`.
 
-**Esperado:** painel com todos os serviços e detalhes; sem login, a tela de login (scripts: 401); o logout encerra a sessão; o CINEGATE-PARTNER-SIMULATOR não aparece
+**Esperado:** painel com todos os serviços e detalhes; sem login, a tela de login (scripts: 401); usuário de máquina:
+403 (no formulário, volta ao login com erro); o logout encerra a sessão; o CINEGATE-PARTNER-SIMULATOR não aparece
 (sistema externo do cinema).
 
 ---

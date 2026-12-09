@@ -254,10 +254,19 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **SB2 — Ator "Operador (navegador)" → ROUTER `/admin/**` → DISCOVERY**, sem Access-Code nem token (atalho do
   filtro, como o Swagger); também direto em `:33000/admin`. O PARTNER-SIMULATOR fica fora do painel.
 
+### Segurança do Admin e rede local (spec 039)
+
+- [ ] **SG1 — Operador com usuário próprio:** o ator "Operador (navegador)" do SB2 entra com o usuário do operador
+  (não com a credencial do Eureka dos serviços); o `/admin` do ROUTER só de redes permitidas (`50015`). Nota no ator
+  ou na seta.
+- [ ] **SG2 — Serviços só na máquina local:** só o ROUTER fica exposto na rede; discovery, serviços e simulador
+  escutam em `127.0.0.1` (em cluster: `NetworkPolicy`, spec 012). Nota de legenda ("só o ROUTER é alcançável de fora").
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-08 | Spec 039: itens SG1–SG2 (usuário do operador e rede do `/admin`; serviços só na máquina local); diagrama não alterado |
 | 2026-12-08 | Spec 038: itens SB1–SB2 (Spring Boot Admin no discovery, acesso pelo ROUTER em `/admin`); diagrama não alterado |
 | 2026-12-07 | Spec 036: itens VT1–VT3 (2º cinema no simulador, mídia carregada do site do cinema, endereço do cinema e pedidos paginados); diagrama não alterado |
 | 2026-12-07 | Spec 034: itens S1–S3 (Cine Demo em Angular, checkout público e back-office, fora do ROUTER); diagrama não alterado |

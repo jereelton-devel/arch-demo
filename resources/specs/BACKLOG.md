@@ -26,6 +26,8 @@ aprovada (ver [`README.md`](README.md)). Itens com spec reservada ficam no [`ROA
 
 | Item | Observação |
 |---|---|
+| Basic auth no actuator dos 9 serviços sem Spring Security (USERS, ORDER etc.) | spec 039: fora do escopo; com os serviços escutando só em `127.0.0.1` (R8) o risco local some, e em cluster a `NetworkPolicy` (012) isola. Reforço opcional, exige o Spring Security em cada serviço e o login nos metadados do Eureka para o Admin |
+| Bloqueio de login do discovery compartilhado entre réplicas | spec 039: o bloqueio por tentativas é em memória (discovery de instância única); com réplicas (012), guardar fora do processo |
 | Restrição por método HTTP nas rotas do Access-Code (`allowedRoutes`/`anonymousRoutes`) | spec 015 resolveu o caso do app com padrões `*`/`$`; métodos tornariam as regras mais finas (ex.: app só com `GET` no PARTNER-INTEGRATION) |
 | Remover os endereços (USER-ADDRESSES) quando o usuário é removido no USERS | hoje ficam órfãos; achado na spec 015 (o `DELETE /users/{id}` já remove a credencial do cliente) — **reservado na spec 017** (ROADMAP, 2026-12-04) |
 | Corrida `pay` × `RESERVATION_EXPIRED` do parceiro devolve `409 5020` | spec 033 (verificação): o `pay` que encontra a reserva vencida e o evento de expiração cancelam o mesmo pedido ao mesmo tempo (`@Version`); o cliente recebe "tente de novo" em vez de `5013`/`5010`. Reler o pedido e responder `5010` quando o conflito já o deixou `CANCELED`. Também no `PUT /orders/{id}/tickets` (spec 014, verificação: pasta 20, `Choose Ticket Type After Expiration` recebeu `5020` em vez de `5013`/`5019` uma vez; ao repetir, passou) |
