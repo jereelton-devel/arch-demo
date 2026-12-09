@@ -1,0 +1,38 @@
+meta {
+  name: Confirm New Email
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/email/confirmation
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "token": "{{selfEmailCode}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("new e-mail", function () {
+    expect(res.body.email).to.equal(bru.getVar("selfNewEmail"));
+  });
+}
+
+docs {
+  Anonymous route (the link may be opened on another device): the login changes in the AUTHORIZATOR, then the account in USERS.
+}

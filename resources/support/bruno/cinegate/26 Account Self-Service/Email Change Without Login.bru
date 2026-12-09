@@ -1,0 +1,39 @@
+meta {
+  name: Email Change Without Login
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/email
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "newEmail": "x.{{selfDocument}}@example.com",
+    "currentPassword": "{{selfPassword}}"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("router 50013", function () {
+    expect(res.body.code).to.equal(50013);
+  });
+}
+
+docs {
+  Only the logged customer changes the e-mail (the anonymous token is refused by the ROUTER).
+}

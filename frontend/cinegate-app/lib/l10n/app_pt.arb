@@ -221,8 +221,59 @@
   "linkExpiredBody": "Este link expirou ou não é válido. Os links enviados por e-mail valem por tempo limitado.",
   "linkExpiredHint": "Se era a confirmação do cadastro, entre com seu e-mail e peça um novo e-mail de confirmação.",
   "goHome": "Ir para o início",
+  "forgotPassword": "Esqueci minha senha",
+  "forgotTitle": "Recuperar a senha",
+  "forgotBody": "Informe o e-mail da sua conta. Se ele tiver uma conta ativa, enviamos um link para criar uma senha nova.",
+  "forgotSend": "Enviar link",
+  "forgotSent": "Se houver uma conta com este e-mail, enviamos um link. Ele vale por tempo limitado.",
+  "haveCode": "Já tenho o código",
+  "resetTitle": "Criar uma senha nova",
+  "resetBody": "Por segurança, as sessões abertas em outros aparelhos serão encerradas.",
+  "codeLabel": "Código recebido por e-mail",
+  "newPasswordLabel": "Senha nova",
+  "confirmPasswordLabel": "Repita a senha nova",
+  "passwordsDiffer": "As senhas não conferem.",
+  "resetSave": "Salvar a senha nova",
+  "resetDone": "Senha alterada! Agora é só entrar com a senha nova.",
+  "confirmEmailTitle": "Confirmação do novo e-mail",
+  "confirmingEmail": "Confirmando o novo e-mail…",
+  "emailChanged": "E-mail alterado! Agora o login é feito com {email}.",
+  "@emailChanged": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "confirmEmailFailed": "Não foi possível confirmar o novo e-mail.",
+  "confirmEmailButton": "Confirmar",
   "profileTitle": "Meu perfil",
   "profileSaved": "Perfil atualizado.",
+  "emailSectionTitle": "E-mail",
+  "emailSectionCurrent": "E-mail atual (login): {email}",
+  "@emailSectionCurrent": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "emailPending": "Aguardando a confirmação de {email}. Abra o link que enviamos para esse endereço.",
+  "@emailPending": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "emailPendingCancel": "Cancelar a troca",
+  "emailPendingCanceled": "Troca de e-mail cancelada.",
+  "newEmailLabel": "Novo e-mail",
+  "currentPasswordLabel": "Senha atual",
+  "emailChangeSend": "Trocar o e-mail",
+  "emailChangeSent": "Enviamos um link de confirmação para {email}. Até a confirmação, o login continua com o e-mail atual.",
+  "@emailChangeSent": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "passwordSectionTitle": "Senha",
+  "passwordChangeSend": "Trocar a senha",
+  "passwordChanged": "Senha alterada. As sessões dos outros aparelhos foram encerradas.",
   "termsUpdateTitle": "Temos termos de uso novos",
   "termsUpdateBody": "Há uma versão nova em vigor. Leia e aceite para continuar comprando.",
   "termsAccepted": "Termos aceitos.",
@@ -243,6 +294,11 @@
   "error_2007": "Endereço não encontrado. Confira o CEP.",
   "error_2008": "Um serviço da plataforma falhou. Tente de novo em instantes.",
   "error_2010": "Seu e-mail ainda não foi confirmado.",
+  "error_2012": "Link inválido, expirado ou já usado. Peça um novo.",
+  "error_2013": "A senha atual não confere.",
+  "error_2014": "Este já é o e-mail da sua conta.",
+  "error_2015": "Muitas tentativas. Tente de novo em alguns minutos.",
+  "error_2016": "A senha nova precisa ser diferente da atual.",
   "error_5000": "Confira os dados informados.",
   "error_5001": "Pedido não encontrado.",
   "error_5002": "Cliente não encontrado.",

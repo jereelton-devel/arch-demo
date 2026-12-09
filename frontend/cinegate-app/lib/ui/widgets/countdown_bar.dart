@@ -41,7 +41,8 @@ class _CountdownBarState extends State<CountdownBar> {
             const SizedBox(width: 8),
             Text(
               expired ? (widget.expiredLabel ?? '00:00') : widget.label(formatCountdown(left)),
-              style: TextStyle(color: color, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
+              style: TextStyle(
+                  color: color, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ]),
         );

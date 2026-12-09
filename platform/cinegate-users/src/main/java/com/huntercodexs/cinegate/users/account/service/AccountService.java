@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -37,8 +39,6 @@ import java.util.Optional;
 @Service
 public class AccountService {
 
-    static final String VERIFICATION_SUBJECT = "Confirme seu e-mail - CineGate";
-
     private final UserRepository users;
     private final EmailVerificationRepository verifications;
     private final TermsService terms;
@@ -46,6 +46,7 @@ public class AccountService {
     private final CredentialClient credentials;
     private final MailerClient mailer;
     private final ShortLinkClient shortLinks;
+    private final AccountMessages messages;
     private final Clock clock;
     private final Duration verificationTtl;
     private final Duration resendInterval;
@@ -53,7 +54,7 @@ public class AccountService {
 
     public AccountService(UserRepository users, EmailVerificationRepository verifications, TermsService terms,
                           AddressClient addresses, CredentialClient credentials, MailerClient mailer,
-                          ShortLinkClient shortLinks, Clock clock,
+                          ShortLinkClient shortLinks, AccountMessages messages, Clock clock,
                           @Value("${users.verification.ttl-hours}") long ttlHours,
                           @Value("${users.verification.resend-interval-seconds}") long resendIntervalSeconds,
                           @Value("${users.verification.link}") String verificationLink) {
@@ -64,6 +65,7 @@ public class AccountService {
         this.credentials = credentials;
         this.mailer = mailer;
         this.shortLinks = shortLinks;
+        this.messages = messages;
         this.clock = clock;
         this.verificationTtl = Duration.ofHours(ttlHours);
         this.resendInterval = Duration.ofSeconds(resendIntervalSeconds);
@@ -139,16 +141,17 @@ public class AccountService {
         }
         VerificationToken token = VerificationToken.generate();
         verifications.save(EmailVerificationEntity.issue(user.getId(), token.hash(), now, verificationTtl));
-        return mailer.send(user.getPublicId(), VERIFICATION_SUBJECT, verificationBody(user, token));
+        return mailer.send(user.getPublicId(), messages.subject("verification"), verificationBody(user, token));
     }
 
+    /*spec 017 (R13): text in messages/account_pt_BR.properties*/
     private String verificationBody(UserEntity user, VerificationToken token) {
-        return "Olá, " + user.getName() + "!\n\n"
-                + "Para ativar sua conta, abra o link abaixo (válido por " + verificationTtl.toHours() + " h):\n"
-                + verificationUrl(token) + "\n\n"
-                + "Ou informe o código no app:\n"
-                + "Token: " + token.value() + "\n\n"
-                + "Se você não criou esta conta, ignore este e-mail.";
+        Map<String, Object> values = new HashMap<>();
+        values.put("name", user.getName());
+        values.put("hours", verificationTtl.toHours());
+        values.put("link", verificationUrl(token));
+        values.put("token", token.value());
+        return messages.body("verification", values);
     }
 
     /*spec 041: short link valid as long as the token; the long link when the shortener is not available (D6)*/
@@ -242,7 +245,7 @@ public class AccountService {
     }
 
     /*X-Customer-Id is set only by the router (customer token on the app Access-Code)*/
-    private UserEntity customer(String customerHeader) {
+    public UserEntity customer(String customerHeader) {
         if (customerHeader == null || !PublicId.isValid(customerHeader.trim())) {
             throw new ApiException(ApiError.CUSTOMER_REQUIRED);
         }
@@ -250,7 +253,7 @@ public class AccountService {
                 .orElseThrow(() -> new ApiException(ApiError.USER_NOT_FOUND));
     }
 
-    private AccountDto toAccount(UserEntity user) {
+    public AccountDto toAccount(UserEntity user) {
         AccountDto dto = new AccountDto();
         dto.setUserId(user.getPublicId());
         dto.setName(user.getName());
@@ -262,6 +265,7 @@ public class AccountService {
         dto.setTermsVersion(user.getTermsVersion());
         dto.setTermsUpdateAvailable(!terms.isCurrent(user.getTermsVersion()));
         dto.setEmailVerifiedAt(user.getEmailVerifiedAt());
+        dto.setPendingEmail(user.getPendingEmail());
         return dto;
     }
 }

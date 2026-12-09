@@ -1,0 +1,32 @@
+meta {
+  name: Login With The Old Email Is Refused
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{appClientId}}
+  password: {{appClientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{selfEmail}}
+  password: {{selfPassword}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}
+
+docs {
+  The old e-mail is no longer a login.
+}

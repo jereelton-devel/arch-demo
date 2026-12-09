@@ -52,10 +52,13 @@ compilado no app: uma imagem por ambiente).
 | `/partners/:pid/showtimes/:sid` | Mapa de assentos (até 10), reserva (login antes; os assentos voltam com `?seats=`) e aceite da entrada com o filme começado | `GET .../showtimes/{id}`, `POST /orders` (`Idempotency-Key`) |
 | `/orders/:id` | Pedido, conforme o status: tipos de ingresso e confirmação, meio de pagamento, checkout do cinema ou PIX (QR + copia e cola, consulta a cada 3 s), ingressos e nota, cancelamento (antes de pagar, ou pago em até 15 min com motivo), estorno | `PUT /orders/{id}/tickets`, `POST .../confirm`, `POST .../pay`, `POST .../cancel` |
 | `/orders` | Meus pedidos, 20 por página, paginados no servidor (`?page=`) | `GET /orders?page&size` (`X-Total-Count`) |
-| `/login` | Login (volta para `?from=`), reenvio do e-mail para a conta não validada | `POST /oauth/token` (`password`) |
+| `/login` | Login (volta para `?from=`), reenvio do e-mail para a conta não validada, "Esqueci minha senha" | `POST /oauth/token` (`password`) |
 | `/sign-up` | Cadastro: dados pessoais, CPF validado, endereço mostrado pelo CEP, aceite do termo vigente | `GET /accounts/terms`, `POST /address`, `POST /accounts/sign-up` |
 | `/account/check-email`, `/account/verify?token=` | Confira seu e-mail; link do e-mail de validação | `POST /accounts/verification[/resend]` |
-| `/profile` | Perfil (CPF mascarado), aviso e aceite de termo novo, sair | `GET/PUT /accounts/me`, `POST /accounts/me/terms` |
+| `/profile` | Perfil (CPF mascarado), aviso e aceite de termo novo, sair; seções "E-mail" (novo e-mail com a senha atual, pendente com "Cancelar a troca") e "Senha" (troca e entra de novo sozinho com a senha nova) (spec 017) | `GET/PUT /accounts/me`, `POST /accounts/me/terms`, `POST`/`DELETE /accounts/me/email`, `PUT /accounts/me/password` |
+| `/account/forgot-password[?email=]` | Esqueci minha senha: resposta igual para qualquer e-mail; "Já tenho o código" (spec 017) | `POST /accounts/password/forgot` |
+| `/account/reset-password[?token=]` | Senha nova pelo link do e-mail (ou o código digitado), com confirmação | `POST /accounts/password/reset` |
+| `/account/confirm-email[?token=]` | Confirma o e-mail novo pelo link que chegou nele (ou o código) | `POST /accounts/email/confirmation` |
 | `/link-expired` | Link expirado ou inválido: destino do link curto vencido ou desconhecido (spec 041); leva ao login ou ao início | — |
 
 `/orders` e `/profile` exigem login (redirecionam para `/login?from=...`). Menu: barra no topo (Em cartaz, Cinemas,

@@ -19,8 +19,7 @@ import 'late_entry_dialog.dart';
 
 /// Seat map of a showtime and the reservation (login first; late entry accepted when the film already started).
 class ShowtimeScreen extends StatefulWidget {
-  const ShowtimeScreen(
-      {super.key, required this.partnerId, required this.showtimeId, this.initialSeats = const []});
+  const ShowtimeScreen({super.key, required this.partnerId, required this.showtimeId, this.initialSeats = const []});
 
   final String partnerId;
   final String showtimeId;
@@ -58,8 +57,9 @@ class _ShowtimeScreenState extends State<ShowtimeScreen> {
     final services = context.read<AppServices>();
     if (!context.read<Session>().isLoggedIn) {
       /*the chosen seats come back with the customer after the login*/
-      final back = GoRouterState.of(context).uri.replace(
-          queryParameters: {'seats': (_selected.toList()..sort(compareSeatCodes)).join(',')});
+      final back = GoRouterState.of(context)
+          .uri
+          .replace(queryParameters: {'seats': (_selected.toList()..sort(compareSeatCodes)).join(',')});
       context.go('/login?from=${Uri.encodeComponent(back.toString())}');
       return;
     }
@@ -149,7 +149,10 @@ class _ShowtimeBody extends StatelessWidget {
         Text('${formatDateTime(showtime.startsAt)} · ${showtime.room}',
             style: const TextStyle(color: Tokens.textSecondary)),
         if (state == SaleState.lateSale)
-          InfoBadge(label: l.badgeStarted(minutesSinceStart(showtime, now)), color: Tokens.warning, icon: Icons.schedule_rounded),
+          InfoBadge(
+              label: l.badgeStarted(minutesSinceStart(showtime, now)),
+              color: Tokens.warning,
+              icon: Icons.schedule_rounded),
         if (state == SaleState.closed) InfoBadge(label: l.badgeClosed, color: Tokens.textSecondary),
       ]),
       if (state == SaleState.lateSale && freeRatio(showtime.seats) < lateSaleMinFreeRatio) ...[

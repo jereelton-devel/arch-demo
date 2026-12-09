@@ -115,7 +115,8 @@ class AppShell extends StatelessWidget {
             : null,
         title: InkWell(onTap: () => context.go('/'), child: const CineGateLogo(size: 30)),
         actions: [
-          if (!compact) for (final item in items) topItem(item, iconOnly: width < 1000),
+          if (!compact)
+            for (final item in items) topItem(item, iconOnly: width < 1000),
           if (!compact) const SizedBox(width: 8),
           for (final item in accountItems) topItem(item, iconOnly: true),
           if (!session.isLoggedIn) login,
@@ -138,8 +139,7 @@ class AppShell extends StatelessWidget {
                     Builder(
                       builder: (context) => ListTile(
                         key: ValueKey('drawer-${item.path}'),
-                        leading:
-                            Icon(item.icon, color: item.activeAt(location) ? Tokens.accent : Tokens.textSecondary),
+                        leading: Icon(item.icon, color: item.activeAt(location) ? Tokens.accent : Tokens.textSecondary),
                         title: Text(item.label),
                         selected: item.activeAt(location),
                         selectedColor: Tokens.accent,

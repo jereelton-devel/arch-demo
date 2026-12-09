@@ -30,6 +30,23 @@ abstract class CineGateApi {
 
   Future<Account> acceptTerms(String version);
 
+  /// Spec 017: always accepted (does not tell whether the e-mail has an account).
+  Future<void> forgotPassword(String email);
+
+  /// Spec 017: new password with the token (link or code) of the e-mail.
+  Future<void> resetPassword({required String token, required String newPassword});
+
+  /// Spec 017: every session ends, so the caller logs in again with the new password.
+  Future<void> changePassword({required String currentPassword, required String newPassword});
+
+  /// Spec 017: the link goes to the new e-mail; the account keeps the current one until the confirmation.
+  Future<Account> requestEmailChange({required String newEmail, required String currentPassword});
+
+  Future<Account> cancelEmailChange();
+
+  /// Spec 017: returns the e-mail of the account after the change.
+  Future<String> confirmEmailChange(String token);
+
   /// One page of the orders, newest first ([page] from 1; spec 036, the platform counts from 0).
   Future<PageOf<Order>> ordersPage(int page);
 
@@ -64,9 +81,10 @@ class HttpCineGateApi implements CineGateApi {
       (await client.get('/partners') as List).map((e) => Partner.fromJson(e as Map<String, dynamic>)).toList();
 
   @override
-  Future<List<Showtime>> showtimes(String partnerId) async => (await client.get('/partners/$partnerId/showtimes') as List)
-      .map((e) => Showtime.fromJson(e as Map<String, dynamic>, partnerId))
-      .toList();
+  Future<List<Showtime>> showtimes(String partnerId) async =>
+      (await client.get('/partners/$partnerId/showtimes') as List)
+          .map((e) => Showtime.fromJson(e as Map<String, dynamic>, partnerId))
+          .toList();
 
   @override
   Future<Showtime> showtime(String partnerId, String showtimeId) async => Showtime.fromJson(
@@ -79,15 +97,15 @@ class HttpCineGateApi implements CineGateApi {
   Future<void> signUp(SignUpData data) => client.post('/accounts/sign-up', body: data.toJson());
 
   @override
-  Future<PostalAddress> address(String postalCode) async => PostalAddress.fromJson(await client.post('/address',
-      body: {'rulesCode': client.config.rulesCode, 'postalCode': postalCode}) as Map<String, dynamic>);
+  Future<PostalAddress> address(String postalCode) async => PostalAddress.fromJson(
+      await client.post('/address', body: {'rulesCode': client.config.rulesCode, 'postalCode': postalCode})
+          as Map<String, dynamic>);
 
   @override
   Future<void> verifyEmail(String token) => client.post('/accounts/verification', body: {'token': token});
 
   @override
-  Future<void> resendVerification(String email) =>
-      client.post('/accounts/verification/resend', body: {'email': email});
+  Future<void> resendVerification(String email) => client.post('/accounts/verification/resend', body: {'email': email});
 
   @override
   Future<Account> me() async => Account.fromJson(await client.get('/accounts/me') as Map<String, dynamic>);
@@ -105,9 +123,35 @@ class HttpCineGateApi implements CineGateApi {
       await client.post('/accounts/me/terms', body: {'acceptedTermsVersion': version}) as Map<String, dynamic>);
 
   @override
+  Future<void> forgotPassword(String email) => client.post('/accounts/password/forgot', body: {'email': email});
+
+  @override
+  Future<void> resetPassword({required String token, required String newPassword}) =>
+      client.post('/accounts/password/reset', body: {'token': token, 'newPassword': newPassword});
+
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) =>
+      client.put('/accounts/me/password', body: {'currentPassword': currentPassword, 'newPassword': newPassword});
+
+  @override
+  Future<Account> requestEmailChange({required String newEmail, required String currentPassword}) async =>
+      Account.fromJson(await client.post('/accounts/me/email',
+          body: {'newEmail': newEmail, 'currentPassword': currentPassword}) as Map<String, dynamic>);
+
+  @override
+  Future<Account> cancelEmailChange() async =>
+      Account.fromJson(await client.send('DELETE', '/accounts/me/email') as Map<String, dynamic>);
+
+  @override
+  Future<String> confirmEmailChange(String token) async =>
+      ((await client.post('/accounts/email/confirmation', body: {'token': token}) as Map<String, dynamic>)['email']
+          as String?) ??
+      '';
+
+  @override
   Future<PageOf<Order>> ordersPage(int page) async {
-    final (body, headers) = await client.getWithHeaders('/orders',
-        query: {'page': '${page - 1}', 'size': '${PageOf.size}'});
+    final (body, headers) =
+        await client.getWithHeaders('/orders', query: {'page': '${page - 1}', 'size': '${PageOf.size}'});
     final items = (body as List).map((e) => Order.fromJson(e as Map<String, dynamic>)).toList();
     return PageOf.server(items, page, int.tryParse(headers['x-total-count'] ?? '') ?? items.length);
   }

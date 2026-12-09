@@ -1,0 +1,62 @@
+meta {
+  name: Sign Up
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "name": "Rita Autoatendimento",
+    "email": "{{selfEmail}}",
+    "password": "{{selfPassword}}",
+    "document": "{{selfDocument}}",
+    "phone": "12999990001",
+    "postalCode": "{{postalCode}}",
+    "number": "26",
+    "acceptedTermsVersion": "{{termsVersion}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("selfEmail", "rita." + Date.now() + "@example.com");
+  bru.setVar("selfPassword", "secret123");
+  const d = [];
+  for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));
+  for (const n of [9, 10]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);
+    const r = (s * 10) % 11;
+    d.push(r === 10 ? 0 : r);
+  }
+  bru.setVar("selfDocument", d.join(""));
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("selfUserId", res.body.userId);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  New customer of this folder (anonymous route), e-mail and CPF generated in the pre-request.
+}

@@ -145,8 +145,7 @@ class _OrderScreenState extends State<OrderScreen> {
           ? (_error != null
               ? ErrorPanel(error: _error!, onRetry: _reload)
               : const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator(color: Tokens.accent))))
+                  padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator(color: Tokens.accent))))
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextButton.icon(
                 onPressed: () => context.go('/orders'),
@@ -484,7 +483,10 @@ class PaidStep extends StatelessWidget {
       const SizedBox(height: 16),
       _Section(
         title: l.ticketsTitle,
-        child: Wrap(spacing: 14, runSpacing: 14, children: [for (final t in order.tickets) TicketCard(ticket: t, order: order)]),
+        child: Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [for (final t in order.tickets) TicketCard(ticket: t, order: order)]),
       ),
       const SizedBox(height: 16),
       _Section(title: l.stepTickets, child: _Items(order: order)),
@@ -578,7 +580,8 @@ class ClosedStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final lines = <(IconData, String, Color)>[
-      if (order.cancelReason != null) (Icons.info_outline_rounded, cancelReasonLabel(l, order.cancelReason), Tokens.textPrimary),
+      if (order.cancelReason != null)
+        (Icons.info_outline_rounded, cancelReasonLabel(l, order.cancelReason), Tokens.textPrimary),
       if (order.customerCancelReason != null)
         (Icons.chat_bubble_outline_rounded, customerReasonLabel(l, order.customerCancelReason!), Tokens.textSecondary),
       if (order.lateChargeAt != null) (Icons.schedule_rounded, l.lateCharge, Tokens.warning),

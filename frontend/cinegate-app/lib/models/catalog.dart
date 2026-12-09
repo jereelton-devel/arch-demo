@@ -57,7 +57,9 @@ class TicketType {
   final double price;
 
   factory TicketType.fromJson(Map<String, dynamic> json) => TicketType(
-      code: json['code'] as String, label: json['label'] as String? ?? json['code'] as String, price: money(json['price']));
+      code: json['code'] as String,
+      label: json['label'] as String? ?? json['code'] as String,
+      price: money(json['price']));
 }
 
 enum SeatStatus { available, reserved, sold }

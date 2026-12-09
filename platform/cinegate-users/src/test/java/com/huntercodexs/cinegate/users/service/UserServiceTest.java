@@ -3,6 +3,7 @@ package com.huntercodexs.cinegate.users.service;
 import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.config.error.ApiException;
 import com.huntercodexs.cinegate.users.database.model.UserEntity;
+import com.huntercodexs.cinegate.users.database.repository.AccountTokenRepository;
 import com.huntercodexs.cinegate.users.database.repository.UserRepository;
 import com.huntercodexs.cinegate.users.dto.UserRequestDto;
 import com.huntercodexs.cinegate.users.domain.AccountStatus;
@@ -19,6 +20,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 public class UserServiceTest {
+
+    private AccountTokenRepository accountTokens;
 
     private UserService service;
     private UserRepository repository;
@@ -37,6 +40,7 @@ public class UserServiceTest {
         service = new UserService();
         service.userRepository = repository;
         service.credentialClient = credentialClient = mock(CredentialClient.class);
+        service.accountTokenRepository = accountTokens = mock(AccountTokenRepository.class);
     }
 
     private static UserRequestDto request(String email) {
@@ -133,6 +137,8 @@ public class UserServiceTest {
         when(repository.findByPublicId(customer.getPublicId())).thenReturn(Optional.of(customer));
         service.delete(customer.getPublicId());
         verify(credentialClient).delete(customer.getPublicId());
+        /*spec 017: the account tokens of the user go first (FK)*/
+        verify(accountTokens).deleteByUserId(customer.getId());
     }
 
     /*spec 002, B5: the operator CRUD cannot change the email (login) of a self signed-up customer*/

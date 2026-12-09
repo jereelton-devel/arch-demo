@@ -29,4 +29,7 @@ public class UserResponseDto {
     @Schema(description = "CPF, masked (spec 016); null when the user has no CPF (operator CRUD users)",
             example = "***.982.247-**")
     private String document;
+
+    @Schema(description = "Spec 017: new e-mail waiting for the confirmation (null when there is none)")
+    private String pendingEmail;
 }

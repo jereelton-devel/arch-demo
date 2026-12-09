@@ -22594,6 +22594,1965 @@
      "response": []
     }
    ]
+  },
+  {
+   "name": "26 Account Self-Service",
+   "item": [
+    {
+     "name": "Sign Up",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"selfEmail\", \"rita.\" + Date.now() + \"@example.com\");",
+         "pm.collectionVariables.set(\"selfPassword\", \"secret123\");",
+         "const d = [];",
+         "for (let i = 0; i < 9; i++) d.push(Math.floor(Math.random() * 10));",
+         "for (const n of [9, 10]) {",
+         "  let s = 0;",
+         "  for (let i = 0; i < n; i++) s += d[i] * (n + 1 - i);",
+         "  const r = (s * 10) % 11;",
+         "  d.push(r === 10 ? 0 : r);",
+         "}",
+         "pm.collectionVariables.set(\"selfDocument\", d.join(\"\"));"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", function () {",
+         "  pm.response.to.have.status(201);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfUserId\", body.userId);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/sign-up",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "sign-up"
+       ]
+      },
+      "description": "New customer of this folder (anonymous route), e-mail and CPF generated in the pre-request.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Rita Autoatendimento\",\n  \"email\": \"{{selfEmail}}\",\n  \"password\": \"{{selfPassword}}\",\n  \"document\": \"{{selfDocument}}\",\n  \"phone\": \"12999990001\",\n  \"postalCode\": \"{{postalCode}}\",\n  \"number\": \"26\",\n  \"acceptedTermsVersion\": \"{{termsVersion}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Verification Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfMailId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{selfEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "Verification e-mail of the sign-up, in Mailpit."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Verification Token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"link of the e-mail is a short link of the ROUTER (spec 041)\", function () {",
+         "  pm.expect(/\\/s\\/[0-9A-Za-z]{12}\\s/.test(pm.response.json().Text)).to.eql(true);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Token: (\\S+)/);",
+         "pm.collectionVariables.set(\"selfCode\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{selfMailId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{selfMailId}}"
+       ]
+      },
+      "description": "Token of the sign-up e-mail ('Token: <value>' line, text kept by spec 017 in messages/account_pt_BR.properties)."
+     },
+     "response": []
+    },
+    {
+     "name": "Verify Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"active\", function () {",
+         "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "verification"
+       ]
+      },
+      "description": "Activates the account.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfCode}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfAccessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"selfRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Customer login (password grant).",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{selfEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{selfPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Forgot Password Of An Unknown Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 202\", function () {",
+         "  pm.response.to.have.status(202);",
+         "});",
+         "pm.test(\"no body\", function () {",
+         "  pm.expect(pm.response.json() || \"\").to.eql(\"\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/forgot",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "password",
+        "forgot"
+       ]
+      },
+      "description": "Anonymous route: the answer does not tell whether the e-mail has an account (D5).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"nobody.{{selfDocument}}@example.com\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Forgot Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 202\", function () {",
+         "  pm.response.to.have.status(202);",
+         "});",
+         "pm.test(\"no body\", function () {",
+         "  pm.expect(pm.response.json() || \"\").to.eql(\"\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/forgot",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "password",
+        "forgot"
+       ]
+      },
+      "description": "Same answer as for an unknown e-mail; the active account gets the link (60 min) by e-mail.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"{{selfEmail}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Password Reset Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfResetMailId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{selfEmail}} subject:Redefina",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "Password reset e-mail, in Mailpit (only one, the unknown e-mail got nothing)."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Password Reset Code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"link of the e-mail is a short link of the ROUTER (spec 041)\", function () {",
+         "  pm.expect(/\\/s\\/[0-9A-Za-z]{12}\\s/.test(pm.response.json().Text)).to.eql(true);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Código: (\\S+)/);",
+         "pm.collectionVariables.set(\"selfResetCode\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{selfResetMailId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{selfResetMailId}}"
+       ]
+      },
+      "description": "Code of the reset e-mail ('Código: <value>' line); in the app, the link opens /account/reset-password."
+     },
+     "response": []
+    },
+    {
+     "name": "Reset With A Weak Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode 2000\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2000);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/reset",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "password",
+        "reset"
+       ]
+      },
+      "description": "Same password policy of the sign-up.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfResetCode}}\",\n  \"newPassword\": \"onlyletters\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfPassword\", \"secret456\");",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/reset",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "password",
+        "reset"
+       ]
+      },
+      "description": "New password: the AUTHORIZATOR ends every session of the customer (D3) and the customer gets a notice.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfResetCode}}\",\n  \"newPassword\": \"secret456\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Reset With The Used Link",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode 2012\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2012);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/reset",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "password",
+        "reset"
+       ]
+      },
+      "description": "The link works once.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfResetCode}}\",\n  \"newPassword\": \"secret999\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Old Refresh Token Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"invalid refresh token\", function () {",
+         "  pm.expect(pm.response.json().error).to.eql(\"invalid_grant\");",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "The reset revoked the sessions: the refresh token of the login before it no longer works.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "refresh_token",
+         "type": "text"
+        },
+        {
+         "key": "refresh_token",
+         "value": "{{selfRefreshToken}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login With The New Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfAccessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"selfRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Login with the password of the reset.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{selfEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{selfPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change Password With A Wrong Current One",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"errorCode 2013\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2013);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "password"
+       ]
+      },
+      "description": "The current password is checked by the AUTHORIZATOR (counts towards the lock, like the login).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"currentPassword\": \"wrong1234\",\n  \"newPassword\": \"secret789\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change Password To The Same",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"errorCode 2016\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2016);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "password"
+       ]
+      },
+      "description": "The new password must differ from the current one.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"currentPassword\": \"{{selfPassword}}\",\n  \"newPassword\": \"{{selfPassword}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Change Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", function () {",
+         "  pm.response.to.have.status(204);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfPassword\", \"secret789\");",
+         "  pm.collectionVariables.set(\"selfRevokedToken\", pm.collectionVariables.get(\"selfAccessToken\"));",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "password"
+       ]
+      },
+      "description": "Every session ends (D3); the app logs in again by itself with the new password.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"currentPassword\": \"{{selfPassword}}\",\n  \"newPassword\": \"secret789\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Old Session Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"refused\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me"
+       ]
+      },
+      "description": "The access token of before the change was revoked.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfRevokedToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login With The Changed Password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfAccessToken\", body.access_token);",
+         "  pm.collectionVariables.set(\"selfRefreshToken\", body.refresh_token);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "Login with the changed password.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{selfEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{selfPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Ask For The Email Of The Account",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 422\", function () {",
+         "  pm.response.to.have.status(422);",
+         "});",
+         "pm.test(\"errorCode 2014\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2014);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/email",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "email"
+       ]
+      },
+      "description": "Nothing to change.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"newEmail\": \"{{selfEmail}}\",\n  \"currentPassword\": \"{{selfPassword}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Ask For A New Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.collectionVariables.set(\"selfNewEmail\", \"rita.nova.\" + Date.now() + \"@example.com\");"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 202\", function () {",
+         "  pm.response.to.have.status(202);",
+         "});",
+         "pm.test(\"login stays the current e-mail\", function () {",
+         "  pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"selfEmail\"));",
+         "});",
+         "pm.test(\"pending\", function () {",
+         "  pm.expect(pm.response.json().pendingEmail).to.eql(pm.collectionVariables.get(\"selfNewEmail\"));",
+         "});",
+         "pm.test(\"same owner\", function () {",
+         "  pm.expect(pm.response.json().userId).to.eql(pm.collectionVariables.get(\"selfUserId\"));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/email",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "email"
+       ]
+      },
+      "description": "The link goes to the new e-mail (MAILER with recipient PENDING_EMAIL, address resolved in USERS); the login stays the current e-mail until the confirmation (D2).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"newEmail\": \"{{selfNewEmail}}\",\n  \"currentPassword\": \"{{selfPassword}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Find Email Change Email",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfEmailMailId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{selfNewEmail}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "E-mail sent to the new address, in Mailpit."
+     },
+     "response": []
+    },
+    {
+     "name": "Read Email Change Code",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"link of the e-mail is a short link of the ROUTER (spec 041)\", function () {",
+         "  pm.expect(/\\/s\\/[0-9A-Za-z]{12}\\s/.test(pm.response.json().Text)).to.eql(true);",
+         "});",
+         "const body = pm.response.json();",
+         "const found = body.Text.match(/Código: (\\S+)/);",
+         "pm.collectionVariables.set(\"selfEmailCode\", found ? found[1] : \"\");"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/message/{{selfEmailMailId}}",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "message",
+        "{{selfEmailMailId}}"
+       ]
+      },
+      "description": "Code of the e-mail change ('Código: <value>' line); in the app, the link opens /account/confirm-email."
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm New Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"new e-mail\", function () {",
+         "  pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"selfNewEmail\"));",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/email/confirmation",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "email",
+        "confirmation"
+       ]
+      },
+      "description": "Anonymous route (the link may be opened on another device): the login changes in the AUTHORIZATOR, then the account in USERS.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfEmailCode}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Confirm Again",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});",
+         "pm.test(\"errorCode 2012\", function () {",
+         "  pm.expect(pm.response.json().errorCode).to.eql(2012);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/email/confirmation",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "email",
+        "confirmation"
+       ]
+      },
+      "description": "The link works once.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"{{selfEmailCode}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Session Kept After The Email Change",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"same owner\", function () {",
+         "  pm.expect(pm.response.json().userId).to.eql(pm.collectionVariables.get(\"selfUserId\"));",
+         "});",
+         "pm.test(\"new e-mail\", function () {",
+         "  pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"selfNewEmail\"));",
+         "});",
+         "pm.test(\"nothing pending\", function () {",
+         "  pm.expect(pm.response.json().pendingEmail == null).to.eql(true);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me"
+       ]
+      },
+      "description": "D4: the e-mail change does not end the sessions; the owner (userId) is the same.",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{selfAccessToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Old Email Was Told",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "setTimeout(function () {}, 2000);"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});",
+         "pm.test(\"one e-mail\", function () {",
+         "  pm.expect(pm.response.json().messages.length).to.eql(1);",
+         "});",
+         "if (pm.response.code >= 200 && pm.response.code < 300) {",
+         "  const body = pm.response.json();",
+         "  pm.collectionVariables.set(\"selfNoticeMailId\", body.messages[0].ID);",
+         "}"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{mailpitUrl}}/api/v1/search?query=to:{{selfEmail}} subject:alterado",
+       "host": [
+        "{{mailpitUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "search"
+       ]
+      },
+      "description": "The old address got the notice of the change (with the new one masked) and of the password changes."
+     },
+     "response": []
+    },
+    {
+     "name": "Login With The New Email",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", function () {",
+         "  pm.response.to.have.status(200);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "The login is the new e-mail.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{selfNewEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{selfPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Login With The Old Email Is Refused",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 400\", function () {",
+         "  pm.response.to.have.status(400);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "oauth",
+        "token"
+       ]
+      },
+      "description": "The old e-mail is no longer a login.",
+      "auth": {
+       "type": "basic",
+       "basic": [
+        {
+         "key": "username",
+         "value": "{{appClientId}}",
+         "type": "string"
+        },
+        {
+         "key": "password",
+         "value": "{{appClientSecret}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "{{selfEmail}}",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "{{selfPassword}}",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "response": []
+    },
+    {
+     "name": "Email Change Without Login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 401\", function () {",
+         "  pm.response.to.have.status(401);",
+         "});",
+         "pm.test(\"router 50013\", function () {",
+         "  pm.expect(pm.response.json().code).to.eql(50013);",
+         "});"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Access-Code",
+        "value": "{{appAccessCode}}",
+        "type": "text"
+       },
+       {
+        "key": "Content-Type",
+        "value": "application/json",
+        "type": "text"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/email",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "huntercodexs",
+        "api",
+        "v1",
+        "cinegate",
+        "accounts",
+        "me",
+        "email"
+       ]
+      },
+      "description": "Only the logged customer changes the e-mail (the anonymous token is refused by the ROUTER).",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{appAnonToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"newEmail\": \"x.{{selfDocument}}@example.com\",\n  \"currentPassword\": \"{{selfPassword}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": []
+    }
+   ]
   }
  ],
  "variable": [
@@ -23267,6 +25226,66 @@
   },
   {
    "key": "shortCode",
+   "value": ""
+  },
+  {
+   "key": "selfEmail",
+   "value": ""
+  },
+  {
+   "key": "selfPassword",
+   "value": ""
+  },
+  {
+   "key": "selfDocument",
+   "value": ""
+  },
+  {
+   "key": "selfUserId",
+   "value": ""
+  },
+  {
+   "key": "selfNoticeMailId",
+   "value": ""
+  },
+  {
+   "key": "selfAccessToken",
+   "value": ""
+  },
+  {
+   "key": "selfRefreshToken",
+   "value": ""
+  },
+  {
+   "key": "selfNewEmail",
+   "value": ""
+  },
+  {
+   "key": "selfEmailMailId",
+   "value": ""
+  },
+  {
+   "key": "selfRevokedToken",
+   "value": ""
+  },
+  {
+   "key": "selfMailId",
+   "value": ""
+  },
+  {
+   "key": "selfEmailCode",
+   "value": ""
+  },
+  {
+   "key": "selfResetCode",
+   "value": ""
+  },
+  {
+   "key": "selfResetMailId",
+   "value": ""
+  },
+  {
+   "key": "selfCode",
    "value": ""
   }
  ]

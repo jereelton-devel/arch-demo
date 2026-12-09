@@ -51,8 +51,8 @@ class ApiClient {
     return response;
   }
 
-  Future<http.Response> _send(String method, String path, String? token, Object? body,
-      Map<String, String>? headers, Map<String, String>? query) async {
+  Future<http.Response> _send(String method, String path, String? token, Object? body, Map<String, String>? headers,
+      Map<String, String>? query) async {
     final request = http.Request(method, uri(path, query));
     request.headers['Access-Code'] = config.accessCode;
     request.headers['Accept'] = 'application/json';

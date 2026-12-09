@@ -113,8 +113,15 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 12),
               TextButton(
-                onPressed: () => context.go(
-                    widget.from == null ? '/sign-up' : '/sign-up?from=${Uri.encodeComponent(widget.from!)}'),
+                key: const ValueKey('login-forgot'),
+                onPressed: () => context.go(_email.text.trim().isEmpty
+                    ? '/account/forgot-password'
+                    : '/account/forgot-password?email=${Uri.encodeComponent(_email.text.trim())}'),
+                child: Text(l.forgotPassword),
+              ),
+              TextButton(
+                onPressed: () =>
+                    context.go(widget.from == null ? '/sign-up' : '/sign-up?from=${Uri.encodeComponent(widget.from!)}'),
                 child: Text(l.noAccount),
               ),
             ]),

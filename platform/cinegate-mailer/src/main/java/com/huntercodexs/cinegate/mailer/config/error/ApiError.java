@@ -16,6 +16,7 @@ public enum ApiError {
     USER_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, 4002, "User not found"),
     USERS_SERVICE_FAIL(HttpStatus.BAD_GATEWAY, 4003, "CINEGATE-USERS request failed"),
     MAIL_SEND_FAIL(HttpStatus.BAD_GATEWAY, 4004, "Email could not be sent (SMTP failure)"),
+    NO_PENDING_EMAIL(HttpStatus.UNPROCESSABLE_ENTITY, 4005, "The user has no e-mail waiting for confirmation"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 4099, "Unknown error");
 
     private final HttpStatus httpStatus;

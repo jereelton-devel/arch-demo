@@ -109,6 +109,20 @@ public class CustomerCredentialEntity {
         }
     }
 
+    /*Spec 017: new password (reset or change); a new password also ends the lock*/
+    public void changePassword(String passwordHash, LocalDateTime now) {
+        password = passwordHash;
+        failedAttempts = 0;
+        lockedUntil = null;
+        updatedAt = truncate(now);
+    }
+
+    /*Spec 017: the login changes, the owner (userId) does not*/
+    public void changeEmail(String newEmail, LocalDateTime now) {
+        email = normalizeEmail(newEmail);
+        updatedAt = truncate(now);
+    }
+
     private static LocalDateTime truncate(LocalDateTime value) {
         return value.truncatedTo(ChronoUnit.SECONDS);
     }

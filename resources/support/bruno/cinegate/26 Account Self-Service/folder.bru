@@ -1,0 +1,8 @@
+meta {
+  name: 26 Account Self-Service
+  seq: 26
+}
+
+docs {
+  Spec 017 (step 1): password reset by e-mail, password change and e-mail change of the customer, in order (each step uses the previous ones). The owner of the account (userId) never changes: the e-mail is only the login and the contact. A new customer is signed up at the start (e-mail and CPF generated), so it runs again without down -v. Reads the e-mails in Mailpit (:8025).
+}

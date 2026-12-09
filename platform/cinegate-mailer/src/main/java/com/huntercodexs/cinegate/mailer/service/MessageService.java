@@ -7,6 +7,7 @@ import com.huntercodexs.cinegate.mailer.config.error.ApiException;
 import com.huntercodexs.cinegate.mailer.database.model.MessageEntity;
 import com.huntercodexs.cinegate.mailer.database.model.MessageStatus;
 import com.huntercodexs.cinegate.mailer.database.repository.MessageRepository;
+import com.huntercodexs.cinegate.mailer.dto.MessageRecipient;
 import com.huntercodexs.cinegate.mailer.dto.MessageRequestDto;
 import com.huntercodexs.cinegate.mailer.dto.MessageResponseDto;
 import com.huntercodexs.cinegate.mailer.dto.UserDto;
@@ -45,10 +46,11 @@ public class MessageService {
      */
     public MessageResponseDto send(MessageRequestDto request) {
         UserDto user = usersClient.getUser(request.getUserId());
+        String recipient = recipientOf(user, request.getRecipient());
 
         MessageEntity entity = new MessageEntity();
         entity.setUserId(user.getId());
-        entity.setRecipient(user.getEmail());
+        entity.setRecipient(recipient);
         entity.setSubject(request.getSubject());
         entity.setBody(request.getBody());
         entity.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC).withNano(0));
@@ -56,7 +58,7 @@ public class MessageService {
         try {
             SimpleMailMessage mail = new SimpleMailMessage();
             mail.setFrom(from);
-            mail.setTo(user.getEmail());
+            mail.setTo(recipient);
             mail.setSubject(request.getSubject());
             mail.setText(request.getBody());
             mailSender.send(mail);
@@ -75,6 +77,17 @@ public class MessageService {
                     ApiError.MAIL_SEND_FAIL.getMessage() + " - message id " + saved.getPublicId());
         }
         return MessageMapper.toResponse(saved);
+    }
+
+    /*spec 017: the address is always resolved in CINEGATE-USERS by the userId*/
+    private static String recipientOf(UserDto user, MessageRecipient recipient) {
+        if (recipient != MessageRecipient.PENDING_EMAIL) {
+            return user.getEmail();
+        }
+        if (user.getPendingEmail() == null || user.getPendingEmail().trim().isEmpty()) {
+            throw new ApiException(ApiError.NO_PENDING_EMAIL);
+        }
+        return user.getPendingEmail();
     }
 
     public List<MessageResponseDto> list(String userId) {

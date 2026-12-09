@@ -1,0 +1,38 @@
+meta {
+  name: Session Kept After The Email Change
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{selfAccessToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("same owner", function () {
+    expect(res.body.userId).to.equal(bru.getVar("selfUserId"));
+  });
+  test("new e-mail", function () {
+    expect(res.body.email).to.equal(bru.getVar("selfNewEmail"));
+  });
+  test("nothing pending", function () {
+    expect(res.body.pendingEmail == null).to.equal(true);
+  });
+}
+
+docs {
+  D4: the e-mail change does not end the sessions; the owner (userId) is the same.
+}

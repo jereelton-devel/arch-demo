@@ -130,13 +130,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
               field('name', _name, l.nameLabel, validator: required),
               field('email', _email, l.emailLabel,
                   type: TextInputType.emailAddress,
-                  validator: (v) => required(v) ??
+                  validator: (v) =>
+                      required(v) ??
                       (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()) ? null : l.invalidEmail)),
               field('password', _password, l.passwordLabel,
                   obscure: true,
                   helper: l.passwordHint,
-                  validator: (v) => v != null && v.length >= 8 && v.length <= 72 &&
-                          RegExp(r'[A-Za-z]').hasMatch(v) && RegExp(r'\d').hasMatch(v)
+                  validator: (v) => v != null &&
+                          v.length >= 8 &&
+                          v.length <= 72 &&
+                          RegExp(r'[A-Za-z]').hasMatch(v) &&
+                          RegExp(r'\d').hasMatch(v)
                       ? null
                       : l.invalidPassword),
               field('cpf', _cpf, l.cpfLabel,
@@ -148,13 +152,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   validator: (v) => (v ?? '').trim().isEmpty || RegExp(r'^\d{10,15}$').hasMatch(digitsOnly(v!))
                       ? null
                       : l.invalidPhone),
-              field('birth', _birth, l.birthLabel,
-                  type: TextInputType.datetime,
-                  validator: (v) {
-                    if ((v ?? '').trim().isEmpty) return null;
-                    final date = parseBrDate(v!);
-                    return date == null || !date.isBefore(DateTime.now()) ? l.invalidDate : null;
-                  }),
+              field('birth', _birth, l.birthLabel, type: TextInputType.datetime, validator: (v) {
+                if ((v ?? '').trim().isEmpty) return null;
+                final date = parseBrDate(v!);
+                return date == null || !date.isBefore(DateTime.now()) ? l.invalidDate : null;
+              }),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   flex: 2,
@@ -190,9 +192,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 activeColor: Tokens.primary,
                 title: Text(l.termsAccept),
-                subtitle: _tried && !_accepted
-                    ? Text(l.termsRequired, style: const TextStyle(color: Tokens.error))
-                    : null,
+                subtitle:
+                    _tried && !_accepted ? Text(l.termsRequired, style: const TextStyle(color: Tokens.error)) : null,
                 onChanged: (v) => setState(() => _accepted = v ?? false),
               ),
               Align(
@@ -224,4 +225,3 @@ class _CpfFormatter extends TextInputFormatter {
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
-

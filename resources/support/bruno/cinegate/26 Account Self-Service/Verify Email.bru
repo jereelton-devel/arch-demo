@@ -1,0 +1,38 @@
+meta {
+  name: Verify Email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/verification
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "token": "{{selfCode}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("active", function () {
+    expect(res.body.status).to.equal("ACTIVE");
+  });
+}
+
+docs {
+  Activates the account.
+}

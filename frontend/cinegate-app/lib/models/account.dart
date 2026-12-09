@@ -12,6 +12,7 @@ class Account {
     this.termsVersion,
     this.termsUpdateAvailable = false,
     this.emailVerifiedAt,
+    this.pendingEmail,
   });
 
   final String userId;
@@ -27,6 +28,9 @@ class Account {
   final bool termsUpdateAvailable;
   final DateTime? emailVerifiedAt;
 
+  /// Spec 017: new e-mail waiting for the confirmation (the login stays [email] until then).
+  final String? pendingEmail;
+
   factory Account.fromJson(Map<String, dynamic> json) => Account(
         userId: json['userId'] as String? ?? '',
         name: json['name'] as String? ?? '',
@@ -38,6 +42,7 @@ class Account {
         termsVersion: json['termsVersion'] as String?,
         termsUpdateAvailable: json['termsUpdateAvailable'] as bool? ?? false,
         emailVerifiedAt: utc(json['emailVerifiedAt']),
+        pendingEmail: json['pendingEmail'] as String?,
       );
 }
 

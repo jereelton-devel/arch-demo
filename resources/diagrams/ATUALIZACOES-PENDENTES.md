@@ -275,10 +275,19 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   navegador do usuário → ROUTER `/s/{code}` → SHORTENER (atalho público, sem Access-Code), com o `302` de volta para o
   app. Nota de legenda: "links curtos só para o app (origens permitidas), com validade".
 
+### Autoatendimento da conta (spec 017, etapa 1)
+
+- [ ] **AC1 — Setas USERS → ROUTER → AUTHORIZATOR** (rotas internas, conta interna): além de criar e ativar a
+  credencial, agora trocar a senha (o AUTHORIZATOR encerra as sessões no `JdbcTokenStore`), conferir a senha e trocar o
+  login. Nota de legenda: "o dono da conta é o `userId`; o e-mail é só login e contato".
+- [ ] **AC2 — MAILER → USERS** com o destinatário escolhido pelo tipo (`ACCOUNT_EMAIL` ou `PENDING_EMAIL`), sempre
+  resolvido pelo `userId` (nenhum serviço manda e-mail para um endereço livre).
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-09 | Spec 017 (etapa 1): itens AC1–AC2 (rotas internas de senha e login no AUTHORIZATOR; destinatário do MAILER); diagrama não alterado |
 | 2026-12-09 | Spec 041: itens EL1–EL2 (serviço CINEGATE-SHORTENER e as setas do link curto); diagrama não alterado |
 | 2026-12-08 | Spec 040: item CI1 (correlation-id na borda e nas chamadas); diagrama não alterado |
 | 2026-12-08 | Spec 039: itens SG1–SG2 (usuário do operador e rede do `/admin`; serviços só na máquina local); diagrama não alterado |

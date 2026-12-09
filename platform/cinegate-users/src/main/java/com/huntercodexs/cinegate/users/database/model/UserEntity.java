@@ -74,6 +74,11 @@ public class UserEntity {
     @Column
     private LocalDateTime emailVerifiedAt;
 
+    /*Spec 017: new e-mail waiting for the confirmation; the e-mail of the account stays the login until then*/
+    @Setter(AccessLevel.NONE)
+    @Column(length = 160)
+    private String pendingEmail;
+
     /**
      * Self sign-up (spec 015): the account waits for the email verification. Personal data (name, email, phone,
      * birth date) is filled by the caller, as in the operator CRUD.
@@ -110,6 +115,30 @@ public class UserEntity {
 
     public boolean isActive() {
         return status == AccountStatus.ACTIVE;
+    }
+
+    /*Spec 017: a new request replaces the previous one*/
+    public void requestEmailChange(String newEmail, LocalDateTime now) {
+        if (newEmail == null || newEmail.trim().isEmpty()) {
+            throw new IllegalArgumentException("new email is required");
+        }
+        pendingEmail = newEmail;
+        updatedAt = now;
+    }
+
+    public void cancelEmailChange(LocalDateTime now) {
+        if (pendingEmail != null) {
+            pendingEmail = null;
+            updatedAt = now;
+        }
+    }
+
+    /*Spec 017: the new e-mail was confirmed by its owner; the account (publicId) stays the same*/
+    public void confirmEmailChange(String newEmail, LocalDateTime now) {
+        email = newEmail;
+        emailVerifiedAt = now;
+        pendingEmail = null;
+        updatedAt = now;
     }
 
     /*Email verified: the account becomes ACTIVE. Only from PENDING_VERIFICATION*/

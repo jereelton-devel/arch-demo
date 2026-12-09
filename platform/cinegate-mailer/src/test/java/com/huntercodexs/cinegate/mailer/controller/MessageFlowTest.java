@@ -288,4 +288,52 @@ public class MessageFlowTest {
         }
         verifyZeroInteractions(router, repository, mailSender);
     }
+
+    /* ---------- spec 017: recipient ---------- */
+
+    private void userWithPending(String pendingEmail) {
+        UserDto user = new UserDto();
+        user.setId("00000000-0000-4000-8000-000000000042");
+        user.setName("Maria");
+        user.setEmail("maria@example.com");
+        user.setPendingEmail(pendingEmail);
+        when(router.exchange(eq(HttpMethod.GET), eq(USER_PATH), isNull(), eq(UserDto.class), any()))
+                .thenReturn(ResponseEntity.ok(user));
+    }
+
+    private static String withRecipient(String recipient) {
+        return BODY.replace("}", ",\"recipient\":\"" + recipient + "\"}");
+    }
+
+    @Test
+    public void sendsToThePendingEmailResolvedInUsers() throws Exception {
+        userWithPending("maria.nova@example.com");
+        send(withRecipient("PENDING_EMAIL"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.recipient").value("maria.nova@example.com"));
+        ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mail.capture());
+        assertArrayEquals(new String[]{"maria.nova@example.com"}, mail.getValue().getTo());
+    }
+
+    @Test
+    public void accountEmailIsTheDefaultEvenWithAPendingOne() throws Exception {
+        userWithPending("maria.nova@example.com");
+        send(withRecipient("ACCOUNT_EMAIL")).andExpect(jsonPath("$.recipient").value("maria@example.com"));
+        send(BODY).andExpect(jsonPath("$.recipient").value("maria@example.com"));
+    }
+
+    @Test
+    public void pendingEmailMissing() throws Exception {
+        userWithPending(null);
+        error(send(withRecipient("PENDING_EMAIL")), 422, 4005);
+        verifyZeroInteractions(mailSender);
+        assertTrue(table.isEmpty());
+    }
+
+    @Test
+    public void unknownRecipientIsInvalidData() throws Exception {
+        error(send(withRecipient("ANY_ADDRESS@evil.example")), 400, 4000);
+        verifyZeroInteractions(mailSender);
+    }
 }

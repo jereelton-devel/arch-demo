@@ -20,8 +20,8 @@ class OrderItem {
   final String ticketType;
   final double price;
 
-  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
-      seat: json['seat'] as String, ticketType: json['ticketType'] as String, price: money(json['price']));
+  factory OrderItem.fromJson(Map<String, dynamic> json) =>
+      OrderItem(seat: json['seat'] as String, ticketType: json['ticketType'] as String, price: money(json['price']));
 }
 
 class Charge {

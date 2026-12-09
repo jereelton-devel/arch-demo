@@ -18,6 +18,11 @@ cliente final ficam no USERS; aqui fica só a credencial.
 - Credenciais do cliente final (spec 015), rotas internas chamadas pelo USERS:
   `POST /internal/customers`, `POST /internal/customers/{userId}/activate`, `DELETE /internal/customers/{userId}`.
   Senha BCrypt, bloqueio temporário após tentativas erradas.
+- Spec 017 (autoatendimento da conta), também internas: `PUT /internal/customers/{userId}/password` (senha nova, zera
+  o bloqueio e **revoga todas as sessões** do `customer:{userId}` nos clients de `auth.customer.client-ids`),
+  `POST .../password/check` (`204`; senha errada conta para o bloqueio: `10003`, bloqueada `10004`) e
+  `PUT .../email` (troca o login; idempotente; e-mail de outra credencial `10001`). O principal do token não muda com o
+  e-mail, então trocar o e-mail não encerra sessões.
 - `GET /huntercodexs/api/v1/cinegate/test`: endpoint de exemplo.
 
 ## Dados e dependências
@@ -26,10 +31,10 @@ cliente final ficam no USERS; aqui fica só a credencial.
 - Ids públicos (spec 025): `customer_credentials.userId` guarda o id público (UUID) do usuário; o principal do token é `customer:{publicId}`.
 
 ## Erros
-Faixa `10000`–`10099` (só rotas internas); os endpoints OAuth2 respondem no formato do Spring OAuth2 (`invalid_grant` etc.).
+Faixa `10000`–`10099` (só rotas internas; `10003` senha não confere, `10004` credencial bloqueada); os endpoints OAuth2 respondem no formato do Spring OAuth2 (`invalid_grant` etc.).
 
 ## Testes
-47 testes (rotas internas e autenticação). Os endpoints OAuth2 ficam fora dos testes de fluxo, justificado na spec 002 (spec 006 troca o OAuth2).
+73 testes (rotas internas, revogação de sessões e autenticação). Os endpoints OAuth2 ficam fora dos testes de fluxo, justificado na spec 002 (spec 006 troca o OAuth2).
 
 ## Credenciais de demonstração
 | Client | Secret | Basic |

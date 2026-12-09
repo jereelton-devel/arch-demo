@@ -1,0 +1,39 @@
+meta {
+  name: Reset With The Used Link
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/password/reset
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{appAnonToken}}
+}
+
+body:json {
+  {
+    "token": "{{selfResetCode}}",
+    "newPassword": "secret999"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("errorCode 2012", function () {
+    expect(res.body.errorCode).to.equal(2012);
+  });
+}
+
+docs {
+  The link works once.
+}

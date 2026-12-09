@@ -27,6 +27,7 @@ public final class UserMapper {
         response.setUpdatedAt(entity.getUpdatedAt());
         response.setStatus(entity.getStatus());
         response.setDocument(entity.getDocument() == null ? null : entity.getDocument().masked());
+        response.setPendingEmail(entity.getPendingEmail());
         return response;
     }
 

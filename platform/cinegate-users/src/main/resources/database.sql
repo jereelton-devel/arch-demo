@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `termsVersion` varchar(20) DEFAULT NULL,
   `termsAcceptedAt` datetime DEFAULT NULL,
   `emailVerifiedAt` datetime DEFAULT NULL,
+  `pendingEmail` varchar(160) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_public_id` (`publicId`),
   UNIQUE KEY `uk_users_email` (`email`),
@@ -32,6 +33,22 @@ CREATE TABLE IF NOT EXISTS `user_email_verifications` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_email_verifications_token` (`tokenHash`),
   KEY `ix_user_email_verifications_user` (`userId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Spec 017: links of the account self-service (password reset, e-mail change); SHA-256 only, single use
+CREATE TABLE IF NOT EXISTS `user_account_tokens` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `userId` bigint NOT NULL,
+  `purpose` varchar(20) NOT NULL,
+  `tokenHash` char(64) NOT NULL,
+  `newEmail` varchar(160) DEFAULT NULL,
+  `expiresAt` datetime NOT NULL,
+  `usedAt` datetime DEFAULT NULL,
+  `createdAt` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_account_tokens_token` (`tokenHash`),
+  KEY `ix_user_account_tokens_user` (`userId`, `purpose`),
+  CONSTRAINT `fk_user_account_tokens_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Spec 016 (R7): log of each response carrying the full CPF (without the CPF itself). E.g.: invoice buyer identity.

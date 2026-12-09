@@ -27,8 +27,7 @@ class AppConfig {
         apiBaseUrl: String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:33001'),
         accessCode: String.fromEnvironment('APP_ACCESS_CODE', defaultValue: 'APP-WEB'),
         clientId: String.fromEnvironment('APP_CLIENT_ID', defaultValue: 'cinegate_customer_app'),
-        clientSecret: String.fromEnvironment('APP_CLIENT_SECRET',
-            defaultValue: '11111111-2222-3333-4444-999999999999'),
+        clientSecret: String.fromEnvironment('APP_CLIENT_SECRET', defaultValue: '11111111-2222-3333-4444-999999999999'),
         rulesCode: String.fromEnvironment('APP_RULES_CODE', defaultValue: 'XYZ12345'),
       );
 }

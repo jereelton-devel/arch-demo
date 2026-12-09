@@ -1,0 +1,49 @@
+meta {
+  name: Ask For A New Email
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me/email
+  body: json
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{selfAccessToken}}
+}
+
+body:json {
+  {
+    "newEmail": "{{selfNewEmail}}",
+    "currentPassword": "{{selfPassword}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("selfNewEmail", "rita.nova." + Date.now() + "@example.com");
+}
+
+tests {
+  test("status 202", function () {
+    expect(res.status).to.equal(202);
+  });
+  test("login stays the current e-mail", function () {
+    expect(res.body.email).to.equal(bru.getVar("selfEmail"));
+  });
+  test("pending", function () {
+    expect(res.body.pendingEmail).to.equal(bru.getVar("selfNewEmail"));
+  });
+  test("same owner", function () {
+    expect(res.body.userId).to.equal(bru.getVar("selfUserId"));
+  });
+}
+
+docs {
+  The link goes to the new e-mail (MAILER with recipient PENDING_EMAIL, address resolved in USERS); the login stays the current e-mail until the confirmation (D2).
+}

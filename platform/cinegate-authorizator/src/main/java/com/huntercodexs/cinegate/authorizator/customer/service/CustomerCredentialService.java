@@ -9,6 +9,7 @@ import com.huntercodexs.cinegate.authorizator.customer.model.PublicId;
 import com.huntercodexs.cinegate.authorizator.customer.repository.CustomerCredentialRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
@@ -33,16 +34,19 @@ public class CustomerCredentialService {
     private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
 
     private final CustomerCredentialRepository repository;
+    private final CustomerSessionRevoker sessions;
     private final Clock clock;
     private final int maxFailedAttempts;
     private final int lockMinutes;
 
     public CustomerCredentialService(
             CustomerCredentialRepository repository,
+            CustomerSessionRevoker sessions,
             Clock clock,
             @Value("${auth.customer.max-failed-attempts:5}") int maxFailedAttempts,
             @Value("${auth.customer.lock-minutes:15}") int lockMinutes) {
         this.repository = repository;
+        this.sessions = sessions;
         this.clock = clock;
         this.maxFailedAttempts = maxFailedAttempts;
         this.lockMinutes = lockMinutes;
@@ -76,6 +80,64 @@ public class CustomerCredentialService {
             repository.delete(entity);
             log.info("Customer credential removed for user {}", userId);
         });
+    }
+
+    /**
+     * Spec 017: new password (reset by e-mail or change with the current one, checked before). Ends the lock and every
+     * session of the customer. Idempotent.
+     */
+    public void changePassword(String userId, String password) {
+        CustomerCredentialEntity entity = find(userId);
+        entity.changePassword(BCRYPT.encode(password), now());
+        repository.save(entity);
+        sessions.revokeAll(entity.principal());
+        log.info("Customer password changed for user {}", userId);
+    }
+
+    /**
+     * Spec 017: checks the current password before a sensitive change. A wrong password counts towards the lock, like
+     * in the login.
+     */
+    public void checkPassword(String userId, String password) {
+        LocalDateTime now = now();
+        CustomerCredentialEntity entity = find(userId);
+        if (entity.isLocked(now)) {
+            throw new ApiException(ApiError.CREDENTIAL_LOCKED);
+        }
+        if (!BCRYPT.matches(password, entity.getPassword())) {
+            entity.registerFailure(now, maxFailedAttempts, lockMinutes);
+            repository.save(entity);
+            throw new ApiException(entity.isLocked(now) ? ApiError.CREDENTIAL_LOCKED : ApiError.PASSWORD_MISMATCH);
+        }
+        entity.registerSuccess(now);
+        repository.save(entity);
+    }
+
+    /**
+     * Spec 017: new login e-mail; the owner (userId) and the sessions stay. Idempotent: the same e-mail again changes
+     * nothing; an e-mail of another credential is refused.
+     */
+    public CustomerCredentialResponseDto changeEmail(String userId, String email) {
+        CustomerCredentialEntity entity = find(userId);
+        String normalized = CustomerCredentialEntity.normalizeEmail(email);
+        if (normalized.equals(entity.getEmail())) {
+            return CustomerCredentialResponseDto.of(entity);
+        }
+        if (repository.findByEmail(normalized).isPresent()) {
+            throw new ApiException(ApiError.CREDENTIAL_ALREADY_EXISTS);
+        }
+        entity.changeEmail(normalized, now());
+        try {
+            entity = repository.saveAndFlush(entity);
+        } catch (DataIntegrityViolationException taken) {
+            throw new ApiException(ApiError.CREDENTIAL_ALREADY_EXISTS);
+        }
+        log.info("Customer login e-mail changed for user {}", userId);
+        return CustomerCredentialResponseDto.of(entity);
+    }
+
+    private CustomerCredentialEntity find(String userId) {
+        return repository.findByUserId(userId).orElseThrow(() -> new ApiException(ApiError.CREDENTIAL_NOT_FOUND));
     }
 
     /**

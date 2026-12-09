@@ -5,7 +5,11 @@ import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.account.client.MailerClient;
 import com.huntercodexs.cinegate.users.account.client.ShortLinkClient;
 import com.huntercodexs.cinegate.users.account.dto.SignUpRequestDto;
+import com.huntercodexs.cinegate.users.account.service.AccountMessages;
+import com.huntercodexs.cinegate.users.account.service.AccountSecurityService;
 import com.huntercodexs.cinegate.users.account.service.AccountService;
+import com.huntercodexs.cinegate.users.database.model.AccountTokenEntity;
+import com.huntercodexs.cinegate.users.database.repository.AccountTokenRepository;
 import com.huntercodexs.cinegate.users.account.service.TermsService;
 import com.huntercodexs.cinegate.users.database.model.EmailVerificationEntity;
 import com.huntercodexs.cinegate.users.database.model.UserEntity;
@@ -51,8 +55,13 @@ public class AccountFixtures {
     public final MailerClient mailer = mock(MailerClient.class);
     /*spec 041: by default the shortener is not available (long link); tests stub it to get a short link*/
     public final ShortLinkClient shortLinks = mock(ShortLinkClient.class);
+    public final AccountMessages messages = new AccountMessages();
     public final MutableClock clock = new MutableClock(NOW.toInstant(ZoneOffset.UTC));
     public final AccountService service;
+    /*spec 017*/
+    public final List<AccountTokenEntity> tokenTable = new ArrayList<>();
+    public final AccountTokenRepository tokens = mock(AccountTokenRepository.class);
+    public final AccountSecurityService security;
     private final AtomicLong ids = new AtomicLong(100);
 
     public final TermsService terms;
@@ -99,7 +108,30 @@ public class AccountFixtures {
         when(shortLinks.shorten(anyString(), any())).thenReturn(Optional.empty());
 
         service = new AccountService(users, verifications, terms, addresses, credentials, mailer, shortLinks,
-                clock, 24, 60, "http://app/verify?token=");
+                messages, clock, 24, 60, "http://app/verify?token=");
+
+        when(tokens.save(any(AccountTokenEntity.class))).thenAnswer(i -> {
+            AccountTokenEntity entity = i.getArgument(0);
+            if (!tokenTable.contains(entity)) {
+                tokenTable.add(entity);
+            }
+            return entity;
+        });
+        when(tokens.findByTokenHash(any())).thenAnswer(i -> tokenTable.stream()
+                .filter(t -> t.getTokenHash().equals(i.getArgument(0))).findFirst());
+        when(tokens.findByUserIdAndPurposeAndUsedAtIsNull(anyLong(), any())).thenAnswer(i -> {
+            List<AccountTokenEntity> open = new ArrayList<>();
+            tokenTable.stream().filter(t -> t.getUserId().equals(i.getArgument(0)) && t.getPurpose() == i.getArgument(1)
+                    && t.getUsedAt() == null).forEach(open::add);
+            return open;
+        });
+        when(tokens.findFirstByUserIdAndPurposeOrderByCreatedAtDesc(anyLong(), any())).thenAnswer(i -> tokenTable.stream()
+                .filter(t -> t.getUserId().equals(i.getArgument(0)) && t.getPurpose() == i.getArgument(1))
+                .reduce((first, second) -> second));
+        when(mailer.sendToPendingEmail(anyString(), any(), any())).thenReturn(true);
+
+        security = new AccountSecurityService(users, tokens, service, credentials, mailer, shortLinks, messages, clock,
+                60, 60, "http://app/reset-password?token=", 24, "http://app/confirm-email?token=");
     }
 
     /*User by its public id (spec 025)*/
@@ -160,6 +192,39 @@ public class AccountFixtures {
         String text = body.getValue();
         int start = text.indexOf("Token: ") + "Token: ".length();
         return text.substring(start, text.indexOf('\n', start));
+    }
+
+    /*spec 017: active self signed-up customer*/
+    public UserEntity activeCustomer(String email, String cpf) {
+        UserEntity user = pendingUser(email, cpf);
+        user.verifyEmail(NOW);
+        return user;
+    }
+
+    /*Code of the last e-mail of the account self-service ("Código: <value>" line)*/
+    public String lastEmailedCode() {
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(mailer, atLeastOnce()).send(anyString(), any(), body.capture());
+        return codeIn(body.getAllValues());
+    }
+
+    /*Code of the last e-mail sent to the pending e-mail*/
+    public String lastPendingEmailCode() {
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(mailer, atLeastOnce()).sendToPendingEmail(anyString(), any(), body.capture());
+        return codeIn(body.getAllValues());
+    }
+
+    private static String codeIn(List<String> bodies) {
+        for (int i = bodies.size() - 1; i >= 0; i--) {
+            String text = bodies.get(i);
+            int start = text.indexOf("Código: ");
+            if (start >= 0) {
+                start += "Código: ".length();
+                return text.substring(start, text.indexOf('\n', start));
+            }
+        }
+        throw new AssertionError("no e-mail with a code");
     }
 
     public static class MutableClock extends Clock {

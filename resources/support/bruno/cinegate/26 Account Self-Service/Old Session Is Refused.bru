@@ -1,0 +1,29 @@
+meta {
+  name: Old Session Is Refused
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/accounts/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Access-Code: {{appAccessCode}}
+}
+
+auth:bearer {
+  token: {{selfRevokedToken}}
+}
+
+tests {
+  test("refused", function () {
+    expect(res.status).to.equal(401);
+  });
+}
+
+docs {
+  The access token of before the change was revoked.
+}

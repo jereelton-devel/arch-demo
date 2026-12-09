@@ -1,0 +1,32 @@
+meta {
+  name: Login With The New Email
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/huntercodexs/api/v1/cinegate/oauth/token
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{appClientId}}
+  password: {{appClientSecret}}
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{selfNewEmail}}
+  password: {{selfPassword}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  The login is the new e-mail.
+}

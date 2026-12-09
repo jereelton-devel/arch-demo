@@ -152,7 +152,8 @@ void main() {
   test('postal code lookup sends the rules code of the app (D3)', () async {
     final (api, _) = build((r) => r.url.path.endsWith('/oauth/token')
         ? json({'access_token': 'anon'})
-        : json({'cep': '01001-000', 'logradouro': 'Praça da Sé', 'bairro': 'Sé', 'localidade': 'São Paulo', 'uf': 'SP'}));
+        : json(
+            {'cep': '01001-000', 'logradouro': 'Praça da Sé', 'bairro': 'Sé', 'localidade': 'São Paulo', 'uf': 'SP'}));
 
     final address = await api.address('01001000');
 
@@ -171,6 +172,45 @@ void main() {
     expect(page.total, 41);
     expect(page.pages, 3);
     expect(page.page, 3);
+  });
+
+  test('account self-service routes (spec 017)', () async {
+    final (api, _) = build((r) {
+      if (r.url.path.endsWith('/oauth/token')) return json({'access_token': 'a'});
+      if (r.url.path.endsWith('/email/confirmation')) return json({'email': 'maria.nova@example.com'});
+      if (r.url.path.endsWith('/me/email')) {
+        return json({
+          'userId': 'u1',
+          'name': 'Maria',
+          'email': 'maria@example.com',
+          'status': 'ACTIVE',
+          'pendingEmail': r.method == 'POST' ? 'maria.nova@example.com' : null
+        });
+      }
+      return http.Response('', r.url.path.endsWith('/forgot') ? 202 : 204);
+    });
+
+    await api.forgotPassword('maria@example.com');
+    await api.resetPassword(token: 't1', newPassword: 'newSecret456');
+    await api.changePassword(currentPassword: 'secret123', newPassword: 'newSecret456');
+    expect(
+        (await api.requestEmailChange(newEmail: 'maria.nova@example.com', currentPassword: 'secret123')).pendingEmail,
+        'maria.nova@example.com');
+    expect((await api.cancelEmailChange()).pendingEmail, isNull);
+    expect(await api.confirmEmailChange('t2'), 'maria.nova@example.com');
+
+    final calls = requests.where((r) => !r.url.path.endsWith('/oauth/token')).toList();
+    expect(calls.map((r) => '${r.method} ${r.url.path.replaceFirst('/huntercodexs/api/v1/cinegate', '')}'), [
+      'POST /accounts/password/forgot',
+      'POST /accounts/password/reset',
+      'PUT /accounts/me/password',
+      'POST /accounts/me/email',
+      'DELETE /accounts/me/email',
+      'POST /accounts/email/confirmation',
+    ]);
+    expect(jsonDecode(calls[1].body), {'token': 't1', 'newPassword': 'newSecret456'});
+    expect(jsonDecode(calls[2].body), {'currentPassword': 'secret123', 'newPassword': 'newSecret456'});
+    expect(jsonDecode(calls[3].body), {'newEmail': 'maria.nova@example.com', 'currentPassword': 'secret123'});
   });
 
   test('no answer is a network error', () async {

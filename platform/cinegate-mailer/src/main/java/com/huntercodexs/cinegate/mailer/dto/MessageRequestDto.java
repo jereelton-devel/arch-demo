@@ -34,4 +34,8 @@ public class MessageRequestDto {
     @NotBlank
     @Size(max = 10000)
     private String body;
+
+    @Schema(description = "Address of the user that receives the message: ACCOUNT_EMAIL (default) or PENDING_EMAIL, "
+            + "the new e-mail waiting for confirmation (spec 017)", example = "ACCOUNT_EMAIL")
+    private MessageRecipient recipient;
 }

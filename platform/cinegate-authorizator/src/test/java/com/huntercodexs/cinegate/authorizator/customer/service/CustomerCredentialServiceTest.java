@@ -25,12 +25,15 @@ public class CustomerCredentialServiceTest {
 
     private CustomerCredentialRepository repository;
     private CustomerCredentialService service;
+    private CustomerSessionRevoker sessions;
 
     @Before
     public void setUp() {
         repository = mock(CustomerCredentialRepository.class);
+        sessions = mock(CustomerSessionRevoker.class);
+        when(repository.saveAndFlush(any(CustomerCredentialEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(repository.save(any(CustomerCredentialEntity.class))).thenAnswer(i -> i.getArgument(0));
-        service = new CustomerCredentialService(repository, CLOCK, 3, 15);
+        service = new CustomerCredentialService(repository, sessions, CLOCK, 3, 15);
     }
 
     private static String message(Runnable call) {
@@ -176,5 +179,100 @@ public class CustomerCredentialServiceTest {
         assertTrue(CustomerCredentialService.isCustomerPrincipal("customer:1"));
         assertFalse(CustomerCredentialService.isCustomerPrincipal("OAUTH2DEMO_USER"));
         assertFalse(CustomerCredentialService.isCustomerPrincipal(null));
+    }
+
+    /* ---------- spec 017: password and e-mail ---------- */
+
+    private static final String USER = "00000000-0000-4000-8000-000000000042";
+
+    private static int errorCode(Runnable call) {
+        try {
+            call.run();
+        } catch (ApiException e) {
+            return e.getErrorCode();
+        }
+        throw new AssertionError("ApiException expected");
+    }
+
+    @Test
+    public void changePasswordStoresTheHashEndsTheLockAndRevokesTheSessions() {
+        CustomerCredentialEntity entity = active(USER, "maria@example.com");
+        entity.registerFailure(now(), 1, 15);
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(entity));
+
+        service.changePassword(USER, "newSecret456");
+
+        assertTrue(new BCryptPasswordEncoder().matches("newSecret456", entity.getPassword()));
+        assertFalse(entity.isLocked(now()));
+        assertEquals(0, entity.getFailedAttempts());
+        verify(sessions).revokeAll("customer:" + USER);
+        assertEquals("maria@example.com", entity.getEmail());
+    }
+
+    @Test
+    public void changePasswordOfUnknownUser() {
+        assertEquals(10002, errorCode(() -> service.changePassword(USER, "newSecret456")));
+        verifyZeroInteractions(sessions);
+    }
+
+    @Test
+    public void checkPasswordOkClearsTheFailures() {
+        CustomerCredentialEntity entity = active(USER, "maria@example.com");
+        entity.registerFailure(now(), 3, 15);
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(entity));
+
+        service.checkPassword(USER, PASSWORD);
+
+        assertEquals(0, entity.getFailedAttempts());
+        verifyZeroInteractions(sessions);
+    }
+
+    @Test
+    public void wrongPasswordCountsTowardsTheLock() {
+        CustomerCredentialEntity entity = active(USER, "maria@example.com");
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(entity));
+
+        assertEquals(10003, errorCode(() -> service.checkPassword(USER, "wrong")));
+        assertEquals(10003, errorCode(() -> service.checkPassword(USER, "wrong")));
+        assertEquals(10004, errorCode(() -> service.checkPassword(USER, "wrong")));
+        assertTrue(entity.isLocked(now()));
+        assertEquals(10004, errorCode(() -> service.checkPassword(USER, PASSWORD)));
+    }
+
+    @Test
+    public void changeEmailKeepsTheOwnerAndTheSessions() {
+        CustomerCredentialEntity entity = active(USER, "maria@example.com");
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(entity));
+
+        CustomerCredentialResponseDto response = service.changeEmail(USER, " Maria.Nova@Example.com ");
+
+        assertEquals("maria.nova@example.com", response.getEmail());
+        assertEquals(USER, response.getUserId());
+        assertEquals("customer:" + USER, entity.principal());
+        assertTrue(new BCryptPasswordEncoder().matches(PASSWORD, entity.getPassword()));
+        verifyZeroInteractions(sessions);
+    }
+
+    @Test
+    public void changeEmailToTheSameIsIdempotent() {
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(active(USER, "maria@example.com")));
+        assertEquals("maria@example.com", service.changeEmail(USER, "MARIA@example.com").getEmail());
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    public void changeEmailToAnEmailOfAnotherCredential() {
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(active(USER, "maria@example.com")));
+        when(repository.findByEmail("joao@example.com"))
+                .thenReturn(Optional.of(active("00000000-0000-4000-8000-000000000043", "joao@example.com")));
+        assertEquals(10001, errorCode(() -> service.changeEmail(USER, "joao@example.com")));
+    }
+
+    @Test
+    public void changeEmailRaceOnTheUniqueKey() {
+        when(repository.findByUserId(USER)).thenReturn(Optional.of(active(USER, "maria@example.com")));
+        when(repository.saveAndFlush(any(CustomerCredentialEntity.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_customer_credentials_email"));
+        assertEquals(10001, errorCode(() -> service.changeEmail(USER, "joao@example.com")));
     }
 }

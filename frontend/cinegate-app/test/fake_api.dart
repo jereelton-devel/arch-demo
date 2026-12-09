@@ -64,14 +64,59 @@ class FakeApi implements CineGateApi {
   Future<void> resendVerification(String email) async => calls.add('resend:$email');
 
   @override
-  Future<Account> me() async =>
-      const Account(userId: 'u1', name: 'Maria', email: 'maria@example.com', status: 'ACTIVE', document: '***.982.247-**');
+  Future<Account> me() async => Account(
+      userId: 'u1',
+      name: 'Maria',
+      email: 'maria@example.com',
+      status: 'ACTIVE',
+      document: '***.982.247-**',
+      pendingEmail: pendingEmail);
 
   @override
   Future<Account> updateMe({required String name, String? phone, DateTime? birthDate}) async => me();
 
   @override
   Future<Account> acceptTerms(String version) async => me();
+
+  /* ---------- spec 017 ---------- */
+  String? pendingEmail;
+  Object? accountError;
+
+  Future<void> _account(String call) async {
+    calls.add(call);
+    if (accountError != null) throw accountError!;
+  }
+
+  @override
+  Future<void> forgotPassword(String email) => _account('forgot:$email');
+
+  @override
+  Future<void> resetPassword({required String token, required String newPassword}) =>
+      _account('reset:$token:$newPassword');
+
+  @override
+  Future<void> changePassword({required String currentPassword, required String newPassword}) =>
+      _account('password:$currentPassword:$newPassword');
+
+  @override
+  Future<Account> requestEmailChange({required String newEmail, required String currentPassword}) async {
+    await _account('email:$newEmail:$currentPassword');
+    pendingEmail = newEmail;
+    return me();
+  }
+
+  @override
+  Future<Account> cancelEmailChange() async {
+    await _account('email-cancel');
+    pendingEmail = null;
+    return me();
+  }
+
+  @override
+  Future<String> confirmEmailChange(String token) async {
+    await _account('email-confirm:$token');
+    return 'maria.nova@example.com';
+  }
 
   @override
   Future<PageOf<Order>> ordersPage(int page) async {
@@ -120,9 +165,11 @@ class FakeApi implements CineGateApi {
   @override
   Future<Order> cancel(String orderId, {String? reason, String? comment}) async {
     lastCancel = {'reason': reason, 'comment': comment};
-    return current = fx.orderOf(
-        status: reason == null ? 'CANCELED' : 'REFUNDED',
-        extra: {'cancelReason': 'CUSTOMER', 'customerCancelReason': reason, 'refundRequestedAt': '2026-12-08T18:05:00'});
+    return current = fx.orderOf(status: reason == null ? 'CANCELED' : 'REFUNDED', extra: {
+      'cancelReason': 'CUSTOMER',
+      'customerCancelReason': reason,
+      'refundRequestedAt': '2026-12-08T18:05:00'
+    });
   }
 }
 

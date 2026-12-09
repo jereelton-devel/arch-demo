@@ -16,4 +16,6 @@ public class UserDto {
     private String id;
     private String name;
     private String email;
+    /*spec 017: new e-mail waiting for confirmation, or null*/
+    private String pendingEmail;
 }

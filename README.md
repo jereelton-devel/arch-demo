@@ -128,6 +128,11 @@ app sem login: token client_credentials (anônimo) → só termo, cadastro, vali
 login: grant password (e-mail + senha) no client do app → token com user_name = customer:{userId}
   ROUTER: token do client do Access-Code (senão 401 50014) → injeta X-Customer-Id (400 50012 se vier do cliente)
   GET/PUT /accounts/me, POST /orders (comprador = cliente), GET /orders (só os dele), pedido alheio → 404 5001
+autoatendimento (spec 017; o dono da conta é o userId, o e-mail é só login e contato):
+  POST /accounts/password/forgot {email} → sempre 202; conta ativa recebe link curto (60 min) → POST /accounts/password/reset
+  PUT /accounts/me/password {currentPassword, newPassword} → AUTHORIZATOR confere, troca e encerra todas as sessões
+  POST /accounts/me/email {newEmail, currentPassword} → link curto (24 h) para o e-mail NOVO; o login segue o atual
+  POST /accounts/email/confirmation {token} → login trocado no AUTHORIZATOR, e-mail no USERS, aviso ao antigo
 ```
 
 Login bloqueado até validar o e-mail; 5 senhas erradas bloqueiam por 15 min. Em requisições de cliente, o ORDER chama
@@ -205,6 +210,8 @@ resources/support/scripts/stop-all.sh
   usuário do SHORTENER com
   `docker exec cinegate-mysql bash -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS cinegate_shortener" && bash /docker-entrypoint-initdb.d/01-cinegate-users.sh'`
   (o Hibernate cria as tabelas na subida).
+- Volume do MySQL criado antes da spec 017: aplique uma vez o SQL da seção "Contratos" da spec 017 (tabela
+  `user_account_tokens` com a FK e as três rotas anônimas novas do `APP-WEB` no ROUTER).
 - Para rodar pela IDE, suba primeiro a infraestrutura (passo 1), depois DISCOVERY → ROUTER → demais serviços.
 - Memória: os scripts sobem 14 JVMs com `JAVA_OPTS=-Xms64m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC`
   (cerca de 5,6 GB no total). Sem o limite, cada JVM do Java 8 reserva 1/4 da RAM. Sobrescreva com `JAVA_OPTS`.
@@ -370,11 +377,15 @@ Prefixo único de todos os serviços (spec 020): `/huntercodexs/api/v1/cinegate`
 | AUTHORIZATOR | `POST .../oauth/check_token` | valida um token (basic auth do client) |
 | AUTHORIZATOR | `GET .../test` | endpoint de teste |
 | AUTHORIZATOR | `POST .../internal/customers`, `.../internal/customers/{userId}/activate`, `DELETE .../internal/customers/{userId}` | credencial do cliente final (só Access-Code `SYS-INTERNAL`; usadas pelo USERS) |
+| AUTHORIZATOR | `PUT .../internal/customers/{userId}/password`, `POST .../password/check`, `PUT .../email` | spec 017: senha nova (encerra as sessões), confere a senha (`10003`/`10004`), troca o login (só `SYS-INTERNAL`) |
 | USERS | `GET .../accounts/terms` | termo de uso vigente `{version, content}` (anônimo no `APP-WEB`) |
 | USERS | `POST .../accounts/sign-up` | cadastro `{name, email, password, document, phone, birthDate, postalCode, number, complement, acceptedTermsVersion}` → 201 `PENDING_VERIFICATION` |
 | USERS | `POST .../accounts/verification` `{token}`, `POST .../accounts/verification/resend` `{email}` | valida o e-mail (→ `ACTIVE`) / reenvia (sempre 202) |
 | USERS | `GET`, `PUT .../accounts/me` | dados do cliente logado (CPF mascarado; `termsUpdateAvailable` quando há termo novo) / altera nome, telefone e nascimento |
 | USERS | `POST .../accounts/me/terms` | aceita o termo vigente `{acceptedTermsVersion}` (outra versão → `2003`) |
+| USERS | `POST .../accounts/password/forgot` `{email}`, `POST .../accounts/password/reset` `{token, newPassword}` | spec 017 (anônimas): pede o link (sempre 202) / senha nova (204; `2012` link inválido) |
+| USERS | `PUT .../accounts/me/password` `{currentPassword, newPassword}` | troca a senha (204; `2013` atual errada, `2015` bloqueada, `2016` igual) |
+| USERS | `POST`, `DELETE .../accounts/me/email`, `POST .../accounts/email/confirmation` `{token}` | pede o e-mail novo com a senha atual (202, `pendingEmail`; `2002`, `2013`, `2014`) / cancela / confirma (anônima; `2012`, `2002`) |
 | USERS | `GET .../internal/users/{id}/invoice-identity?orderId=` | nome + CPF completo para a nota (só `SYS-INTERNAL`; acesso registrado; sem CPF → `2011`) |
 | RULES | `POST .../check-rules` | `{serviceId, rulesCode}` → `{status, message}` |
 | POSTAL-CODE | `POST .../address` | `{rulesCode, postalCode}`; sempre síncrono: 200 com o endereço (spec 023; um campo `webhook` antigo é ignorado) |

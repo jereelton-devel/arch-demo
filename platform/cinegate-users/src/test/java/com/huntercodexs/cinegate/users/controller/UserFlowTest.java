@@ -69,6 +69,7 @@ public class UserFlowTest {
         UserService service = new UserService();
         ReflectionTestUtils.setField(service, "userRepository", f.users);
         ReflectionTestUtils.setField(service, "credentialClient", f.credentials);
+        ReflectionTestUtils.setField(service, "accountTokenRepository", f.tokens);
         UserController controller = new UserController();
         ReflectionTestUtils.setField(controller, "userService", service);
 
@@ -81,7 +82,9 @@ public class UserFlowTest {
         InternalUserController internal = new InternalUserController(
                 new InvoiceIdentityService(f.users, mock(PersonalDataAccessLogRepository.class), f.clock));
 
-        mvc = MockMvcBuilders.standaloneSetup(controller, accounts, internal, alive)
+        mvc = MockMvcBuilders.standaloneSetup(controller, accounts,
+                        new com.huntercodexs.cinegate.users.account.controller.AccountSecurityController(f.security),
+                        internal, alive)
                 .addPlaceholderValue("api.prefix", PREFIX)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(), new MappingJackson2HttpMessageConverter(Jackson2ObjectMapperBuilder.json()

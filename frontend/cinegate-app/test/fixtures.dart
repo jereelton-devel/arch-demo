@@ -12,7 +12,12 @@ const cineDemo = Partner(
   code: 'CINE-DEMO',
   name: 'Cine Demo',
   address: CinemaAddress(
-      postalCode: '01310-100', street: 'Avenida Paulista', number: '1000', district: 'Bela Vista', city: 'São Paulo', state: 'SP'),
+      postalCode: '01310-100',
+      street: 'Avenida Paulista',
+      number: '1000',
+      district: 'Bela Vista',
+      city: 'São Paulo',
+      state: 'SP'),
 );
 
 const cineCentro = Partner(
@@ -20,7 +25,12 @@ const cineCentro = Partner(
   code: 'CINE-CENTRO',
   name: 'Cine Demo Centro',
   address: CinemaAddress(
-      postalCode: '20050-008', street: 'Rua da Carioca', number: '50', district: 'Centro', city: 'Rio de Janeiro', state: 'RJ'),
+      postalCode: '20050-008',
+      street: 'Rua da Carioca',
+      number: '50',
+      district: 'Centro',
+      city: 'Rio de Janeiro',
+      state: 'RJ'),
 );
 const orderId = '00000000-0000-4000-8000-000000000003';
 
@@ -57,7 +67,11 @@ Showtime showtime({
     posterUrl: posterUrl,
     bannerUrl: bannerUrl,
     movie: movie,
-    seats: seats ?? [for (final row in ['A', 'B']) for (var n = 1; n <= 5; n++) seat('$row$n')],
+    seats: seats ??
+        [
+          for (final row in ['A', 'B'])
+            for (var n = 1; n <= 5; n++) seat('$row$n')
+        ],
   );
 }
 

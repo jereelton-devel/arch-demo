@@ -43,7 +43,10 @@ class SeatMapView extends StatelessWidget {
                               onTap: () => onToggle(grid.at(row, n)!),
                             ),
                     ),
-                  SizedBox(width: 28, child: Text(row, textAlign: TextAlign.right, style: const TextStyle(color: Tokens.textSecondary))),
+                  SizedBox(
+                      width: 28,
+                      child:
+                          Text(row, textAlign: TextAlign.right, style: const TextStyle(color: Tokens.textSecondary))),
                 ]),
               ),
           ]),
@@ -54,7 +57,11 @@ class SeatMapView extends StatelessWidget {
           _Legend(color: Tokens.accent, label: l.seatLegendSelected, icon: Icons.check_rounded),
           _Legend(color: Tokens.seatTaken, label: l.seatLegendTaken, icon: Icons.lock_clock_rounded),
           _Legend(color: Tokens.seatSold, label: l.seatLegendSold, icon: Icons.close_rounded),
-          _Legend(color: Tokens.seatFree, border: Tokens.info, label: l.seatLegendAccessible, icon: Icons.accessible_rounded),
+          _Legend(
+              color: Tokens.seatFree,
+              border: Tokens.info,
+              label: l.seatLegendAccessible,
+              icon: Icons.accessible_rounded),
         ]),
       ]);
     });
@@ -113,9 +120,7 @@ class SeatTile extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(10), bottom: Radius.circular(5)),
               border: border == null ? null : Border.all(color: border, width: 1.4),
             ),
-            child: icon == null
-                ? null
-                : Icon(icon, size: size * 0.55, color: iconColor),
+            child: icon == null ? null : Icon(icon, size: size * 0.55, color: iconColor),
           ),
         ),
       ),

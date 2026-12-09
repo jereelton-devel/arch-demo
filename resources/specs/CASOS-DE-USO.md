@@ -280,16 +280,34 @@ exige mudar configuração; sem isso, o aviso fica coberto pelo teste de widget.
 
 ### UC-0011 - Usuário recupera ou troca a senha e troca o e-mail
 
-- O usuário pede a recuperação da senha
-  - Recebe um link por e-mail, válido por tempo limitado
-  - Define uma nova senha
+- O usuário pede a recuperação da senha ("Esqueci minha senha" no login)
+  - A resposta é a mesma para qualquer e-mail (não revela quem tem conta)
+  - A conta ativa recebe um link curto por e-mail, válido por 60 min, e o código para digitar
+  - Define uma nova senha; as sessões dos outros aparelhos são encerradas e ele recebe um aviso
 - O usuário logado troca a senha informando a atual
-- O usuário troca o e-mail
-  - O novo e-mail precisa ser validado antes de valer
+  - Senha atual errada conta para o bloqueio, como no login
+  - As outras sessões são encerradas; o app entra de novo sozinho com a senha nova
+- O usuário logado troca o e-mail informando a senha atual
+  - O link de confirmação (24 h) vai para o e-mail novo; até a confirmação, o login continua o atual
+  - Pode cancelar o pedido no perfil
+  - Confirmado, o login passa a ser o e-mail novo e o antigo recebe um aviso, com o novo mascarado
+  - O dono da conta (`userId`), os pedidos, os endereços e as sessões não mudam
 
-**Situação:** 🕓 spec 017.
-**Cobertura:** —
+**Situação:** ✅ spec 017 (etapa 1).
+**Cobertura:** Fluxo `AccountSecurityFlowTest`, `InternalCustomerFlowTest`, `MessageFlowTest`; Bruno
+`26 Account Self-Service`; telas `/account/forgot-password`, `/account/reset-password`, `/account/confirm-email` e as
+seções "E-mail" e "Senha" de `/profile`.
 **Antes:** lacuna do UC4.
+
+**Como testar:**
+
+1. Pela API: Bruno `26 Account Self-Service` (cria uma conta nova e lê os e-mails no Mailpit).
+2. Na tela: em `http://localhost:4200/login`, "Esqueci minha senha"; abra o link do e-mail no Mailpit
+   (`http://localhost:8025`) e crie a senha nova. Logado, em "Meu perfil", troque a senha e peça um e-mail novo;
+   abra o link que chegou para o endereço novo.
+
+**Esperado:** o link curto abre a tela certa do app; depois da troca de senha o refresh token antigo é recusado; depois
+da troca de e-mail o login é o novo, o `userId` é o mesmo e o antigo recebe o aviso.
 
 ### UC-0012 - Usuário exporta os dados pessoais (LGPD)
 
@@ -1355,7 +1373,7 @@ ainda não mostram o id nos erros (BACKLOG).
   - vencido, desconhecido ou inválido: tela "Link expirado" do app, que leva ao login (reenvio do e-mail) ou ao início
 - A plataforma conta os cliques, sem guardar quem clicou (LGPD), e apaga os links vencidos depois de 24 h
 
-**Situação:** ✅ spec 041. Próximos usos: troca de e-mail e recuperação de senha (UC-0011, spec 017).
+**Situação:** ✅ spec 041. Também nos links da recuperação de senha e da troca de e-mail (UC-0011, spec 017).
 **Cobertura:** `ShortLinkFlowTest`, `ShortLinkServiceTest`, `ShortCodeTest`, `TargetUrlTest`,
 `ExpiredLinkPurgeJobTest` (SHORTENER), `AccessControlRouterFilterFlowTest` (ROUTER), `AccountServiceTest` e
 `AccountClientsTest` (USERS) · Bruno 25 e 16 · Tela 041/01–02.
@@ -1423,7 +1441,7 @@ fora do app são recusados.
 | Grupo | ✅ | ⚠️ | 🕓 |
 |---|---|---|---|
 | 1. Cliente: cadastro e configuração | 1 | — | 4 |
-| 2. Usuário: conta | 4 | 1 | 2 |
+| 2. Usuário: conta | 5 | 1 | 1 |
 | 3. Usuário: vitrine | 6 | — | — |
 | 4. Usuário: compra | 11 | 2 | 1 |
 | 5. Cliente: operação do cinema | 8 | — | 2 |
@@ -1431,7 +1449,7 @@ fora do app são recusados.
 | 7. Plataforma: integração, falhas e consistência | 9 | — | 1 |
 | 8. Plataforma: segurança e serviços de apoio | 6 | — | 1 |
 | 9. Negócio da plataforma | — | — | 5 |
-| **Total (70)** | **47** | **5** | **18** |
+| **Total (70)** | **48** | **5** | **17** |
 
 Os 🕓 seguem a ordem do `ROADMAP.md`. O cadastro do cliente (UC-0001, UC-0005) e o console do operador (UC-0043 a
 UC-0046) são os próximos do bloco 1.

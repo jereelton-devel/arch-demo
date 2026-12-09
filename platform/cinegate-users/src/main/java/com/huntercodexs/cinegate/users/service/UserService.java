@@ -4,6 +4,7 @@ import com.huntercodexs.cinegate.users.account.client.CredentialClient;
 import com.huntercodexs.cinegate.users.config.error.ApiError;
 import com.huntercodexs.cinegate.users.config.error.ApiException;
 import com.huntercodexs.cinegate.users.database.model.UserEntity;
+import com.huntercodexs.cinegate.users.database.repository.AccountTokenRepository;
 import com.huntercodexs.cinegate.users.database.repository.UserRepository;
 import com.huntercodexs.cinegate.users.dto.UserRequestDto;
 import com.huntercodexs.cinegate.users.dto.UserResponseDto;
@@ -29,6 +30,9 @@ public class UserService {
 
     @Autowired
     CredentialClient credentialClient;
+
+    @Autowired
+    AccountTokenRepository accountTokenRepository;
 
     @Transactional
     public UserResponseDto create(UserRequestDto request) {
@@ -69,6 +73,8 @@ public class UserService {
     @Transactional
     public void delete(String id) {
         UserEntity user = find(id);
+        /*spec 017: account tokens reference the user (FK)*/
+        accountTokenRepository.deleteByUserId(user.getId());
         userRepository.delete(user);
         /*spec 015: a self signed-up customer (has a CPF) also loses the login credential (best effort)*/
         if (user.getDocument() != null) {

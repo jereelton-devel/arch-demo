@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'domain/storefront.dart';
 import 'session/session.dart';
 import 'ui/screens/account_email_screens.dart';
+import 'ui/screens/account_password_screens.dart';
 import 'ui/screens/cinemas_screen.dart';
 import 'ui/screens/cities_screen.dart';
 import 'ui/screens/home_screen.dart';
@@ -68,6 +69,19 @@ GoRouter buildRouter(Session session, {String initialLocation = '/'}) => GoRoute
         GoRoute(
           path: '/account/verify',
           builder: (context, state) => VerifyEmailScreen(token: state.uri.queryParameters['token'] ?? ''),
+        ),
+        /*spec 017: links of the password reset and of the new e-mail (also typed codes, token empty)*/
+        GoRoute(
+          path: '/account/forgot-password',
+          builder: (context, state) => ForgotPasswordScreen(email: state.uri.queryParameters['email']),
+        ),
+        GoRoute(
+          path: '/account/reset-password',
+          builder: (context, state) => ResetPasswordScreen(token: state.uri.queryParameters['token'] ?? ''),
+        ),
+        GoRoute(
+          path: '/account/confirm-email',
+          builder: (context, state) => ConfirmEmailScreen(token: state.uri.queryParameters['token'] ?? ''),
         ),
         GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
         /*spec 041: where an expired or unknown short link (/s/{code} of the ROUTER) goes*/

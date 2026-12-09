@@ -162,4 +162,68 @@ public class AccountClientsTest {
         assertFalse(new ShortLinkClient(router, false).shorten("http://app/x", java.time.Duration.ofHours(1)).isPresent());
         verifyZeroInteractions(router);
     }
+
+    /* ---------- spec 017 ---------- */
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void credentialPasswordAndEmailRoutes() {
+        CredentialClient client = new CredentialClient(router);
+        client.changePassword(USER, "newSecret456");
+        client.checkPassword(USER, "secret123");
+        client.changeEmail(USER, "maria.nova@example.com");
+        verify(router).exchangeInternal(eq(HttpMethod.PUT), eq("/huntercodexs/api/v1/cinegate/internal/customers/{userId}/password"),
+                eq(Collections.singletonMap("password", "newSecret456")), eq(Void.class), eq(USER));
+        verify(router).exchangeInternal(eq(HttpMethod.POST), eq("/huntercodexs/api/v1/cinegate/internal/customers/{userId}/password/check"),
+                eq(Collections.singletonMap("password", "secret123")), eq(Void.class), eq(USER));
+        verify(router).exchangeInternal(eq(HttpMethod.PUT), eq("/huntercodexs/api/v1/cinegate/internal/customers/{userId}/email"),
+                eq(Collections.singletonMap("email", "maria.nova@example.com")), eq(String.class), eq(USER));
+        verify(router, never()).exchange(any(), anyString(), any(), any(Class.class), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void checkPasswordErrors() {
+        CredentialClient client = new CredentialClient(router);
+        when(router.exchangeInternal(eq(HttpMethod.POST), anyString(), any(), any(Class.class), any()))
+                .thenThrow(clientError(HttpStatus.UNPROCESSABLE_ENTITY, "{\"errorCode\":10003,\"message\":\"x\"}"))
+                .thenThrow(clientError(HttpStatus.LOCKED, "{\"errorCode\":10004,\"message\":\"x\"}"))
+                .thenThrow(clientError(HttpStatus.NOT_FOUND, "{\"errorCode\":10002,\"message\":\"x\"}"))
+                .thenThrow(new ResourceAccessException("timeout"));
+        assertError(ApiError.CURRENT_PASSWORD_MISMATCH, () -> client.checkPassword(USER, "wrong"));
+        assertError(ApiError.ACCOUNT_LOCKED, () -> client.checkPassword(USER, "wrong"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.checkPassword(USER, "wrong"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.checkPassword(USER, "wrong"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void changeEmailAndPasswordErrors() {
+        CredentialClient client = new CredentialClient(router);
+        when(router.exchangeInternal(eq(HttpMethod.PUT), anyString(), any(), any(Class.class), any()))
+                .thenThrow(clientError(HttpStatus.CONFLICT, "{\"errorCode\":10001,\"message\":\"x\"}"))
+                .thenThrow(new HttpServerErrorException(HttpStatus.BAD_GATEWAY))
+                .thenThrow(new ResourceAccessException("timeout"));
+        assertError(ApiError.EMAIL_ALREADY_EXISTS, () -> client.changeEmail(USER, "joao@example.com"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.changeEmail(USER, "joao@example.com"));
+        assertError(ApiError.SIGN_UP_SERVICE_FAILURE, () -> client.changePassword(USER, "newSecret456"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void mailerToThePendingEmailSendsOnlyTheRecipientKind() {
+        MailerClient client = new MailerClient(router);
+        assertTrue(client.sendToPendingEmail(USER, "s", "b"));
+        assertTrue(client.send(USER, "s", "b"));
+        org.mockito.ArgumentCaptor<Object> body = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(router, times(2)).exchangeInternal(eq(HttpMethod.POST), eq("/huntercodexs/api/v1/cinegate/messages"),
+                body.capture(), eq(String.class));
+        java.util.Map<String, Object> pending = (java.util.Map<String, Object>) body.getAllValues().get(0);
+        java.util.Map<String, Object> account = (java.util.Map<String, Object>) body.getAllValues().get(1);
+        assertEquals("PENDING_EMAIL", pending.get("recipient"));
+        assertEquals(USER, pending.get("userId"));
+        assertFalse(account.containsKey("recipient"));
+        when(router.exchangeInternal(any(), anyString(), any(), any(Class.class))).thenThrow(new ResourceAccessException("x"));
+        assertFalse(client.sendToPendingEmail(USER, "s", "b"));
+    }
 }

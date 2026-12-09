@@ -1,6 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-09 (spec 041, prioridade 0: encurtador de links CINEGATE-SHORTENER, com o e-mail de
+- **Atualizado em:** 2026-12-09 (spec 017, etapa 1, prioridade 0: recuperação e troca de senha e troca de e-mail
+  do cliente, com links curtos e telas no app, sem mudar o dono da conta; antes, a spec 041, prioridade 0: encurtador de links CINEGATE-SHORTENER, com o e-mail de
   confirmação levando um link curto `/s/{code}` do ROUTER; antes, em 2026-12-08, a spec 040: correlation-id `X-Correlation-Id` em toda resposta do
   ROUTER e nos logs de todos os serviços; antes, a spec 039: segurança do Admin e do Eureka, com usuário do operador,
   CSRF, bloqueio por tentativas, `/admin` só de redes permitidas e serviços só na máquina local; antes, a spec 038:
@@ -61,6 +62,13 @@
   termo, CEP e CPF (compensação entre USERS, USER-ADDRESSES, AUTHORIZATOR e MAILER), validação por e-mail, login com
   bloqueio por tentativas, perfil (`/accounts/me`) e compra no nome do cliente do token (ROUTER injeta `X-Customer-Id`;
   pedidos de outro cliente → 404).
+- Autoatendimento da conta (spec 017, etapa 1): "Esqueci minha senha" (`/accounts/password/forgot`, sempre `202`;
+  link curto de 60 min; `/accounts/password/reset`), troca de senha com a atual (`PUT /accounts/me/password`) e troca de
+  e-mail com a senha atual (`POST`/`DELETE /accounts/me/email`, link curto de 24 h para o endereço novo,
+  `/accounts/email/confirmation`). O dono da conta é o `userId`: a troca de e-mail muda o login no AUTHORIZATOR e o
+  contato no USERS, sem tocar pedidos, endereços nem sessões; o e-mail antigo recebe aviso. Senha nova encerra todas as
+  sessões (rotas internas do AUTHORIZATOR). O MAILER envia ao e-mail pendente só pelo `recipient=PENDING_EMAIL`, com o
+  endereço buscado no USERS. Textos dos e-mails da conta em `messages/account_pt_BR.properties` do USERS.
 - App do cliente final (spec 014): `frontend/cinegate-app`, Flutter **web** na porta 4200 (`start-app.sh`, container nginx), com a
   identidade "Sala escura". Fala só com o ROUTER (`APP-WEB`): sessões com os selos da janela de venda, mapa de
   assentos, reserva (login antes, os assentos voltam depois dele), aceite da entrada com o filme começado, tipos,
@@ -112,11 +120,11 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 13 JVMs 4,8 GB (pico 5,0) + MySQL/Mailpit 0,46 GB; subida 183 s; recomendado 16 GB (2026-12-04) |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 041: 1076 testes, 14 módulos) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 62 testes (2026-12-07, spec 036) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 017: 1117 testes, 14 módulos) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 71 testes (2026-12-09, spec 017) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 45 testes; build sem avisos (2026-12-07, spec 036) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | 11 apps UP no Eureka (ROUTER + 10 de aplicação) e o simulador rodando |
-| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–25 em ordem) | asserts verdes (2026-12-09, spec 041: 363 requisições / 776 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
+| Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–26 em ordem) | asserts verdes (2026-12-09, spec 017: 393 requisições / 831 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 
 Não há smoke tests externos: a decisão de 2026-12-03 é que os testes de fluxo fiquem **dentro das aplicações**
 (JUnit 4 + Mockito/MockMvc). Desde a spec 002, todo controller tem teste de fluxo (caminho feliz e cada `errorCode`),

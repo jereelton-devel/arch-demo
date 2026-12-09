@@ -295,4 +295,129 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Link expirado'), findsNothing);
   });
+
+  /* ---------- spec 017: account self-service ---------- */
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('forgot password from the login answers the same for any e-mail (spec 017)', (tester) async {
+    await open(tester, '/login');
+    await tester.enterText(find.byKey(const ValueKey('login-email')), 'maria@example.com');
+    await tester.tap(find.byKey(const ValueKey('login-forgot')));
+    await settle(tester);
+
+    expect(find.text('Recuperar a senha'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('forgot-submit')));
+    await settle(tester);
+
+    expect(api.calls, contains('forgot:maria@example.com'));
+    expect(find.byKey(const ValueKey('forgot-sent')), findsOneWidget);
+    expect(find.textContaining('Se houver uma conta'), findsOneWidget);
+  });
+
+  testWidgets('reset link asks only the new password, twice (spec 017)', (tester) async {
+    await open(tester, '/account/reset-password?token=tok-1');
+    expect(find.byKey(const ValueKey('reset-code')), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('reset-password')), 'newSecret456');
+    await tester.enterText(find.byKey(const ValueKey('reset-repeat')), 'otherSecret456');
+    await tester.tap(find.byKey(const ValueKey('reset-submit')));
+    await settle(tester);
+    expect(find.text('As senhas não conferem.'), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('reset:')), isEmpty);
+
+    await tester.enterText(find.byKey(const ValueKey('reset-repeat')), 'newSecret456');
+    await tester.tap(find.byKey(const ValueKey('reset-submit')));
+    await settle(tester);
+    expect(api.calls, contains('reset:tok-1:newSecret456'));
+    expect(find.byKey(const ValueKey('reset-done')), findsOneWidget);
+  });
+
+  testWidgets('reset with the typed code and an expired link (spec 017)', (tester) async {
+    api.accountError = const ApiError(status: 400, code: 2012, message: 'invalid');
+    await open(tester, '/account/reset-password');
+    await tester.enterText(find.byKey(const ValueKey('reset-code')), 'typed-code');
+    await tester.enterText(find.byKey(const ValueKey('reset-password')), 'newSecret456');
+    await tester.enterText(find.byKey(const ValueKey('reset-repeat')), 'newSecret456');
+    await tester.tap(find.byKey(const ValueKey('reset-submit')));
+    await settle(tester);
+
+    expect(api.calls, contains('reset:typed-code:newSecret456'));
+    expect(find.text('Link inválido, expirado ou já usado. Peça um novo.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reset-done')), findsNothing);
+  });
+
+  testWidgets('link of the new e-mail confirms it (spec 017)', (tester) async {
+    await open(tester, '/account/confirm-email?token=tok-2');
+    await settle(tester);
+    expect(api.calls, contains('email-confirm:tok-2'));
+    expect(find.text('E-mail alterado! Agora o login é feito com maria.nova@example.com.'), findsOneWidget);
+  });
+
+  testWidgets('profile asks for a new e-mail with the password and can cancel it (spec 017)', (tester) async {
+    await open(tester, '/profile', loggedIn: true);
+    await settle(tester);
+    expect(find.text('E-mail atual (login): maria@example.com'), findsOneWidget);
+    expect(find.byKey(const ValueKey('email-pending')), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('email-new')), 'maria.nova@example.com');
+    await tester.enterText(find.byKey(const ValueKey('email-password')), 'secret123');
+    await tester.ensureVisible(find.byKey(const ValueKey('email-submit')));
+    await tester.tap(find.byKey(const ValueKey('email-submit')));
+    await settle(tester);
+
+    expect(api.calls, contains('email:maria.nova@example.com:secret123'));
+    expect(find.byKey(const ValueKey('email-pending')), findsOneWidget);
+    expect(find.textContaining('Aguardando a confirmação de maria.nova@example.com'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('email-cancel')));
+    await tester.tap(find.byKey(const ValueKey('email-cancel')));
+    await settle(tester);
+    expect(api.calls, contains('email-cancel'));
+    expect(find.byKey(const ValueKey('email-pending')), findsNothing);
+  });
+
+  testWidgets('profile changes the password and logs in again with the new one (spec 017)', (tester) async {
+    final logins = <String>[];
+    tokenAnswer = (r) {
+      logins.add(r.body);
+      return http.Response('{"access_token":"c-2","refresh_token":"r-2"}', 200);
+    };
+    await open(tester, '/profile', loggedIn: true);
+    await settle(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('password-current')), 'secret123');
+    await tester.enterText(find.byKey(const ValueKey('password-new')), 'newSecret456');
+    await tester.enterText(find.byKey(const ValueKey('password-repeat')), 'newSecret456');
+    await tester.ensureVisible(find.byKey(const ValueKey('password-submit')));
+    await tester.tap(find.byKey(const ValueKey('password-submit')));
+    await settle(tester);
+
+    expect(api.calls, contains('password:secret123:newSecret456'));
+    expect(logins.single, contains('grant_type=password'));
+    expect(logins.single, contains('password=newSecret456'));
+    expect(session.isLoggedIn, isTrue);
+    expect(store.values['access'], 'c-2');
+    expect(find.text('Senha alterada. As sessões dos outros aparelhos foram encerradas.'), findsOneWidget);
+  });
+
+  testWidgets('wrong current password keeps the session (spec 017)', (tester) async {
+    api.accountError = const ApiError(status: 422, code: 2013, message: 'mismatch');
+    await open(tester, '/profile', loggedIn: true);
+    await settle(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('password-current')), 'wrong123');
+    await tester.enterText(find.byKey(const ValueKey('password-new')), 'newSecret456');
+    await tester.enterText(find.byKey(const ValueKey('password-repeat')), 'newSecret456');
+    await tester.ensureVisible(find.byKey(const ValueKey('password-submit')));
+    await tester.tap(find.byKey(const ValueKey('password-submit')));
+    await settle(tester);
+
+    expect(find.text('A senha atual não confere.'), findsOneWidget);
+    expect(session.isLoggedIn, isTrue);
+    expect(store.values['access'], 'c-1');
+  });
 }

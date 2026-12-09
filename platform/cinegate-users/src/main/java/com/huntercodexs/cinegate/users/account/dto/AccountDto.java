@@ -27,4 +27,7 @@ public class AccountDto {
             + "customer keeps buying and may accept it with POST /accounts/me/terms")
     private boolean termsUpdateAvailable;
     private LocalDateTime emailVerifiedAt;
+    @Schema(description = "Spec 017: new e-mail waiting for the confirmation (null when there is none)",
+            example = "maria.nova@example.com")
+    private String pendingEmail;
 }
