@@ -187,6 +187,7 @@ RESERVED | CONFIRMED | PAYMENT_PENDING --> CANCELED (cliente antes de pagar, CHA
 
 | Data | O que foi feito | Verificação |
 |---|---|---|
+| 2026-12-09 | Texto do passo de pagamento no app (`paymentHint`) reescrito para o cliente, a pedido do usuário (o anterior, "no ambiente do cinema parceiro, que vende e cobra o ingresso", era técnico): "Você paga direto ao cinema, com toda a segurança. Assim que o pagamento for aprovado, seus ingressos chegam por e-mail." O termo de uso não muda (texto jurídico versionado) | `flutter analyze` sem avisos, `flutter test` 74; container `cinegate-app` reconstruído com o texto novo |
 | 2026-12-06 | Spec escrita (rascunho) | — |
 | 2026-12-06 | Aprovada com D7–D9; `down -v` autorizado para a verificação | — |
 | 2026-12-06 | Passo 1 — PARTNER-SIMULATOR: `charges` (uma por reserva), rotas `POST/GET .../charge` e `POST .../charge/refund`, checkout e PIX simulados, expiração com a reserva (`CHARGE_EXPIRED` no lugar do `RESERVATION_EXPIRED` quando há cobrança pendente), venda dos assentos ao pagar, estorno, nota (`NFP-...`), eventos `CHARGE_*`/`INVOICE_ISSUED`, controles `/demo/charges/{id}/pay` e `/invoice`, falhas `CHARGE`, `CHARGE_STATUS`, `CHARGE_REFUND`; erros 9013–9018 | `ChargeServiceTest`, `ChargeFlowTest`; 116 testes verdes |
