@@ -26,7 +26,7 @@ tests {
     expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-USERS");
     expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-ORDER");
     expect(res.body.map(function (app) { return app.name; })).to.include("CINEGATE-PARTNER-INTEGRATION");
-    expect(res.body.map(function (app) { return app.name; })).to.not.include("CINEGATE-PARTNER-SIMULATOR");
+    expect(res.body.map(function (app) { return app.name; })).to.not.include("PARTNER-SIMULATOR");
   });
   test("every application is UP", function () {
     expect(res.body.filter(function (app) { return app.status !== "UP"; }).length).to.equal(0);

@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/cine-demo
+        working-directory: simulators/cinema/cine-demo
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +63,7 @@ jobs:
         with:
           node-version: "26.14.0"
           cache: npm
-          cache-dependency-path: frontend/cine-demo/package-lock.json
+          cache-dependency-path: simulators/cinema/cine-demo/package-lock.json
 
       - name: Dependencies
         run: npm ci --no-audit --no-fund
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/bank-demo
+        working-directory: simulators/bank/bank-demo
     steps:
       - uses: actions/checkout@v4
 
@@ -91,7 +91,7 @@ jobs:
         with:
           node-version: "26.14.0"
           cache: npm
-          cache-dependency-path: frontend/bank-demo/package-lock.json
+          cache-dependency-path: simulators/bank/bank-demo/package-lock.json
 
       - name: Dependencies
         run: npm ci --no-audit --no-fund

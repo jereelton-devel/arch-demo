@@ -1,6 +1,8 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-09 (spec 043, prioridade 0: cartão de débito autorizado pelo banco do usuário, com o
+- **Atualizado em:** 2026-12-09 (spec 044: reorganização do repositório sem mudança de comportamento, com os terceiros
+  simulados em `simulators/cinema` (PARTNER-SIMULATOR, sem `cinegate`, e Cine Demo) e `simulators/bank` (BANK-SIMULATOR
+  e Banco Demo) e `frontend/` só com a plataforma; antes, a spec 043, prioridade 0: cartão de débito autorizado pelo banco do usuário, com o
   cartão virtual no Banco Demo, o checkout do débito no Cine Demo e o meio `DEBIT_CARD` na plataforma; antes, a spec 042, prioridade 0: banco simulado do usuário, BANK-SIMULATOR e app Banco Demo,
   apartados da plataforma e do cinema: o usuário paga o PIX no banco dele, o banco avisa o cinema, o cinema avisa a
   plataforma; antes, a spec 017, etapa 1, prioridade 0: recuperação e troca de senha e troca de e-mail
@@ -18,13 +20,15 @@
 
 ## O que existe
 
-- 14 serviços em `platform/cinegate-<nome>` (`CINEGATE-<NOME>` no Eureka; spec 020), com as APIs atrás do ROUTER sob o
+- 13 serviços da plataforma em `platform/cinegate-<nome>` (`CINEGATE-<NOME>` no Eureka; spec 020), com as APIs atrás do ROUTER sob o
   prefixo único `/huntercodexs/api/v1/cinegate/<recurso>` (o ROUTER roteia por recurso); DISCOVERY e o simulador do
   parceiro ficam fora desse prefixo.
 - Serviços em `platform/` (projetos Maven independentes; `pom.xml` da raiz é só agregador): DISCOVERY, ROUTER,
-  AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE,
-  SHORTENER e PARTNER-SIMULATOR (externo simulado).
-- Fora da plataforma (spec 042): **BANK-SIMULATOR** em `simulators/bank-simulator` (porta 33020, banco
+  AUTHORIZATOR, RULES, POSTAL-CODE, USERS, USER-ADDRESSES, MAILER, PARTNER-INTEGRATION, ORDER, PAYMENT, INVOICE e
+  SHORTENER. Terceiros simulados em `simulators/<terceiro>/`, cada um com o sistema e o site (spec 044):
+  `simulators/cinema` (PARTNER-SIMULATOR, porta 33010, banco `partner_simulator`, pacote
+  `com.huntercodexs.partnersimulator`, e o Cine Demo) e `simulators/bank` (BANK-SIMULATOR e Banco Demo).
+- Fora da plataforma (spec 042): **BANK-SIMULATOR** em `simulators/bank/bank-simulator` (porta 33020, banco
   `bank_simulator`, sem `cinegate` no nome, fora do Eureka e do ROUTER), o banco simulado do usuário: contas de
   demonstração (Maria Silva e João Souza, senha 123456), sessão com bloqueio por senha, saldo, extrato, saldo de
   demonstração, consulta e pagamento do PIX copia e cola com `Idempotency-Key`, aviso assinado (HMAC) ao cinema em
@@ -95,7 +99,7 @@
   no ARB pt; 62 testes
   (`flutter test`). O ROUTER responde o preflight CORS das origens de `router.cors.allowed-origins` e é o único dono
   dos headers CORS.
-- Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
+- Cine Demo, parceiro simulado (spec 034): `simulators/cinema/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
   4300 (`start-app.sh`, container nginx), tema claro próprio. Área do cliente pública: checkout do cartão (a
   `checkoutUrl` da cobrança abre `/checkout/<chargeId>`; cartões de teste). O PIX não é mais pago aqui (spec 042).
   Cobrança `DEBIT_CARD` (spec 043): o mesmo checkout em modo débito, sem cartões de teste, com o motivo da recusa do
@@ -105,7 +109,7 @@
   `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
   ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave com a cidade. 41
   testes (`ng test`, Vitest + jsdom; 43 com a spec 043).
-- Banco Demo, banco simulado do usuário (spec 042): `frontend/bank-demo`, **Angular** 22 na porta 4400
+- Banco Demo, banco simulado do usuário (spec 042): `simulators/bank/bank-demo`, **Angular** 22 na porta 4400
   (`start-app.sh bank-demo`, container nginx), identidade própria de banco e aviso "sem dinheiro real". Entrar,
   início com saldo e últimas movimentações, saldo de demonstração, "Pagar com Pix" (colar o código → conferir o cinema
   e o valor → senha → comprovante com o E2E; enviado, em processamento ou devolvido com o motivo) e extrato paginado.
@@ -141,10 +145,10 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 15 JVMs 6,1 GB + MySQL/Mailpit ~0,46 GB (2026-12-09, spec 042: BANK-SIMULATOR 333 MB); recomendado 16 GB |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 043: 1153 testes, 15 módulos com o BANK-SIMULATOR) |
-| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 74 testes (2026-12-09, spec 036: a vitrine mostra só as sessões à venda) |
-| Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-09, spec 042: sem a página `/pix`) |
-| Banco Demo | `cd frontend/bank-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 15 testes; build sem avisos (2026-12-09, spec 042) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 044: 1153 testes, 15 módulos com os dois simuladores em `simulators/`) |
+| App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 75 testes (2026-12-09, spec 044) |
+| Cine Demo | `cd simulators/cinema/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 43 testes; build sem avisos (2026-12-09, spec 044) |
+| Banco Demo | `cd simulators/bank/bank-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 18 testes; build sem avisos (2026-12-09, spec 044) |
 | Plataforma local | `resources/support/scripts/start-all.sh` e depois `status.sh` | apps UP no Eureka e os dois sistemas externos rodando (simulador do cinema :33010 e BANK-SIMULATOR :33020) |
 | Fluxos manuais | Bruno → ambiente `local` → Run collection (pastas 01–27 em ordem) | asserts verdes (2026-12-09, spec 042: 419 requisições / 878 asserts, 0 falhas sem `down -v`, com os frontends no ar; corrida intermitente `5020` conhecida na pasta 20, BACKLOG) |
 

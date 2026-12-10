@@ -1,6 +1,6 @@
 -- CINEGATE-PARTNER-INTEGRATION (database cinegate_partner_integration)
 -- Loaded by resources/support/docker/mysql/init on a new volume. Hibernate (ddl-auto=update) also creates the tables.
--- The demo partner (CINE-DEMO -> CINEGATE-PARTNER-SIMULATOR) is registered at service startup
+-- The demo partner (CINE-DEMO -> PARTNER-SIMULATOR) is registered at service startup
 -- (DemoPartnerLoader), with the URL from partner.demo.base-url. The API key is not stored in the database (partner.api-keys[CODE]).
 
 CREATE TABLE IF NOT EXISTS `partners` (

@@ -91,7 +91,7 @@ estado tem também ícone ou padrão, para quem não distingue cores.
 
 ## Parceiro simulado "Cine Demo" (034)
 
-Em uso desde a spec 034 (2026-12-07), no app **Angular** `frontend/cine-demo` (tokens em `src/styles.css`, variáveis
+Em uso desde a spec 034 (2026-12-07), no app **Angular** `simulators/cinema/cine-demo` (tokens em `src/styles.css`, variáveis
 CSS; Poppins SemiBold/Bold embutida em `public/fonts` com a licença OFL). Assentos: livre verde-água claro, selecionado
 laranja, reservado bege, vendido cinza, cadeirante com o símbolo ♿.
 

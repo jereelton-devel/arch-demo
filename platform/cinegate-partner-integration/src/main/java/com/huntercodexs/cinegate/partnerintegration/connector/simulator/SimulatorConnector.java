@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Connector for CINEGATE-PARTNER-SIMULATOR (numeric showtime ids, header X-Api-Key, Idempotency-Key on reserve).
+ * Connector for PARTNER-SIMULATOR (numeric showtime ids, header X-Api-Key, Idempotency-Key on reserve).
  */
 @Slf4j
 @Component

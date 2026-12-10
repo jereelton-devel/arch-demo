@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Showtime as returned by CINEGATE-PARTNER-SIMULATOR (seats only in the detail).
+ * Showtime as returned by PARTNER-SIMULATOR (seats only in the detail).
  */
 @Getter
 @Setter

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Spec 042: database and user of the BANK-SIMULATOR (the simulated bank of the customer, outside the platform, so
 # without the cinegate_ prefix). Tables: created by the service (ddl-auto=update); reference DDL in
-# simulators/bank-simulator/src/main/resources/database.sql.
+# simulators/bank/bank-simulator/src/main/resources/database.sql.
 #
 # Idempotent. On an existing volume, from the repository root:
 #   docker exec -i cinegate-mysql bash < resources/support/docker/mysql/init/02-bank-simulator.sh

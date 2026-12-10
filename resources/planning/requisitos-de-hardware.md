@@ -54,7 +54,7 @@ Máquina de referência: Intel i5-9300H (4 núcleos / 8 threads), 23 GB de RAM, 
 | CINEGATE-ROUTER | 363 MB | 46 |
 | CINEGATE-USER-ADDRESSES | 359 MB | 42 |
 | CINEGATE-DISCOVERY | 351 MB | 73 |
-| CINEGATE-PARTNER-SIMULATOR | 299 MB | 34 |
+| PARTNER-SIMULATOR | 299 MB | 34 |
 | **13 JVMs** | **4,77 GB** (pico sob uso: **4,98 GB**) | |
 | MySQL 8 (docker) | 0,45 GB | |
 | Mailpit (docker) | 0,01 GB | |
@@ -132,7 +132,7 @@ Comparado ao app do cliente (Flutter), o Cine Demo é leve no build e no disco; 
 ## Previsão — ambientes distribuídos (futuro)
 
 Estimativas, **não medidas**. Partem de ~0,4 GB por JVM em repouso, ~0,5 GB com margem, e da CPU alta só na subida.
-Revisar na spec 012 e depois dos testes de carga. O CINEGATE-PARTNER-SIMULATOR não vai para homologação nem produção:
+Revisar na spec 012 e depois dos testes de carga. O PARTNER-SIMULATOR não vai para homologação nem produção:
 é o sistema do parceiro simulado.
 
 ### Docker Compose completo (spec 012, um host)

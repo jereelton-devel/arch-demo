@@ -1202,7 +1202,7 @@
         "partners"
        ]
       },
-      "description": "Integrated partners (cinemas). Partner URL and credentials are never exposed. Saves the first one in partnerId (CINE-DEMO, served by CINEGATE-PARTNER-SIMULATOR).",
+      "description": "Integrated partners (cinemas). Partner URL and credentials are never exposed. Saves the first one in partnerId (CINE-DEMO, served by PARTNER-SIMULATOR).",
       "auth": {
        "type": "bearer",
        "bearer": [
@@ -21874,7 +21874,7 @@
          "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-USERS\");",
          "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-ORDER\");",
          "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.include(\"CINEGATE-PARTNER-INTEGRATION\");",
-         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.not.include(\"CINEGATE-PARTNER-SIMULATOR\");",
+         "  pm.expect(pm.response.json().map(function (app) { return app.name; })).to.not.include(\"PARTNER-SIMULATOR\");",
          "});",
          "pm.test(\"every application is UP\", function () {",
          "  pm.expect(pm.response.json().filter(function (app) { return app.status !== \"UP\"; }).length).to.eql(0);",

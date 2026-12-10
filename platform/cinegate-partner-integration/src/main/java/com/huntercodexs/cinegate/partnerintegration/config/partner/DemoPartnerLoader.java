@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Demo partners (all served by CINEGATE-PARTNER-SIMULATOR, one cinema each, spec 036): partner.demo.cinemas[n].*
+ * Demo partners (all served by PARTNER-SIMULATOR, one cinema each, spec 036): partner.demo.cinemas[n].*
  * Registered on startup when missing (by code); a demo partner without address receives the configured one.
  */
 @Slf4j

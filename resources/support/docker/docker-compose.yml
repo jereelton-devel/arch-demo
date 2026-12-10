@@ -59,7 +59,7 @@ services:
   cine-demo:
     profiles: ["app"]
     build:
-      context: ../../../frontend/cine-demo
+      context: ../../../simulators/cinema/cine-demo
     image: cine-demo:local
     container_name: cine-demo
     ports:
@@ -71,7 +71,7 @@ services:
   bank-demo:
     profiles: ["app"]
     build:
-      context: ../../../frontend/bank-demo
+      context: ../../../simulators/bank/bank-demo
     image: bank-demo:local
     container_name: bank-demo
     ports:

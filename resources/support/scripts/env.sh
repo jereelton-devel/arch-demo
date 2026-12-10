@@ -5,7 +5,8 @@
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPTS_DIR}/../../.." && pwd)"
 PLATFORM_DIR="${ROOT_DIR}/platform"
-# Third-party systems simulated outside the platform (spec 042): no cinegate name, no Eureka, no ROUTER
+# Third-party systems simulated outside the platform (specs 042 and 044): one folder per third party
+# (simulators/cinema, simulators/bank) with its system and its site; no cinegate name, no Eureka, no ROUTER
 SIMULATORS_DIR="${ROOT_DIR}/simulators"
 RUN_DIR="${RUN_DIR:-${ROOT_DIR}/resources/support/.run}"
 LOG_DIR="${RUN_DIR}/logs"
@@ -52,7 +53,7 @@ INFRA_SERVICES=(cinegate-discovery cinegate-router)
 
 # Simulated external systems: fixed port, outside Eureka and the ROUTER (the cinema of the partner and, spec 042, the
 # bank of the customer)
-EXTERNAL_SERVICES=(cinegate-partner-simulator bank-simulator)
+EXTERNAL_SERVICES=(partner-simulator bank-simulator)
 
 # Application services (register in Eureka with a random port)
 APP_SERVICES=(
@@ -75,10 +76,11 @@ ALL_SERVICES=("${INFRA_SERVICES[@]}" "${EXTERNAL_SERVICES[@]}" "${APP_SERVICES[@
 START_TIMEOUT="${START_TIMEOUT:-240}"
 STOP_TIMEOUT="${STOP_TIMEOUT:-60}"
 
-# Returns the executable jar of a service, in platform/ or simulators/ (ignores *.jar.original)
+# Returns the executable jar of a service, in platform/<service> or simulators/<third party>/<service> (ignores
+# *.jar.original)
 service_jar() {
-  # "|| true": the service is in only one of the two folders (ls fails on the other, and pipefail would stop the caller)
-  { ls "${PLATFORM_DIR}/$1/target/"*.jar "${SIMULATORS_DIR}/$1/target/"*.jar 2>/dev/null || true; } \
+  # "|| true": the service is in only one of the folders (ls fails on the others, and pipefail would stop the caller)
+  { ls "${PLATFORM_DIR}/$1/target/"*.jar "${SIMULATORS_DIR}/"*"/$1/target/"*.jar 2>/dev/null || true; } \
     | grep -v '\.original$' | head -n 1
 }
 

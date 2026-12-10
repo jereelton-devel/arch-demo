@@ -1109,7 +1109,7 @@ Bruno 23 · Tela `evidencias/038/` e `evidencias/039/`.
 6. Bruno: `23 Admin`.
 
 **Esperado:** painel com todos os serviços e detalhes; sem login, a tela de login (scripts: 401); usuário de máquina:
-403 (no formulário, volta ao login com erro); o logout encerra a sessão; o CINEGATE-PARTNER-SIMULATOR não aparece
+403 (no formulário, volta ao login com erro); o logout encerra a sessão; o PARTNER-SIMULATOR não aparece
 (sistema externo do cinema).
 
 ### UC-0069 - Operador rastreia uma transação pelo correlation-id

@@ -8,7 +8,7 @@ import lombok.Setter;
 import java.util.List;
 
 /**
- * Movie sheet as returned by CINEGATE-PARTNER-SIMULATOR (spec 036, R14).
+ * Movie sheet as returned by PARTNER-SIMULATOR (spec 036, R14).
  */
 @Getter
 @Setter

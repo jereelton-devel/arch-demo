@@ -72,7 +72,7 @@ vigente num diálogo (`GET /accounts/terms`) e o aviso de plataforma demonstrati
 
 ## Pagar na demonstração
 
-O pagamento acontece no **Cine Demo**, o site do parceiro simulado (spec 034, `frontend/cine-demo`, porta 4300; suba os
+O pagamento acontece no **Cine Demo**, o site do parceiro simulado (spec 034, `simulators/cinema/cine-demo`, porta 4300; suba os
 dois com `start-app.sh`):
 - **Cartão de crédito:** o app abre a `checkoutUrl` (`http://localhost:4300/checkout/<chargeId>`) em outra aba; use um
   cartão de teste mostrado na própria tela (`4111 1111 1111 1111` aprovado, `4000 0000 0000 0002` recusado).

@@ -10,7 +10,6 @@ declare -A DATABASES=(
   [cinegate-users]=cinegate_users
   [cinegate-user-addresses]=cinegate_user_addresses
   [cinegate-mailer]=cinegate_mailer
-  [cinegate-partner-simulator]=cinegate_partner_simulator
   [cinegate-partner-integration]=cinegate_partner_integration
   [cinegate-order]=cinegate_order
   [cinegate-payment]=cinegate_payment

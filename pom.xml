@@ -23,13 +23,13 @@
         <module>platform/cinegate-users</module>
         <module>platform/cinegate-user-addresses</module>
         <module>platform/cinegate-mailer</module>
-        <module>platform/cinegate-partner-simulator</module>
         <module>platform/cinegate-partner-integration</module>
         <module>platform/cinegate-order</module>
         <module>platform/cinegate-payment</module>
         <module>platform/cinegate-invoice</module>
         <module>platform/cinegate-shortener</module>
-        <!-- outside the platform (spec 042): simulated bank of the customer, only built and tested here -->
-        <module>simulators/bank-simulator</module>
+        <!-- outside the platform (specs 042 and 044): simulated third parties, only built and tested here -->
+        <module>simulators/cinema/partner-simulator</module>
+        <module>simulators/bank/bank-simulator</module>
     </modules>
 </project>

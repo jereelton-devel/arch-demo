@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.Assert.*;
 
 /**
- * Same reference vectors as the WebhookSignerTest of CINEGATE-PARTNER-SIMULATOR (computed with Python hmac/hashlib):
+ * Same reference vectors as the WebhookSignerTest of PARTNER-SIMULATOR (computed with Python hmac/hashlib):
  * what the partner signs, the platform accepts.
  */
 public class WebhookSignatureVerifierTest {

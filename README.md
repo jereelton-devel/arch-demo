@@ -37,7 +37,7 @@ reserva de assentos no parceiro, pagamento (adquirente simulada), nota (emissor 
 - Cadastro de **endereços** dos usuários, preenchidos a partir do CEP → `CINEGATE-USER-ADDRESSES` (usa o `CINEGATE-POSTAL-CODE`)
 - **Envio de mensagens por e-mail** para usuários cadastrados → `CINEGATE-MAILER`
 - **Integração com os sistemas dos parceiros** (cinemas): sessões, mapa de assentos e reservas → `CINEGATE-PARTNER-INTEGRATION`
-  (o parceiro de demonstração é o `CINEGATE-PARTNER-SIMULATOR`)
+  (o parceiro de demonstração é o `PARTNER-SIMULATOR`)
 - **Pedidos de ingressos** do cliente final: reserva os assentos no parceiro, cobra, emite a nota e envia os ingressos
   → `CINEGATE-ORDER`
 - **Pagamentos** dos pedidos (adquirente simulada) → `CINEGATE-PAYMENT`
@@ -83,8 +83,8 @@ HMAC-SHA256 (`X-Timestamp` + `X-Signature`).
 | sales | CINEGATE-PAYMENT | [`cinegate-payment`](platform/cinegate-payment/README.md) | aleatória | `cinegate_payment` | Pagamentos dos pedidos; adquirente simulada atrás da interface `PaymentGateway` |
 | sales | CINEGATE-INVOICE | [`cinegate-invoice`](platform/cinegate-invoice/README.md) | aleatória | `cinegate_invoice` | Notas dos pedidos em nome do parceiro; emissor simulado atrás da interface `InvoiceIssuer` |
 | core | CINEGATE-SHORTENER | [`cinegate-shortener`](platform/cinegate-shortener/README.md) | aleatória | `cinegate_shortener` | Links curtos dos e-mails (spec 041): criados pelos serviços, abertos em `/s/{code}` do ROUTER (`302` para o app, ou para a tela de link expirado) |
-| externo (simulador) | CINEGATE-PARTNER-SIMULATOR | [`cinegate-partner-simulator`](platform/cinegate-partner-simulator/README.md) | 33010 | `cinegate_partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
-| fora da plataforma | BANK-SIMULATOR | [`bank-simulator`](simulators/bank-simulator/README.md) | 33020 | `bank_simulator` | Banco simulado **do usuário** (spec 042): contas de demonstração, saldo, extrato, PIX copia e cola com aviso assinado ao cinema; emissor do cartão de débito virtual, autorizado pelo cinema como lojista (spec 043). Fora do Eureka e do ROUTER |
+| externo (simulador) | PARTNER-SIMULATOR | [`partner-simulator`](simulators/cinema/partner-simulator/README.md) | 33010 | `partner_simulator` | Simula o sistema de um parceiro (sessões, assentos, reservas). Fora do Eureka e do ROUTER; exige `X-Api-Key` |
+| fora da plataforma | BANK-SIMULATOR | [`bank-simulator`](simulators/bank/bank-simulator/README.md) | 33020 | `bank_simulator` | Banco simulado **do usuário** (spec 042): contas de demonstração, saldo, extrato, PIX copia e cola com aviso assinado ao cinema; emissor do cartão de débito virtual, autorizado pelo cinema como lojista (spec 043). Fora do Eureka e do ROUTER |
 
 Os namespaces são agrupamentos lógicos (diagrama e documentação); todos os serviços ficam em `platform`.
 Cada serviço tem um `README.md` na própria pasta (link na tabela) com objetivo, funcionalidades, API, dependências,
@@ -149,8 +149,13 @@ Zipkin **não** fazem parte do ambiente local.
 
 ```
 cinegate/
-├── platform/                 # um projeto Maven por serviço (independentes)
+├── platform/                 # um projeto Maven por serviço da plataforma (independentes)
 │   └── cinegate-*/           #   src/main/resources/database.sql = DDL + dados de exemplo do serviço
+├── frontend/
+│   └── cinegate-app/         # frontends da plataforma (app do cliente, Flutter)
+├── simulators/               # terceiros simulados, fora da plataforma (spec 044): sistema + site de cada um
+│   ├── cinema/               #   partner-simulator (:33010) + cine-demo (Angular, :4300)
+│   └── bank/                 #   bank-simulator (:33020) + bank-demo (Angular, :4400)
 ├── pom.xml, mvnw             # POM agregador (só lista os módulos) + Maven Wrapper
 ├── resources/
 │   ├── planning/             # planejamento do produto (planning-0001.md: RF001–RF020, IMPL001–IMPL043)
@@ -280,7 +285,7 @@ Com a plataforma no ar (passos de "Como rodar localmente"). Credenciais de demon
 
 O Spring Boot Admin (spec 038) roda dentro do CINEGATE-DISCOVERY e descobre os serviços pelo Eureka. Como o actuator
 dos serviços expõe só `health`, `info`, `metrics` e `prometheus`, as abas de env, loggers e threads ficam vazias.
-O CINEGATE-PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka). O link de cada serviço na
+O PARTNER-SIMULATOR não aparece (é o sistema externo do parceiro, fora do Eureka). O link de cada serviço na
 lista abre o Swagger dele pelo ROUTER.
 
 **Rede (spec 039):** pelos scripts, só o ROUTER (`:33001`) aceita conexões de outros aparelhos; o discovery, o
@@ -305,7 +310,7 @@ na spec 007.
 | CINEGATE-PAYMENT | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-payment/swagger-ui/index.html |
 | CINEGATE-INVOICE | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-invoice/swagger-ui/index.html |
 | CINEGATE-SHORTENER | http://localhost:33001/huntercodexs/api/v1/cinegate/docs/cinegate-shortener/swagger-ui/index.html |
-| CINEGATE-PARTNER-SIMULATOR (direto, fora do ROUTER; header `X-Api-Key`) | http://localhost:33010/partner-simulator/swagger-ui/index.html |
+| PARTNER-SIMULATOR (direto, fora do ROUTER; header `X-Api-Key`) | http://localhost:33010/partner-simulator/swagger-ui/index.html |
 | BANK-SIMULATOR (direto, fora da plataforma; sessão Bearer) | http://localhost:33020/bank-simulator/swagger-ui/index.html |
 
 **Sem tela:** CINEGATE-AUTHORIZATOR (OAuth2) e CINEGATE-RULES. Os serviços de porta aleatória mudam de porta a cada
@@ -367,7 +372,7 @@ curl -X POST 'http://localhost:33001/huntercodexs/api/v1/cinegate/users' \
 | Access-Codes (router) | `XYZ-123` (client 1) e `XYZ-456` (client 2), acesso a todas as rotas; `PTN-CINE-DEMO` (parceiro `CINE-DEMO`), só `/huntercodexs/api/v1/cinegate/partners` |
 | Adquirente simulada (PAYMENT) | `PIX` sempre aprova; `CREDIT_CARD` exige `cardToken`: `tok_declined` e `tok_insufficient_funds` são recusados, qualquer outro token (ex.: `tok_visa`) é aprovado |
 | Regras (rules) | `CINEGATE-POSTAL-CODE` + `XYZ12345` |
-| Parceiro (criado na subida) | `1` / `CINE-DEMO` / "Cine Demo" → CINEGATE-PARTNER-SIMULATOR |
+| Parceiro (criado na subida) | `1` / `CINE-DEMO` / "Cine Demo" → PARTNER-SIMULATOR |
 | Sessões do simulador (criadas na subida) | 2 sessões no dia seguinte, salas com filas A–E e 8 assentos por fila |
 
 ### Endpoints
@@ -518,7 +523,7 @@ O CI (`.github/workflows/ci.yml`) roda `./mvnw -B clean package` em todo push na
 4. Adicione o serviço em `pom.xml` (módulos), `resources/support/scripts/env.sh` (`APP_SERVICES`) e na collection Bruno
    (depois regenere a Postman). Escreva testes unitários e de fluxo (MockMvc) no próprio serviço.
 
-Sistemas externos simulados (como o `CINEGATE-PARTNER-SIMULATOR`) não se registram no Eureka nem passam pelo ROUTER:
+Sistemas externos simulados (como o `PARTNER-SIMULATOR`) não se registram no Eureka nem passam pelo ROUTER:
 usam porta fixa e entram em `EXTERNAL_SERVICES` no `env.sh`. Um novo parceiro real é um novo `PartnerConnector` no
 CINEGATE-PARTNER-INTEGRATION, sem mudança nos serviços de vendas.
 

@@ -48,7 +48,7 @@ resources/support/scripts/status.sh    # processos + instâncias UP no Eureka + 
   simulador (ou rode a pasta até o fim). A Postman é gerada a partir da Bruno por
   `python3 resources/support/scripts/generate-collections.py`.
 - Para validar uma mudança HTTP, rode a collection **antes** e **depois** e explique qualquer diferença.
-- Cine Demo: `npm test` + `npx ng build` em `frontend/cine-demo` (com `PATH=~/.node/bin:$PATH`).
+- Cine Demo: `npm test` + `npx ng build` em `simulators/cinema/cine-demo` (com `PATH=~/.node/bin:$PATH`).
 - App do cliente: `flutter analyze` + `flutter test` em `frontend/cinegate-app`; mudança de tela → abrir no Chrome com
   a plataforma no ar e registrar na spec (capturas em `resources/specs/evidencias/<spec>/`).
 

@@ -19,7 +19,8 @@ usuários (dados pessoais, endereços com CEP, e-mail).
 - Arquitetura implementada: `resources/specs/000-baseline-arquitetura.md`. Estado e próximos passos:
   `resources/specs/ESTADO-ATUAL.md` e `resources/specs/ROADMAP.md`.
 
-Cada serviço é um projeto Maven **independente** em `platform/`, com um `README.md` próprio (objetivo, API,
+Cada serviço é um projeto Maven **independente** em `platform/` (os terceiros simulados, em `simulators/<terceiro>/`,
+spec 044), com um `README.md` próprio (objetivo, API,
 dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o serviço); o `pom.xml` da raiz é só um agregador (ver
 "Build Maven: o POM agregador da raiz").
 
@@ -38,9 +39,9 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 | CINEGATE-PAYMENT | aleatória | `cinegate_payment` | Pagamentos; adquirente simulada (`PaymentGateway` / `SimulatedPaymentGateway`). Fora do fluxo de compra desde a spec 026 (reservado ao modo `PLATFORM`, BACKLOG) |
 | CINEGATE-INVOICE | aleatória | `cinegate_invoice` | Notas em nome do parceiro; emissor simulado (`InvoiceIssuer` / `SimulatedInvoiceIssuer`). Fora do fluxo de compra desde a spec 026 (a nota é emitida pelo parceiro) |
 | CINEGATE-SHORTENER | aleatória | `cinegate_shortener` | Links curtos (spec 041): criados pelos serviços na rota interna, abertos por qualquer navegador em `/s/{code}` do ROUTER (sem Access-Code), `302` só para origens permitidas, validade obrigatória; usado no e-mail de confirmação |
-| CINEGATE-PARTNER-SIMULATOR | 33010 | `cinegate_partner_simulator` | Sistema **externo** simulado do parceiro (fora do Eureka/ROUTER, header `X-Api-Key`); recebe a liquidação do PIX do banco do cliente (`/partner-simulator/pix/settlements`, assinada, spec 042) |
+| PARTNER-SIMULATOR | 33010 | `partner_simulator` | Sistema **externo** simulado do parceiro, em `simulators/cinema/partner-simulator` (fora do Eureka/ROUTER, header `X-Api-Key`; sem `cinegate` no nome, pacote `com.huntercodexs.partnersimulator`, spec 044); recebe a liquidação do PIX do banco do cliente (`/partner-simulator/pix/settlements`, assinada, spec 042) |
 
-**Fora da plataforma** (spec 042): o **BANK-SIMULATOR** (`simulators/bank-simulator`, porta **33020**, banco e usuário
+**Fora da plataforma** (spec 042): o **BANK-SIMULATOR** (`simulators/bank/bank-simulator`, porta **33020**, banco e usuário
 MySQL `bank_simulator`, pacote `com.huntercodexs.banksimulator`, erros 14000–14099) é o banco simulado **do cliente**,
 um terceiro como o simulador do cinema, e **sem `cinegate` em nada** (decisão do usuário, 2026-12-09): contas de
 demonstração, saldo, extrato, consulta e pagamento do PIX "copia e cola" e aviso assinado (HMAC) ao recebedor, que é
@@ -50,8 +51,9 @@ mostrados uma vez, só os hashes guardados), autorização e estorno pedidos pel
 cobrança. Fora do Eureka e do ROUTER; a plataforma não fala com ele. Cadeia real: o cliente paga no banco dele
 → o banco avisa o cinema → o cinema avisa a plataforma (`CHARGE_PAID`) → a plataforma avisa o cliente.
 
-Frontends (fora do reactor Maven) em `frontend/`, cada um com `README.md` próprio: `cinegate-app` (app do cliente
-final, **Flutter** web na porta **4200**, spec 014) e `cine-demo` (site do parceiro **simulado** "Cine Demo", **Angular**,
+Frontends (fora do reactor Maven), cada um com `README.md` próprio. Da plataforma, em `frontend/`: `cinegate-app` (app
+do cliente final, **Flutter** web na porta **4200**, spec 014). Dos terceiros simulados, junto do sistema de cada um
+(spec 044): `simulators/cinema/cine-demo` (site do parceiro **simulado** "Cine Demo", **Angular**,
 porta **4300**, spec 034: checkout do cartão e back-office; fala só com o PARTNER-SIMULATOR, com
 CORS em `partner.cors.allowed-origins`) e `bank-demo` (app do banco **simulado do cliente** "Banco Demo", **Angular**,
 porta **4400**, spec 042: entrar, saldo, pagar PIX, extrato, cartão de débito virtual da 043; fala só com o BANK-SIMULATOR, CORS em
@@ -128,7 +130,7 @@ ser implementadas sem a spec correspondente aprovada. O Java 11 vem pela spec 00
 ## Build Maven: o POM agregador da raiz
 
 O `pom.xml` da raiz (`packaging pom`) só tem a lista `<modules>` com os 14 serviços e o BANK-SIMULATOR
-(`simulators/bank-simulator`, fora da plataforma, só para o build e o CI). Ele existe para que um único
+(`simulators/bank/bank-simulator`, fora da plataforma, só para o build e o CI). Ele existe para que um único
 comando, `./mvnw clean package` na raiz, compile e teste todos os serviços de uma vez (o *reactor* do Maven, na ordem
 listada). É o que usam o CI (`.github/workflows/ci.yml`), o `build-all.sh` e a verificação padrão das specs. Também
 permite selecionar módulos com `-pl` (ex.: `./mvnw -pl platform/cinegate-users test`) usando o Maven Wrapper da raiz.
@@ -159,8 +161,8 @@ resources/support/scripts/start-all.sh                      # sobe os serviços 
 resources/support/scripts/status.sh | stop-all.sh
 resources/support/scripts/start-app.sh [--no-build|--stop] [cinegate-app|cine-demo|bank-demo]  # frontends (nginx): :4200, :4300 e :4400
 (cd frontend/cinegate-app && ~/flutter/bin/flutter analyze && ~/flutter/bin/flutter test)   # testes do app
-(cd frontend/cine-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Cine Demo
-(cd frontend/bank-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Banco Demo
+(cd simulators/cinema/cine-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Cine Demo
+(cd simulators/bank/bank-demo && PATH=~/.node/bin:$PATH npm test && PATH=~/.node/bin:$PATH npx ng build)   # testes do Banco Demo
 python3 resources/support/scripts/generate-collections.py   # regenera a collection Postman a partir da Bruno
 ```
 
@@ -323,10 +325,11 @@ inteiro no diff indica que o CRLF foi perdido.
 ## Estrutura do repositório
 
 ```
-platform/                 # um projeto Maven por serviço
-simulators/               # terceiros simulados fora da plataforma (bank-simulator = banco do cliente, 042)
-frontend/                 # frontends (cinegate-app = app do cliente, Flutter, 014; cine-demo = parceiro simulado, Angular, 034;
-                          #   bank-demo = banco do cliente simulado, Angular, 042)
+platform/                 # um projeto Maven por serviço da plataforma
+frontend/                 # frontends da plataforma (cinegate-app = app do cliente, Flutter, 014)
+simulators/               # terceiros simulados fora da plataforma, um por pasta com sistema e site (spec 044):
+  cinema/                 #   partner-simulator (sistema do cinema, 33010) + cine-demo (site, Angular, 034)
+  bank/                   #   bank-simulator (banco do cliente, 33020, 042) + bank-demo (app, Angular, 042)
 resources/planning/       # planejamento do produto (planning-NNNN.md)
 resources/specs/          # specs, baseline, roadmap, estado atual, backlog
 resources/diagrams/       # diagramas atuais (old/ = histórico; old/midias/ = imagens da documentação original)

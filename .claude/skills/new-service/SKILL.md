@@ -43,8 +43,9 @@ Exija uma spec aprovada (skill `spec`) antes de começar. Referência: **`platfo
   Recurso novo em serviço existente também exige rota nova (e, se o Access-Code tiver `allowedRoutes`, o seed).
 - `pom.xml` da raiz (`<module>platform/cinegate-<nome></module>`) e `resources/support/scripts/env.sh` (`APP_SERVICES`).
 - Regras de negócio no CINEGATE-RULES, se aplicável (`rules` / `rules_settings`, `serviceId` = `spring.application.name`).
-- Sistema externo simulado (ex.: `cinegate-partner-simulator`): porta fixa, sem Eureka/ROUTER, em `EXTERNAL_SERVICES`
-  no `env.sh`.
+- Sistema externo simulado (ex.: `partner-simulator`): em `simulators/<terceiro>/<sistema>` (site dele ao lado), sem
+  `cinegate` no nome, pacote nem banco (banco e usuário criados por um script próprio em
+  `resources/support/docker/mysql/init/`), porta fixa, sem Eureka/ROUTER, em `EXTERNAL_SERVICES` no `env.sh` (spec 044).
 
 ## Verificação e documentação
 - `./mvnw clean package` verde. Depois, com a plataforma no ar (skill `run-local`), faça chamadas via `:33001` com

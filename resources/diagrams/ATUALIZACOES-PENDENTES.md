@@ -115,7 +115,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
   - o job `PartnerEventForwardJob`, que repassa os eventos ao **ORDER\*** (`/internal/partner-events`), com
     deduplicação por `partnerId` + `eventId`;
   - a seta **→ ORDER\***.
-- [ ] **P2 — CINEGATE-PARTNER-SIMULATOR**: além de sessões, assentos e reservas, tem venda e liberação na bilheteria,
+- [ ] **P2 — PARTNER-SIMULATOR**: além de sessões, assentos e reservas, tem venda e liberação na bilheteria,
   cancelamento de sessão e o job `ReservationExpirationJob`, e **emite eventos** por webhook. A seta para o ROUTER já
   tem o rótulo certo (Bearer `client_credentials` + `PTN-CINE-DEMO` + HMAC). Detalhe: localmente é HTTP, não HTTPS;
   "HTTPS" vale como intenção de produção, e pode virar "HTTP(S)".
@@ -148,7 +148,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 ### Serviços `cinegate-<nome>` e prefixo único (spec 020)
 
 - [ ] **S1 — Nomes dos serviços:** `SERVICE-<NOME>` → `CINEGATE-<NOME>` em todos os nós (ex.: `CINEGATE-ROUTER`,
-  `CINEGATE-USERS`, `CINEGATE-PARTNER-SIMULATOR`).
+  `CINEGATE-USERS`, `PARTNER-SIMULATOR`).
 - [ ] **S2 — Prefixo único e roteamento por recurso:** todas as APIs sob `/huntercodexs/api/v1/cinegate/<recurso>`; o ROUTER
   encaminha pelo recurso (`/accounts`, `/users`, `/internal/users` → USERS; `/orders`, `/internal/orders`,
   `/internal/partner-events` → ORDER; `/partners` → PARTNER-INTEGRATION; `/payments` → PAYMENT; `/invoices` → INVOICE;
@@ -221,7 +221,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 ### Cine Demo, parceiro simulado (spec 034)
 
 - [ ] **S1 — Ator "Cine Demo (Angular)"** junto do PARTNER-SIMULATOR (sistema externo): navegador em `localhost:4300`
-  (`frontend/cine-demo`) → simulador direto (porta 33010, **fora do ROUTER**), rótulo "HTTPS + CORS
+  (`simulators/cinema/cine-demo`) → simulador direto (porta 33010, **fora do ROUTER**), rótulo "HTTPS + CORS
   (`partner.cors.allowed-origins`)". A seta pontilhada de F1 passa a terminar nele: app CineGate → Cine Demo
   "checkout do cartão (`checkoutUrl`)". (Desde a spec 042 o PIX não é mais pago no Cine Demo: ver BK1–BK3.)
 - [ ] **S2 — Duas áreas no Cine Demo:** "checkout público (link = `chargeId`)" e "back-office do cinema (`X-Api-Key`)".
@@ -285,7 +285,7 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 
 ### Banco simulado do usuário (spec 042)
 
-- [ ] **BK1 — Ator externo novo "Banco do usuário": BANK-SIMULATOR** (`simulators/bank-simulator`, porta 33020, banco
+- [ ] **BK1 — Ator externo novo "Banco do usuário": BANK-SIMULATOR** (`simulators/bank/bank-simulator`, porta 33020, banco
   `bank_simulator`) e o app **Banco Demo** (Angular, navegador em `localhost:4400`), fora da plataforma (sem Eureka,
   sem ROUTER, sem `cinegate` no nome), no namespace dos externos, ao lado do simulador do cinema. Seta navegador →
   BANK-SIMULATOR "HTTPS + CORS (`bank.cors.allowed-origins`), sessão Bearer".
@@ -304,10 +304,18 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **DB2 — Seta pontilhada do usuário:** Banco Demo (gera o cartão virtual) → checkout do Cine Demo (digita o cartão
   de débito). A legenda do checkout passa a "cartão de crédito ou débito".
 
+### Simuladores apartados da plataforma (spec 044)
+
+- [ ] **SR1 — Rótulo do simulador do cinema:** `CINEGATE-PARTNER-SIMULATOR` → **PARTNER-SIMULATOR** (sem `cinegate`;
+  banco `partner_simulator`), desenhado como os demais terceiros, fora do contorno da plataforma, agrupado com o Cine
+  Demo ("Cinema (terceiro simulado)"), do mesmo modo que o BANK-SIMULATOR e o Banco Demo ("Banco do usuário"). Setas,
+  portas e rotas não mudam.
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-09 | Spec 044: item SR1 (PARTNER-SIMULATOR sem `cinegate`, agrupado com o Cine Demo como terceiro); diagrama não alterado |
 | 2026-12-09 | Spec 043: itens DB1–DB2 (autorização e estorno do débito do cinema no banco do usuário; cartão virtual no Banco Demo); diagrama não alterado |
 | 2026-12-09 | Spec 042: itens BK1–BK3 (banco do usuário BANK-SIMULATOR e app Banco Demo, fora da plataforma; aviso assinado ao cinema) e ajuste em S1; diagrama não alterado |
 | 2026-12-09 | Spec 017 (etapa 1): itens AC1–AC2 (rotas internas de senha e login no AUTHORIZATOR; destinatário do MAILER); diagrama não alterado |
