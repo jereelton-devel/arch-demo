@@ -1,27 +1,28 @@
-# CONTEXT — checkpoint do trabalho (2026-12-08, fim da sessão das specs 038, 039, 040 e da correção do banner)
+# CONTEXT — checkpoint do trabalho (2026-12-09, fim da sessão das specs 041, 017 etapa 1, 042, 043 e 044)
 
 Documento para retomar o trabalho em outra sessão sem o histórico da conversa. As regras gerais do repositório estão
 no `AGENTS.md` (canônico) e no `CLAUDE.md`. O estado do projeto está em `resources/specs/ESTADO-ATUAL.md`, `ROADMAP.md`
-e `BACKLOG.md`. As versões anteriores deste arquivo ficam no histórico do git.
+e `BACKLOG.md`. As versões anteriores deste arquivo ficam no histórico do git (a anterior: `9a184e5`, 2026-12-08).
 
-**Branch:** `refactor/cinegate` (principal: `main`). Working tree **limpo**; `origin/refactor/cinegate` já está em
-`c8f589f` (o push foi feito pelo usuário). Só este `CONTEXT.md` fica por commitar, se o usuário pedir.
+**Branch:** `refactor/cinegate` (principal: `main`), **8 commits à frente** de `origin/refactor/cinegate` (push não
+feito; só com pedido do usuário). Working tree limpo, salvo este `CONTEXT.md` (commitar só se o usuário pedir).
 
-**Commits desta sessão** (todos pedidos pelo usuário com "pode commitar"):
+**Commits desde o checkpoint anterior** (todos pedidos pelo usuário):
 
 | Commit | Conteúdo |
 |---|---|
-| `2ab4b05` | Pendências da sessão anterior: cidade do cinema no back-office do Cine Demo e "Como testar" de cada caso de uso |
-| `63b287b` | Spec 038: Spring Boot Admin 2.0.6 embutido no CINEGATE-DISCOVERY em `/admin`, também pelo ROUTER |
-| `f779bdb` | Spec 038 R8: atualizações ao vivo do Admin pelo ROUTER (SSE, filtro `post` do Zuul) |
-| `12874c3` | Spec 038 R9/R10: login por formulário e logout no navegador; link de cada serviço abre o Swagger UI pelo ROUTER |
-| `5d62a0d` | Spec 039: usuário do operador, CSRF e bloqueio por tentativas no Admin/Eureka; `/admin` só de redes permitidas; serviços só em `127.0.0.1` |
-| `8fd035b` | Spec 040: correlation-id `X-Correlation-Id` em todos os serviços, independente do Sleuth/Zipkin |
-| `c8f589f` | Correção (spec 036): o catálogo de demonstração do simulador se renova sozinho (o banner da Home tinha sumido) |
+| `52ec305` | Spec 041: serviço de links curtos CINEGATE-SHORTENER; e-mail de verificação com link curto aberto pelo ROUTER |
+| `4e182a5` | Spec 017, etapa 1: recuperação de senha, troca de senha e troca de e-mail mantendo o dono da conta |
+| `0c6e989` | Correção (036): a vitrine lista só o que ainda pode ser comprado; catálogo de demonstração renovado filme a filme |
+| `de00e1d` | Correção (026): texto amigável no passo de pagamento do app |
+| `46b68c4` | Spec 042: banco simulado do usuário (BANK-SIMULATOR + Banco Demo); o PIX é pago no banco, que avisa o cinema |
+| `98c5054` | BACKLOG: avaliação do boleto (reserva antecipada com prazo primeiro, depois PIX com vencimento, boleto só sob demanda do parceiro) |
+| `f8ff780` | Spec 043: cartão de débito autorizado pelo banco do usuário |
+| `a12c2f0` | Spec 044: simuladores de terceiros apartados da plataforma (reorganização, sem mudança de comportamento) |
 
-**Plataforma no ar ao encerrar:** Docker (`cinegate-mysql`, `cinegate-mailpit`, `cinegate-app` :4200, `cine-demo`
-:4300) e os 13 serviços (`start-all.sh`), todos com os jars da spec 040; o simulador já com a correção do catálogo.
-Para parar: `resources/support/scripts/stop-all.sh`.
+**Ao encerrar:** os serviços Java e os 3 containers de frontend foram **parados** (`stop-all.sh` e
+`start-app.sh --stop`). Continuam no ar só `cinegate-mysql` e `cinegate-mailpit` (o `stop-all.sh` não derruba a
+infraestrutura; para isso: `docker compose -f resources/support/docker/docker-compose.yml down`, **sem** `-v`).
 
 ---
 
@@ -36,200 +37,192 @@ documentação em pt-BR; código, comentários, configuração, SQL, testes, Bru
 **Terminologia do usuário:** **cliente**/**parceiro** = dono do cinema; **usuário** = quem compra (no código,
 "cliente final", `customer`); **operador** = equipe da plataforma.
 
-**Atividade desta sessão:**
-1. Spec 038 (prioridade 0, pedida pelo usuário): Spring Boot Admin no discovery, como no desenho original.
-2. Achados do usuário no Admin (SSE, logout, link dos serviços) → R8–R10 da 038.
-3. Spec 039: segurança do Admin/Eureka e acesso direto aos serviços.
-4. Spec 040: rastreador de transações (correlation-id) em todos os serviços.
-5. Banner da Home sumido → catálogo de demonstração renovável no simulador.
-
-**Fase do usuário:** ele está revisando escopo, negócio, regras, usabilidade e os casos de uso
-(`resources/specs/CASOS-DE-USO.md`), testando no navegador. O retorno dessa revisão **ainda está pendente**.
+**Atividade das últimas specs desta sessão** (as que tenho detalhadas):
+1. **042** — tirar o PIX do Cine Demo: o usuário paga no **banco dele** (simulado, fora da plataforma), o banco avisa
+   o cinema, o cinema avisa a plataforma (`CHARGE_PAID`), a plataforma avisa o usuário.
+2. **043** — cartão de **débito** emitido por esse banco e autorizado por ele no checkout do cinema.
+3. **044** — pedido do usuário: simulador do cinema também em `simulators/`, sem `cinegate` no nome, e frontends dos
+   simuladores separados dos da plataforma.
 
 ## 2. Contexto técnico e arquitetural
 
-- Stack: Java 8, Spring Boot 2.0.1, Spring Cloud Finchley RC1 (ROUTER: M9, Zuul 1), Eureka, OAuth2 legado, MySQL :3708,
-  Spring Security 5.0.4, Tomcat 8.5.29, springdoc 1.6.4. JDK em `~/.jdk/jdk1.8.0_212`; Maven `./mvnw`.
-- 13 serviços Maven independentes em `platform/`; o POM da raiz só agrega.
-- Todo tráfego da plataforma passa pelo CINEGATE-ROUTER :33001 (prefixo `/huntercodexs/api/v1/cinegate`).
-- CINEGATE-DISCOVERY :33000 = Eureka + **Spring Boot Admin 2.0.6** em `/admin` (também `http://localhost:33001/admin`).
-- PARTNER-SIMULATOR :33010 (`/partner-simulator/api`, `X-Api-Key`) = sistema externo dos cinemas, fora do Eureka/ROUTER;
-  dois inquilinos: `CINE-DEMO` (São Paulo) e `CINE-CENTRO` (Rio).
-- Frontends: `frontend/cinegate-app` (Flutter, :4200) e `frontend/cine-demo` (Angular, :4300).
-- Rede local (039): pelos scripts, só o ROUTER escuta em todas as interfaces; discovery, simulador e serviços escutam
-  em `127.0.0.1` (`service_java_opts`, `CINEGATE_BIND_ADDRESS`, `PUBLIC_SERVICES` em `env.sh`).
+- Stack: Java 8, Spring Boot 2.0.1, Spring Cloud Finchley RC1 (ROUTER: M9, Zuul 1), Eureka, OAuth2 legado, MySQL
+  :3708, JPA com `open-in-view=false`. JDK `~/.jdk/jdk1.8.0_212`; Maven `./mvnw`; Node `~/.node/bin`; Flutter
+  `~/flutter/bin/flutter`.
+- **Estrutura do repositório depois da 044:**
+  ```
+  platform/                    # 13 serviços da plataforma (cinegate-*)
+  frontend/cinegate-app/       # app do usuário (Flutter, :4200); só frontends da plataforma aqui
+  simulators/
+    cinema/partner-simulator/  # PARTNER-SIMULATOR :33010, pacote com.huntercodexs.partnersimulator, banco partner_simulator
+    cinema/cine-demo/          # site do cinema (Angular, :4300)
+    bank/bank-simulator/       # BANK-SIMULATOR :33020, pacote com.huntercodexs.banksimulator, banco bank_simulator
+    bank/bank-demo/            # app do banco (Angular, :4400)
+  ```
+- POM raiz = agregador com 15 módulos (13 + `simulators/cinema/partner-simulator` + `simulators/bank/bank-simulator`).
+- `env.sh`: `EXTERNAL_SERVICES=(partner-simulator bank-simulator)`; `service_jar` procura em `platform/<nome>` e
+  `simulators/*/<nome>`.
+- MySQL init: `00-cinegate.sh` (bancos `cinegate_*` + seeds de `platform/`), `01-cinegate-users.sh` (usuário por banco
+  `cinegate_*`), `02-bank-simulator.sh`, `03-partner-simulator.sh` (banco e usuário próprios, sem `cinegate`).
+- Simuladores ficam **fora do Eureka e do ROUTER**; a plataforma fala com o simulador do cinema só pelo
+  PARTNER-INTEGRATION (`X-Api-Key`), e **nunca** fala com o banco.
+- Cadeia de pagamento: PIX — usuário paga no Banco Demo → BANK-SIMULATOR avisa o cinema
+  (`/partner-simulator/pix/settlements`, assinado HMAC) → cinema emite `CHARGE_PAID` → plataforma. Débito — usuário
+  digita o cartão no checkout do Cine Demo → PARTNER-SIMULATOR pede a autorização ao banco
+  (`/bank-simulator/card/authorizations`, lojista assinado) → liquida a cobrança → `CHARGE_PAID`.
 
 ## 3. Requisitos funcionais e não funcionais
 
-**Spec 038** (`038-spring-boot-admin.md`, concluída): R1 Admin em `/admin` sem mudar o Eureka; R2 autenticação (hoje
-pela 039); R3 lista as aplicações com health/info/métricas; R4 discovery UP no painel; R5 atalho `/admin` no ROUTER
-sem Access-Code/token/status check, com as proteções de path (`50008`), só `/admin` e `/admin/...`; R6 UI pelo ROUTER
-(base relativa da 2.0.6); R7 actuator continua `health,info,metrics,prometheus`; R8 SSE pelo ROUTER
-(`EventStreamResponseFilter`); R9 login por formulário + logout (máquinas seguem com basic); R10 link do serviço =
-Swagger UI pelo ROUTER (sem Swagger → health).
+**Spec 042** (concluída): BANK-SIMULATOR com contas de demonstração (agência `0001`, contas `12345-6` Maria Silva e
+`65432-1` João Souza, senha `123456`, saldo R$ 1.000,00), sessão de 30 min com bloqueio após 3 senhas erradas, saldo,
+extrato, consulta e pagamento do PIX "copia e cola" com `Idempotency-Key`, aviso assinado (HMAC) ao recebedor (sempre o
+cinema). Erros 14000–14099. App Banco Demo (Angular, :4400, CORS `bank.cors.allowed-origins`). Sem `cinegate` em nada
+(decisão do usuário).
 
-**Spec 039** (`039-seguranca-do-admin-e-do-discovery.md`, concluída): R1 usuário humano `cinegate.admin.username` /
-`cinegate.admin.password-hash` (BCrypt, papel `ADMIN`); R2 usuário de máquina (`eureka.security.*`, papel `EUREKA`) só
-em `/eureka/**` e `/actuator/**` (painel e `/admin` → 403); R3 `DelegatingPasswordEncoder`; R4 CSRF
-(`CookieCsrfTokenRepository`, ignora `/eureka/**`, `/admin/instances`, `/actuator/**`); R5 bloqueio após 5 erros em
-15 min por 15 min (`cinegate.admin.max-failed-attempts`, `failure-window`, `lock-duration`; em memória); R6
-`router.admin.allowed-networks` (CIDR, `remoteAddr`, ignora `X-Forwarded-For`; fora → 403 `50015`); R7 nenhuma outra
-rota muda; R8/R9 serviços só em `127.0.0.1`; R10 Swagger pelo ROUTER anuncia o ROUTER (`ForwardedHeaderFilter`);
-R11 docs.
+**Spec 043** (concluída):
+- Banco = emissor: cartão de débito virtual por conta (BIN `506799`, Luhn; número e CVV mostrados **uma vez**, só
+  HMACs guardados), bloquear/desbloquear/gerar outro; rotas de lojista
+  `POST ${bank.card.prefix:/bank-simulator/card}/authorizations` e `/{code:[A-Z0-9]{10}}/refunds`, assinadas com
+  `X-Merchant-Id`, `X-Timestamp`, `X-Signature` (`sha256=` + hex de `timestamp.body`, janela 300 s); lojistas em
+  `bank.card.merchants` (`CINE-DEMO:Cine Demo:cine-demo-merchant-secret-0001`,
+  `CINE-CENTRO:Cine Demo Centro:cine-centro-merchant-secret-0001`). Erros 14021–14027; extrato com `CARD_DEBIT` e
+  `CARD_REFUND`.
+- Cinema: meio `DEBIT_CARD`, rota de checkout `/charges/{id}/debit-payments`, emissor achado pelo BIN
+  (`partner.card.issuers`, `partner.card.merchants`); recusa **não encerra** a cobrança (9027 com `reason`), banco fora
+  do ar 9026; estorno pede primeiro ao banco; se a liquidação falha depois da aprovação, estorna na hora.
+- ORDER e PARTNER-INTEGRATION aceitam `DEBIT_CARD` (nenhum dado de cartão na plataforma). App CineGate com a opção
+  débito; Cine Demo com o checkout de débito; Banco Demo com a tela `/card`. Caso de uso novo **UC-0071**.
 
-**Spec 040** (`040-correlation-id.md`, concluída): header `X-Correlation-Id`, chave MDC `correlationId`, id = 32 hex
-minúsculos (UUID aceito e normalizado; inválido trocado). Toda resposta do ROUTER traz o header (inclusive recusas,
-erros, preflight e `/admin`); só o ROUTER o devolve. Passa nas chamadas entre serviços, threads de executor, jobs (id
-novo por rodada) e no simulador; não vai a terceiros (ViaCEP). Linha de acesso por requisição no ROUTER
-(`router.access-log.enabled`, env `ROUTER_ACCESS_LOG_ENABLED`). Decisões aprovadas D1–D7 (D1 mecanismo próprio; D2
-aceita id válido do cliente; D3 simulador incluído; D4 só header; D5 frontends → BACKLOG; D6 access log no ROUTER;
-D7 prioridade 0).
+**Spec 044** (concluída): R1 pastas; R2 nome `PARTNER-SIMULATOR` (módulo, `spring.application.name`, pacote, log em
+`${PARTNER_SIMULATOR_LOG_DIR}/PARTNER-SIMULATOR/`); R3 banco `partner_simulator` com migração preservando dados;
+R4 build/scripts/compose/CI; R5 docs. **Nada de contrato mudou** (portas, prefixos `/partner-simulator/*`, `X-Api-Key`,
+erros 9000–9099, código PIX `PIX-PARTNER-SIM`).
 
-**Correção do catálogo (spec 036):** o cinema sem sessão futura dos filmes de demonstração (agendada, começando a mais
-de `partner.demo.catalog-lead-minutes`=120) ganha um novo dia delas, amanhã (UTC), na subida e a cada 10 min.
+**Specs 041 e 017 etapa 1:** concluídas nesta sessão, antes do trecho que tenho em detalhe; ver
+`041-encurtador-de-links.md` (CINEGATE-SHORTENER, faixa 13000–13099, `/s/{code}` no ROUTER) e
+`017-autoatendimento-da-conta.md` (etapa 2 depende da 024).
 
 ## 4. Decisões técnicas tomadas e suas justificativas
 
 | Decisão | Justificativa / origem |
 |---|---|
-| Spring Boot Admin embutido no discovery, prioridade 0, exceção ao portão de ferramentas | Decisão do usuário (2026-12-08): faz parte do desenho original |
-| Na lista do Admin, link do serviço = Swagger (não health) | Usuário perguntou e decidiu manter o Swagger |
-| Usuário do operador de demonstração: `cinegate-admin` / `cinegate-admin-demo-0001` (hash BCrypt em `cinegate.admin.password-hash`) | Spec 039; credencial só de demonstração |
-| Usuário de máquina no formulário → volta a `/admin/login?error` e invalida a sessão (não Whitelabel 403) | Achado durante a 039 |
-| `ForwardedHeaderFilter` nos 8 serviços com Swagger (não `server.use-forward-headers`) | springdoc monta a URL do servidor pelo `request.getRequestURL()` |
-| `-Deureka.instance.ipAddress` (camelCase) no `env.sh` | O cliente Eureka da Finchley só lê assim; sem isso o discovery aparecia OFFLINE no Admin |
-| Correlation-id **próprio**, sem Sleuth/Zipkin; `[%X{traceId}/%X{spanId}]` saiu do `logging.pattern.level` | Usuário: Sleuth e Zipkin devem sair do projeto no futuro (BACKLOG) |
-| Classes do correlation-id copiadas por serviço (`config/correlation`), como o `PublicId` | Serviços Maven independentes |
-| `RestTemplateCustomizer` cobre os `RestTemplate` do `RestTemplateBuilder`; `new RestTemplate()` para a plataforma recebe o interceptor explicitamente (`ZipkinConfig` do ROUTER, `RulesService.withCorrelationId` do POSTAL-CODE) | Clientes de terceiros não recebem o header |
-| Só o ROUTER devolve o header | Evita header duplicado na resposta do Zuul |
-| ROUTER registra também as próprias chamadas internas (status check, `check_token`) com o mesmo id | Mostra cada passo e o tempo; desligável |
-| `DemoCatalogJob` sem `JobLock` | O simulador é um sistema externo de instância única, como o `ReservationExpirationJob` |
-| "Amanhã" do catálogo em UTC | Comportamento que já existia; à noite (BRT) as sessões criadas são de dois dias à frente na data local |
+| Banco do usuário separado do cinema, sem `cinegate` em nada | Decisão do usuário (2026-12-09), cadeia real de pagamento (memória `bank-simulator-real-chain`) |
+| Frontends dos simuladores em Angular; da plataforma em Flutter | Decisões do usuário (2026-12-07 e 2026-12-09) |
+| Recusa do débito mantém a cobrança pendente | Spec 043: o usuário pode tentar outro meio ou outro cartão |
+| Banco guarda só HMAC do número e do CVV | Spec 043: dado de cartão não fica legível em lugar nenhum |
+| Boleto não implementado agora | Avaliação de 2026-12-09 (BACKLOG): primeiro a reserva antecipada com prazo, depois PIX com vencimento; boleto só sob demanda do parceiro |
+| Nome `partner-simulator`, **não** `cinema-simulator` | Spec 044, D1: o nome está nos prefixos HTTP, no código PIX e nas URLs dos parceiros no PARTNER-INTEGRATION |
+| Agrupar por terceiro (`simulators/cinema`, `simulators/bank`), sistema + site | Spec 044, D2; terceiro novo = pasta nova |
+| Migrar o banco do simulador com `RENAME TABLE` | Spec 044, D3: pedidos da plataforma referenciam reservas/cobranças do cinema |
+| Specs concluídas mantêm nomes antigos | Registro histórico (como na spec 019) |
 
 **Descartadas** (não repetir):
-- Spec 040 desenhada sobre o Sleuth (o usuário redirecionou para um mecanismo próprio).
-- `spring.boot.admin.ui.public-url` (só existe a partir do Admin 2.1).
-- `server.use-forward-headers` para o Swagger (não mudava a URL do springdoc).
+- PIX pago dentro do Cine Demo (substituído pelo banco na 042).
+- `cinema-simulator` como nome (044, D1).
+- `simulators/frontend/{cine-demo,bank-demo}` (espalharia cada terceiro em dois lugares).
 
 ## 5. Implementações realizadas
 
 Tudo abaixo está **implementado e commitado**.
 
-**DISCOVERY** (`platform/cinegate-discovery/.../config/`): Spring Boot Admin 2.0.6 (`AdminConfig`, lista dividida à
-mão porque o `@Value` do Boot 2.0 não divide vírgulas); `security/SecurityConfig` (formulário + basic, CSRF, `/error`
-liberado), `AdminSecurityProperties`, `LoginAttempts`, `LockingAuthenticationProvider`.
+**043 — BANK-SIMULATOR** (`simulators/bank/bank-simulator/.../banksimulator/`): `domain/{CardStatus,
+AuthorizationStatus, CardNumbers}`, entidades `CardEntity`, `CardAuthorizationEntity` (+ repositórios),
+`EntryEntity.cardDebit/cardRefund`, `card/{Merchant, MerchantDirectory}`, `CardService`, `CardAuthorizationService`,
+`Ledger.cardDebit/cardRefund`, `CardController` (`${api.prefix}/cards/me`, block, unblock) e
+`MerchantCardController`; tabelas `bank_cards`, `bank_card_authorizations`; testes `CardFlowTest`, `CardNumbersTest`.
 
-**ROUTER:** atalho `/admin` no `AccessControlRouterFilter`; `EventStreamResponseFilter` (SSE); `AllowedNetworks`
-(`router.admin.allowed-networks`, `50015`); `config/correlation/CorrelationIdEdgeFilter` (primeiro filtro,
-`HIGHEST_PRECEDENCE`) e `CorrelationIdConfig`; `config/cors/CorsFilter` (permite e expõe `X-Correlation-Id`, ordem
-`HIGHEST_PRECEDENCE + 1`); interceptor no `RestTemplate` do `config/tracing/ZipkinConfig`.
+**043 — PARTNER-SIMULATOR** (`simulators/cinema/partner-simulator/.../partnersimulator/`): `ChargeMethod.DEBIT_CARD`
+(`isCard()`), `card/{CardIssuerClient, DebitResult}`, `CheckoutService.payWithDebit`, `ChargeService.settleDebit`,
+`ApiErrorDto.reason`, coluna `cardIssuer`; teste `DebitCheckoutFlowTest`.
 
-**Todos os 13 serviços:** `config/correlation/{CorrelationId, CorrelationIdFilter, CorrelationIdInterceptor,
-CorrelationIdConfig}` (o ROUTER tem o filtro de borda no lugar do filtro comum), testes `CorrelationIdTest` e
-`CorrelationIdFilterTest`; `logging.pattern.level=[%X{correlationId}] %-5p [%t] %C{2} - %m%n`.
-- Jobs com `CorrelationId.runAsNew` (`run()` → `runRound()`): `OrderReconciliationJob`, `PixExpirationJob`,
-  `SimulatedPixSettler`, `PartnerEventForwardJob`, `ReservationExpirationJob`, `DemoCatalogJob`.
-- Executores com `CorrelationId.propagate`: `OrderNotifier` (PAYMENT), `PartnerEventForwarder` (PI), `PlatformNotifier`
-  (simulador).
+**043 — plataforma e frontends:** `ChargeMethod.DEBIT_CARD` no ORDER e no PARTNER-INTEGRATION
+(`OrderFlowTest.debitCardCheckoutInThePartner`, `SimulatorConnectorTest.debitCardChargeCarriesTheCheckoutUrl`);
+app CineGate (ARB `payDebit`, `debitTitle`, `debitHint`; `order_screen.dart`); Cine Demo (`checkout-api.payWithDebit`,
+`checkout.declined.<reason>`); Banco Demo (`ui/card.ts`, rota `/card`).
 
-**Serviços com Swagger:** `ForwardedHeadersConfig` (039).
+**043 — Bruno:** pasta `28 Debit Card` (00 Setup com login próprio, 01–04); variável `bankCardUrl`;
+`collection.bru` providers `debitShowtimeId`, `debitCard*`. Evidências `resources/specs/evidencias/043/01`–`12`.
 
-**`env.sh`:** `CINEGATE_BIND_ADDRESS`, `PUBLIC_SERVICES`, `service_java_opts` (bind em `127.0.0.1` + `ipAddress`).
+**044:** `git mv` das quatro pastas e do pacote (318 renomeações); `03-partner-simulator.sh`; POM raiz, `env.sh`,
+compose, CI (`frontend-cine-demo`, `frontend-bank-demo` com os caminhos novos), Dockerfiles; docs e skills; nota SR1
+em `ATUALIZACOES-PENDENTES.md`. Volume local migrado: tabelas movidas (charges 331, reservations 525, seats 7280,
+showtimes 208, ticket_types 1040), banco e usuário `cinegate_partner_simulator` removidos.
 
-**Simulador (correção do banner):** `DemoDataLoader.ensureUpcomingCatalog()` (subida e job),
-`job/DemoCatalogJob` (`partner.demo.catalog-job.enabled`, `interval-ms`=600000),
-`ShowtimeRepository.findByTenantAndMovieTitleInAndStartsAtAfter`, `DemoDataLoaderTest` (+3).
-
-**Bruno:** `23 Admin` (variáveis `adminUsername`/`adminPassword`) e `24 Correlation Id` (4 requisições); Postman
-regenerada (356 requisições).
-
-**Docs:** README (seções de acesso e "Como rastrear uma transação"), READMEs do discovery, ROUTER e simulador,
-`AGENTS.md` (Admin, `50015`, bind local, regra do correlation-id), skills `run-local` e `new-service`,
-`ESTADO-ATUAL`, `ROADMAP` (RF011, RF013), `CASOS-DE-USO` (UC-0068 Admin, UC-0069 rastrear transação; 69 casos:
-46 ✅, 5 ⚠️, 18 🕓), `BACKLOG`, `ATUALIZACOES-PENDENTES` (inclui CI1), `requisitos-de-hardware.md` (038).
-Evidência do banner: `resources/specs/evidencias/036/28-banner-catalogo-renovado.png`.
-
-**Última verificação:**
+**Última verificação (044, 2026-12-09):**
 
 | Verificação | Resultado |
 |---|---|
-| `./mvnw clean package` completo (spec 040) | BUILD SUCCESS, 1010 testes |
-| Simulador depois da correção do catálogo | 180 testes |
-| Bruno completa (spec 040 no ar) | 352 requisições / 755 asserts + pasta 24 (4/4), 0 falhas |
-| No ar | header em 401/404/preflight/`/admin`; UUID normalizado; uma compra e um evento assíncrono rastreados por um único id nos logs; banner de volta na Home |
+| `./mvnw clean package` | BUILD SUCCESS, 1153 testes, 15 módulos |
+| App CineGate | `flutter analyze` sem avisos, 75 testes |
+| Cine Demo / Banco Demo | 43 / 18 testes; `ng build` sem avisos |
+| Plataforma pelos scripts | 15 processos + 3 containers no ar com os nomes novos |
+| Bruno completa | 448 requisições, 930 asserts, 0 falhas (Postman: 447 requisições) |
+| Init do MySQL num container descartável | cria `partner_simulator` e `bank_simulator`, sem o banco antigo |
 
 ## 6. Arquivos e componentes envolvidos
 
-Nada pendente de commit além deste `CONTEXT.md`. Principais pontos de código desta sessão:
-- `platform/cinegate-discovery/src/main/java/.../discovery/config/{AdminConfig, security/*}`
-- `platform/cinegate-router/src/main/java/.../router/config/{correlation/*, cors/CorsFilter, tracing/ZipkinConfig}`,
-  `AllowedNetworks`, `EventStreamResponseFilter`, `AccessControlRouterFilter`
-- `platform/*/src/main/java/.../config/correlation/*` e `src/test/java/.../config/correlation/*`
-- `platform/*/src/main/resources/application.properties` (padrão de log; ROUTER: `router.access-log.enabled`,
-  `router.admin.allowed-networks`; discovery: `cinegate.admin.*`; simulador: `partner.demo.catalog-*`)
-- `platform/cinegate-partner-simulator/.../config/demo/DemoDataLoader.java`, `job/DemoCatalogJob.java`
-- `resources/support/scripts/env.sh`
-- `resources/support/bruno/cinegate/{23 Admin, 24 Correlation Id}`
-- `resources/specs/{038,039,040}-*.md`, `036-vitrine-do-app-do-cliente.md`
+- `simulators/cinema/partner-simulator/**`, `simulators/cinema/cine-demo/**`, `simulators/bank/**`
+- `platform/cinegate-order`, `platform/cinegate-partner-integration` (`ChargeMethod`, conector do simulador)
+- `frontend/cinegate-app/lib/l10n/app_pt.arb`, `.../order_screen.dart`
+- `pom.xml`, `resources/support/scripts/env.sh`, `resources/support/docker/docker-compose.yml`,
+  `resources/support/docker/mysql/init/0{0,2,3}-*.sh`, `.github/workflows/ci.yml`
+- `resources/support/bruno/cinegate/{27 Bank Simulator, 28 Debit Card}`, `environments/local.bru`, `collection.bru`
+- `resources/specs/{042,043,044}-*.md`, `CASOS-DE-USO.md` (71 casos), `ESTADO-ATUAL.md`, `ROADMAP.md`, `BACKLOG.md`
+- `AGENTS.md`, `CLAUDE.md`, `README.md`, `.claude/skills/{run-local,new-service}/SKILL.md`
 
 ## 7. Problemas encontrados e respectivas soluções
 
 | Problema | Solução |
 |---|---|
-| Logout do Admin dava 404 e o navegador voltava ao painel | Login por formulário com sessão (038 R9) |
-| Link do serviço no Admin abria `ip:porta/` com Whitelabel 404 | Link = Swagger UI pelo ROUTER (038 R10) |
-| Painel do Admin não atualizava ao vivo pelo ROUTER | `EventStreamResponseFilter` descarrega o SSE (038 R8) |
-| `@Value` com lista não dividia no Boot 2.0 | Divisão manual no `AdminConfig` |
-| CSRF 403 virava 401 (a página de erro exigia login) | `/error` liberado |
-| `index.html` do Admin sem `name="_csrf"` | Teste confere `parameterName: "_csrf"` |
-| Swagger pelo ROUTER anunciava `ip:porta` do serviço | `ForwardedHeaderFilter` |
-| Discovery OFFLINE no Admin | `-Deureka.instance.ipAddress` (camelCase) |
-| Runner da Bruno sem `match` do chai | Usar `include` / regex com `.test()` |
-| Banner da Home sumiu (as sessões com banner tinham passado; catálogo criado só uma vez) | `DemoCatalogJob` + `ensureUpcomingCatalog` |
-| Reiniciar só um serviço | `source env.sh`; `kill $(cat $(pid_file <serviço>))`; esperar; `rm` do pid; `start-all.sh` (sobe só o que falta) |
+| `LazyInitializationException` em `card.getAccount().isLocked()` (rotas de lojista fora de transação) | Carregar a conta pelo `AccountRepository` |
+| Estorno com `accountId` nulo (fábrica lia campos direto de um proxy Hibernate) | Usar getters e passar a conta explicitamente |
+| `jsonPath` ambíguo (MockMvc × `MockRestServiceServer`) | `MockRestRequestMatchers.jsonPath` qualificado |
+| Número de cartão de teste falhava no Luhn | `5067991234567898` |
+| Pasta 28 da Bruno falhava com 14003 (a 27 termina com logout) | Login próprio no `28/00 Setup` |
+| Cobrança de débito de teste paga e esquecida | Estornada à mão (reserva `bdabd57c-b6c4-44d5-a1f1-d46b82e5a3e2`) |
 
-**Ferramentas de verificação** (scratchpad da sessão, `/tmp/claude-1000/s/610266653496/scratchpad/`, podem sumir):
-`cdp.py` e `shot.py` (Chrome headless + CDP, memória `flutter-web-visual-check`); `runner/run.mjs` (runner da Bruno,
-memória `bruno-run-via-docker-node`; aceita `res.headers[...]`).
+**Ferramentas de verificação** (scratchpad, podem sumir): runner da Bruno
+`/tmp/claude-1000/s/207730651922/scratchpad/runner/run.mjs` (rodar com `PATH=~/.node/bin:$PATH node run.mjs
+resources/support/bruno/cinegate [pastas]`); scripts de navegador em `.../scratchpad/tools/` (`browse.py`,
+`journey043.py`, `decline043.py`, `cancel043.py`). Memórias `bruno-run-via-docker-node` e `flutter-web-visual-check`.
 
 ## 8. Pendências e atividades não concluídas
 
-- **Revisão do usuário** dos casos de uso (`CASOS-DE-USO.md`) e do produto: retorno pendente.
-- **BACKLOG desta sessão:**
-  - frontends mostram o correlation-id nas telas de erro (040, D5; o Cine Demo fala com o simulador, que não devolve o
-    header);
-  - remover Sleuth e Zipkin dos serviços (dependências, `spring.sleuth.*`, `spring.zipkin.*`, `ZipkinConfig`/`Sampler`);
-  - itens de segurança anotados na 039 (ex.: actuator com basic auth).
-- `ATUALIZACOES-PENDENTES.md` com itens da 038/039/040 (CI1) para o usuário desenhar.
-- Duplicação conhecida (sessão anterior): endereço do cinema no simulador **e** no PARTNER-INTEGRATION.
-- Corrida intermitente `5020` na pasta 20 da Bruno (pré-existente, BACKLOG).
+- **Push** dos 8 commits (só com pedido do usuário).
+- **Diagramas** (o usuário desenha): `ATUALIZACOES-PENDENTES.md` com BK1–BK3 (042), DB1–DB2 (043) e SR1 (044), além
+  dos itens anteriores.
+- **BACKLOG** novo nesta sessão: cartão de **crédito** pelo banco; reserva antecipada com prazo / PIX com vencimento /
+  boleto (avaliação registrada).
+- Spec 017, etapa 2 (depende da 024).
+- Pendências anteriores continuam: revisão do usuário dos casos de uso; remover Sleuth/Zipkin; correlation-id nas telas
+  de erro; corrida intermitente `5020` na pasta 20 da Bruno.
 
 ## 9. Próximos passos
 
-**Primeira atividade ao retomar:** perguntar ao usuário como foi a revisão dos casos de uso e tratar o que ele
-encontrou (ajustes no documento ou nas telas).
+**Primeira atividade ao retomar:** subir o ambiente (`resources/support/scripts/start-all.sh` e
+`start-app.sh`) e perguntar ao usuário se quer o push dos commits e se há retorno da revisão dos casos de uso.
 
-Depois, seguir o ROADMAP, bloco 1:
-1. **Spec 035:** console de operação (UC-0043 a UC-0046).
-2. **Spec 029, etapa 1:** cadastro do cliente (cinema) e aprovação pelo operador (UC-0001, UC-0005).
+Depois, ROADMAP, bloco 1:
+1. **Spec 035:** console de operação (Flutter; UC-0043 a UC-0046).
+2. **Spec 029, etapa 1:** cadastro do cinema e aprovação pelo operador.
 
-Escrever cada spec com a skill `spec` e implementar só depois da aprovação.
+Cada spec com a skill `spec`, implementada só depois da aprovação.
 
 ## 10. Observações importantes
 
-- Não commitar nem dar push sem pedido explícito. Mensagens de commit em inglês, terminando com
+- Não commitar nem dar push sem pedido explícito. Commits em inglês, terminando com
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Preservar o final de linha: os `application.properties` legados (authorizator, discovery, postal-code, router,
-  rules) são CRLF; os demais, LF. Conferir com `grep -c $'\r'` e `git diff --stat`.
-- Não editar diagramas (anotar em `ATUALIZACOES-PENDENTES.md`); não usar `trash/`, `resources/diagrams/old/`,
-  `tasks.ods`.
-- Nenhuma versão de stack sobe e nenhuma ferramenta nova entra antes dos blocos 1 e 2 (exceções: Flutter, Angular no
-  Cine Demo e o Spring Boot Admin da 038).
-- Serviço novo: copiar `config/correlation` do `cinegate-users` e usar o padrão de log com `[%X{correlationId}]`; não
-  colocá-lo em `PUBLIC_SERVICES` (escuta só em `127.0.0.1`).
-- Login do Admin: operador `cinegate-admin` / `cinegate-admin-demo-0001`; o usuário de máquina do Eureka
-  (`cinegate` / `1234567890-1111-2222-3411111-000001`) não abre o painel (403). Após 5 senhas erradas, bloqueio de 15 min (reiniciar o discovery limpa).
-- `./mvnw clean` com os serviços no ar apaga os jars: parar antes ou reconstruir só o módulo.
-- A Home do app só mostra o banner com sessões futuras dos filmes de demonstração; o `DemoCatalogJob` cuida disso.
-- O ROUTER leva ~15–30 s para enxergar instâncias novas depois de um reinício.
-- Pedidos de layout ambíguos: conferir a referência visual antes de implementar.
+- **Caminhos novos (044):** não procure mais `platform/cinegate-partner-simulator`, `frontend/cine-demo`,
+  `frontend/bank-demo` nem `simulators/bank-simulator`; o banco do simulador é `partner_simulator`. Volume anterior à
+  044: migração no README do simulador ("Dados e dependências").
+- Terceiro simulado novo: `simulators/<terceiro>/<sistema>` + site ao lado, sem `cinegate`, banco por script próprio
+  no init, `EXTERNAL_SERVICES` (skill `new-service`).
+- A plataforma nunca fala com o banco; nenhum dado pessoal vai ao parceiro (LGPD); dados de cartão só entre usuário,
+  cinema e banco.
+- Preservar CRLF dos arquivos legados (`grep -c $'\r'`, `git diff --stat`).
+- Não editar diagramas; não usar `trash/`, `resources/diagrams/old/`, `tasks.ods`.
+- Nenhuma versão de stack sobe e nenhuma ferramenta nova entra antes dos blocos 1 e 2 (exceções registradas no
+  `AGENTS.md`).
+- Acesso ao banco: http://localhost:4400 (agência `0001`, conta `12345-6` ou `65432-1`, senha `123456`); Swagger
+  http://localhost:33020/bank-simulator/swagger-ui/index.html.
+- `./mvnw clean` com os serviços no ar apaga os jars: parar antes.
