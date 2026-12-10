@@ -1,0 +1,39 @@
+meta {
+  name: Login In The Bank (Maria)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{bankSimulatorUrl}}/sessions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch": "{{bankBranch}}",
+    "account": "{{bankAccount}}",
+    "password": "{{bankPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("bankToken", res.body.token);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("holder and token", function () {
+    expect(res.body.holderName).to.equal("Maria Silva");
+    expect(res.body.token.length).to.be.above(30);
+  });
+}
+
+docs {
+  The folder 27 ends with a logout: this folder opens its own session of Maria.
+}

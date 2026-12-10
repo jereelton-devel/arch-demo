@@ -117,6 +117,26 @@ public class EntryEntity {
         return entry;
     }
 
+    /** Purchase with the debit card (spec 043), already debited. */
+    public static EntryEntity cardDebit(AccountEntity account, String merchantName, String description,
+                                        BigDecimal amount, LocalDateTime now) {
+        EntryEntity entry = create(account, EntryKind.CARD_DEBIT, amount, EntryStatus.SETTLED, now);
+        entry.counterparty = merchantName;
+        entry.description = description;
+        return entry;
+    }
+
+    /**
+     * The money of a debit card purchase given back by the merchant. The purchase may be a lazy proxy (read from the
+     * authorization): only its getters, never its fields.
+     */
+    public static EntryEntity cardRefund(AccountEntity account, EntryEntity purchase, LocalDateTime now) {
+        EntryEntity entry = create(account, EntryKind.CARD_REFUND, purchase.getAmount(), EntryStatus.SETTLED, now);
+        entry.counterparty = purchase.getCounterparty();
+        entry.description = purchase.getDescription();
+        return entry;
+    }
+
     public static EntryEntity deposit(AccountEntity account, BigDecimal amount, LocalDateTime now) {
         return create(account, EntryKind.DEPOSIT, amount, EntryStatus.SETTLED, now);
     }

@@ -74,9 +74,11 @@ vigente num diálogo (`GET /accounts/terms`) e o aviso de plataforma demonstrati
 
 O pagamento acontece no **Cine Demo**, o site do parceiro simulado (spec 034, `frontend/cine-demo`, porta 4300; suba os
 dois com `start-app.sh`):
-- **Cartão:** o app abre a `checkoutUrl` (`http://localhost:4300/checkout/<chargeId>`) em outra aba; use um cartão de
-  teste mostrado na própria tela (`4111 1111 1111 1111` aprovado, `4000 0000 0000 0002` recusado).
-- **PIX:** copie o "copia e cola" no app e cole no "banco simulado" (`http://localhost:4300/pix`), depois "Pagar".
+- **Cartão de crédito:** o app abre a `checkoutUrl` (`http://localhost:4300/checkout/<chargeId>`) em outra aba; use um
+  cartão de teste mostrado na própria tela (`4111 1111 1111 1111` aprovado, `4000 0000 0000 0002` recusado).
+- **Cartão de débito** (spec 043): o mesmo checkout, com o cartão virtual gerado no Banco Demo
+  (`http://localhost:4400`, menu "Cartão"); o banco debita na hora ou recusa com o motivo.
+- **PIX:** copie o "copia e cola" no app e pague no Banco Demo (`http://localhost:4400`, "Pagar com Pix", spec 042).
 
 O app mostra o pedido pago em poucos segundos (consulta a cada 3 s). Sem a tela, a cobrança também pode ser aprovada
 pelo controle de demonstração do simulador (`POST /partner-simulator/api/demo/charges/<chargeId>/pay

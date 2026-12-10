@@ -1,0 +1,29 @@
+meta {
+  name: Wrong CVV
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardWrongCvv}}"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("reason WRONG_CVV", function () {
+    expect(res.body.reason).to.equal("WRONG_CVV");
+  });
+}

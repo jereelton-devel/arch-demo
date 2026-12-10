@@ -34,7 +34,12 @@ script:pre-request {
     centroShowtimeId: "22 Storefront/03 Second Cinema/Create Centro Showtime",
     internalToken: "25 Short Links/Internal Token",
     shortCode: "25 Short Links/Create Short Link",
-    bankToken: "27 Bank Simulator/01 Session/Login (Maria)"
+    bankToken: "27 Bank Simulator/01 Session/Login (Maria)",
+    debitShowtimeId: "28 Debit Card/00 Setup/Create Debit Showtime",
+    debitCardNumber: "28 Debit Card/00 Setup/Issue The Virtual Card (Maria)",
+    debitCardExpiry: "28 Debit Card/00 Setup/Issue The Virtual Card (Maria)",
+    debitCardCvv: "28 Debit Card/00 Setup/Issue The Virtual Card (Maria)",
+    debitCardWrongCvv: "28 Debit Card/00 Setup/Issue The Virtual Card (Maria)"
   };
   const text = [req.getUrl(), JSON.stringify(req.getHeaders() || {}), JSON.stringify(req.getBody() || "")].join(" ");
   const used = Array.from(new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2, -2))));

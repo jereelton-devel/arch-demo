@@ -1,4 +1,4 @@
-# bank-demo — app do banco simulado do cliente "Banco Demo" (spec 042)
+# bank-demo — app do banco simulado do cliente "Banco Demo" (specs 042 e 043)
 
 App web (Angular) do **banco do cliente**, um terceiro apartado da plataforma CineGate e do cinema. Fala só com o
 BANK-SIMULATOR (`simulators/bank-simulator`, porta 33020), nunca com o ROUTER nem com o simulador do cinema.
@@ -13,7 +13,12 @@ Telas:
   descrição e prazo → senha → comprovante com o identificador E2E. Uma `Idempotency-Key` por tela de confirmação:
   repetir o envio não paga duas vezes. Resultado: enviado, em processamento (o banco ainda avisa o cinema) ou
   devolvido (com o motivo).
-- **Extrato** (`/statement`): paginado, mais recente primeiro.
+- **Cartão** (`/card`, spec 043): gerar o cartão de débito virtual com a senha (número, validade e CVV aparecem uma
+  única vez, com "Copiar número"; o banco guarda só os hashes), cartão mascarado (`•••• 1234`), bloquear e
+  desbloquear com a senha, gerar outro (o atual deixa de funcionar). É o cartão digitado no checkout do cinema quando o
+  cliente escolhe "Cartão de débito".
+- **Extrato** (`/statement`): paginado, mais recente primeiro; inclui "Compra no débito" (saída) e "Estorno no débito"
+  (entrada).
 
 ## Subir
 

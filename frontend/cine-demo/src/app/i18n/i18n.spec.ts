@@ -24,6 +24,6 @@ describe('I18n', () => {
       'SCHEDULED', 'CANCELED']) {
       expect(i18n.has(`status.${key}`)).toBe(true);
     }
-    expect(Object.keys(ptBR).filter(key => key.startsWith('method.'))).toEqual(['method.PIX', 'method.CREDIT_CARD']);
+    expect(Object.keys(ptBR).filter(key => key.startsWith('method.'))).toEqual(['method.PIX', 'method.CREDIT_CARD', 'method.DEBIT_CARD']);
   });
 });

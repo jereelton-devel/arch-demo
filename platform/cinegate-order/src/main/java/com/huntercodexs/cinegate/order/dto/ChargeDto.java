@@ -13,10 +13,10 @@ import java.time.LocalDateTime;
 @Schema(name = "Charge", description = "Spec 026: where the customer pays the partner (PAYMENT_PENDING only)")
 public class ChargeDto {
 
-    @Schema(allowableValues = {"PIX", "CREDIT_CARD"})
+    @Schema(allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"})
     private String method;
 
-    @Schema(description = "Partner checkout (CREDIT_CARD)")
+    @Schema(description = "Partner checkout (CREDIT_CARD, DEBIT_CARD)")
     private String checkoutUrl;
 
     @Schema(description = "Partner PIX payload, copia e cola (PIX)")

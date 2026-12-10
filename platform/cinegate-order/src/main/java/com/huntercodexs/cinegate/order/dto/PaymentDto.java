@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Schema(name = "Payment", description = "Spec 026: proof of the payment made to the partner (told by the partner)")
 public class PaymentDto {
 
-    @Schema(allowableValues = {"PIX", "CREDIT_CARD"})
+    @Schema(allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"})
     private String method;
 
     @Schema(description = "Transaction id of the partner (charger)")

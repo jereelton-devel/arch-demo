@@ -75,7 +75,7 @@ Cada caso de uso tem um título, os **passos** (subpassos indentados) e, ao fina
 | [1. Cliente: cadastro e configuração](#1-cliente-cadastro-e-configuração) | UC-0001, UC-0002, UC-0005 a UC-0007 |
 | [2. Usuário: conta](#2-usuário-conta) | UC-0003, UC-0008 a UC-0013 |
 | [3. Usuário: vitrine](#3-usuário-vitrine) | UC-0014 a UC-0019 |
-| [4. Usuário: compra](#4-usuário-compra) | UC-0004, UC-0020 a UC-0032 |
+| [4. Usuário: compra](#4-usuário-compra) | UC-0004, UC-0020 a UC-0032, UC-0071 |
 | [5. Cliente: operação do cinema](#5-cliente-operação-do-cinema) | UC-0033 a UC-0042 |
 | [6. Operador](#6-operador) | UC-0043 a UC-0046, UC-0068, UC-0069 |
 | [7. Plataforma: integração, falhas e consistência](#7-plataforma-integração-falhas-e-consistência) | UC-0047 a UC-0056 |
@@ -592,6 +592,44 @@ PDF (spec 028).
 **Esperado:** pago em poucos segundos; o extrato do banco mostra o Pix para o cinema; a nota pode chegar depois
 (emitir pelo back-office).
 
+### UC-0071 - Usuário paga com cartão de débito do banco dele
+
+- O usuário escolhe **Cartão de débito** ao finalizar; o app abre o checkout do cliente (como no crédito)
+- O usuário gera antes o cartão de débito virtual no app do **banco dele** (Banco Demo, spec 043)
+  - Gerado com a senha da conta; número, validade e CVV aparecem uma única vez (o banco guarda só os hashes)
+  - Pode bloquear, desbloquear e gerar outro (o anterior deixa de funcionar)
+- No checkout do cliente, o usuário digita o cartão; o cliente acha o banco pelo início do número (BIN) e pede a
+  autorização (chamada assinada como lojista)
+  - O banco confere o cartão e o saldo e debita na hora; o código de autorização vira a transação da cobrança
+  - O cliente paga a cobrança e avisa a plataforma (`CHARGE_PAID`), como no crédito
+- Recusa (saldo insuficiente, CVV errado, cartão bloqueado, vencido ou de outro banco): o checkout mostra o motivo e
+  a cobrança **continua pendente**; o usuário pode tentar de novo até o prazo
+- Banco fora do ar: o checkout avisa (`9026`) e a cobrança continua pendente
+- Cancelamento ou estorno (UC-0027): o cliente pede o estorno ao banco, que devolve o dinheiro à conta
+- Nenhum dado do cartão passa pela plataforma
+
+**Situação:** ✅ (spec 043, verificado no navegador em 2026-12-09).
+**Cobertura:** Fluxo `OrderFlowTest` (débito), `SimulatorConnectorTest`, `DebitCheckoutFlowTest`, `CardFlowTest`,
+`CardNumbersTest`, `checkout.spec.ts` do Cine Demo, `screens.spec.ts` do Banco Demo, `screens_test.dart` do app ·
+Bruno 28 · Tela 043/01–12.
+**Antes:** —
+
+**Como testar:**
+
+1. No Banco Demo (`:4400`), entre (agência `0001`, conta `12345-6`, senha `123456`), abra **Cartão** e gere o cartão
+   virtual com a senha. Anote número, validade e CVV (aparecem uma vez só).
+2. Faça a compra do UC-0004 escolhendo **Cartão de débito** e abra o checkout do cinema.
+3. Digite o cartão com um CVV errado: o checkout mostra a recusa do banco e deixa tentar de novo.
+4. Digite o CVV certo: pagamento aprovado; volte ao app, o pedido fica pago e os ingressos chegam por e-mail.
+5. No extrato do banco: **Compra no débito · Cine Demo**. Cancele o pedido em até 15 min (UC-0027): o extrato mostra
+   **Estorno no débito**.
+6. Variações: bloqueie o cartão no banco e tente pagar (recusado); use `4111 1111 1111 1111` (cartão não aceito para
+   débito).
+7. Bruno: `28 Debit Card`.
+
+**Esperado:** o débito e o estorno aparecem no extrato do banco na hora; a cobrança só termina paga, expirada ou
+estornada, nunca por uma recusa do débito.
+
 ### UC-0022 - Usuário reserva e desiste (cancela antes de pagar)
 
 - O usuário reserva os assentos
@@ -612,8 +650,10 @@ PDF (spec 028).
 
 ### UC-0023 - Pagamento recusado
 
-- O usuário paga com cartão ou PIX
+- O usuário paga com cartão de crédito ou PIX
 - O cliente recusa o pagamento (`CHARGE_REFUSED`)
+- No **débito** (UC-0071) a recusa do banco não encerra a cobrança: o checkout mostra o motivo e o usuário tenta de
+  novo
 - O pedido é cancelado e os assentos são liberados
 - O app mostra o motivo no pedido cancelado
 
@@ -708,8 +748,9 @@ teste de widget.
   - Sem motivo: `5000`; fora da janela: `5028`
 - A plataforma pede o estorno ao cliente; o pedido fica `REFUNDED`
 - O cliente cancela a nota; o usuário recebe o e-mail do estorno
+- Pago no débito (UC-0071): o cliente pede o estorno ao banco do usuário, e o extrato mostra o estorno
 
-**Situação:** ✅ (spec 033).
+**Situação:** ✅ (spec 033; estorno do débito no banco, spec 043).
 **Cobertura:** Fluxo `OrderFlowTest`, `SalesRulesTest`, `OrderEntityTest` · Bruno 08, 18 (08) · Tela 014/10–12.
 **Antes:** CP11.
 
@@ -1455,13 +1496,13 @@ fora do app são recusados.
 | 1. Cliente: cadastro e configuração | 1 | — | 4 |
 | 2. Usuário: conta | 5 | 1 | 1 |
 | 3. Usuário: vitrine | 6 | — | — |
-| 4. Usuário: compra | 11 | 2 | 1 |
+| 4. Usuário: compra | 12 | 2 | 1 |
 | 5. Cliente: operação do cinema | 8 | — | 2 |
 | 6. Operador | 2 | 2 | 2 |
 | 7. Plataforma: integração, falhas e consistência | 9 | — | 1 |
 | 8. Plataforma: segurança e serviços de apoio | 6 | — | 1 |
 | 9. Negócio da plataforma | — | — | 5 |
-| **Total (70)** | **48** | **5** | **17** |
+| **Total (71)** | **49** | **5** | **17** |
 
 Os 🕓 seguem a ordem do `ROADMAP.md`. O cadastro do cliente (UC-0001, UC-0005) e o console do operador (UC-0043 a
 UC-0046) são os próximos do bloco 1.

@@ -9,7 +9,9 @@ Angular é exclusivo deste app (decisão do usuário, 2026-12-07); os frontends 
 Duas áreas:
 - **Cliente (pública):**
   - `/checkout/<chargeId>`: checkout do cartão. É a `checkoutUrl` da cobrança, aberta pelo app CineGate. Mostra
-    resumo, contagem do prazo, formulário com validação (Luhn, validade, CVV) e os cartões de teste.
+    resumo, contagem do prazo, formulário com validação (Luhn, validade, CVV) e os cartões de teste. Cobrança
+    `DEBIT_CARD` (spec 043): "Pagamento no débito", sem cartões de teste, com a dica do cartão virtual do Banco Demo;
+    a recusa do banco mostra o motivo (`checkout.declined.<reason>`) e o formulário continua para tentar de novo.
   - O PIX **não** é pago aqui: desde a spec 042 o cliente paga no banco dele (Banco Demo, `frontend/bank-demo`), que
     avisa o cinema. Uma cobrança PIX aberta no checkout mostra só esse aviso.
   - Os dados do cartão vão só ao simulador, que não os grava nem registra em log.

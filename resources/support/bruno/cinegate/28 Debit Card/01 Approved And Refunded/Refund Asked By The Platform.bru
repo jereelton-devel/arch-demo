@@ -1,0 +1,28 @@
+meta {
+  name: Refund Asked By The Platform
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{debitCode}}/charge/refund
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("refunded", function () {
+    expect(res.body.status).to.equal("REFUNDED");
+  });
+}
+
+docs {
+  Spec 043, R6: the cinema asks the bank to give the money back before marking the charge refunded.
+}

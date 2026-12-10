@@ -1,6 +1,6 @@
 /** Contracts of the partner simulator (CINEGATE-PARTNER-SIMULATOR) used by the Cine Demo app. */
 
-export type ChargeMethod = 'PIX' | 'CREDIT_CARD';
+export type ChargeMethod = 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD';
 export type ChargeStatus = 'PENDING' | 'PAID' | 'REFUSED' | 'EXPIRED' | 'REFUNDED';
 
 /** Public checkout view of a charge (no reservation code, no transaction). */

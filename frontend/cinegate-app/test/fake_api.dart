@@ -158,7 +158,9 @@ class FakeApi implements CineGateApi {
     calls.add('pay:$method:$lateEntryAccepted');
     if (payErrors.isNotEmpty) throw payErrors.removeAt(0);
     return current = fx.orderOf(status: 'PAYMENT_PENDING', extra: {
-      'charge': {'method': method, 'pixQrCode': 'PIX-PARTNER-SIM|c-1|45.00', 'expiresAt': '2026-12-08T18:10:00'},
+      'charge': method == 'PIX'
+          ? {'method': method, 'pixQrCode': 'PIX-PARTNER-SIM|c-1|45.00', 'expiresAt': '2026-12-08T18:10:00'}
+          : {'method': method, 'checkoutUrl': 'http://localhost:4300/checkout/c-1', 'expiresAt': '2026-12-08T18:10:00'},
     });
   }
 

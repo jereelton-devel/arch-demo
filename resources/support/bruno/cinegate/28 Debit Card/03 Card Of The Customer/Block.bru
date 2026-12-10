@@ -1,0 +1,30 @@
+meta {
+  name: Block
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{bankSimulatorUrl}}/cards/me/block
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "password": "{{bankPassword}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("blocked", function () {
+    expect(res.body.status).to.equal("BLOCKED");
+  });
+}

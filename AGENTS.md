@@ -44,14 +44,17 @@ dependências, dados e pontos de atenção; mantenha-o atualizado ao mudar o ser
 MySQL `bank_simulator`, pacote `com.huntercodexs.banksimulator`, erros 14000–14099) é o banco simulado **do cliente**,
 um terceiro como o simulador do cinema, e **sem `cinegate` em nada** (decisão do usuário, 2026-12-09): contas de
 demonstração, saldo, extrato, consulta e pagamento do PIX "copia e cola" e aviso assinado (HMAC) ao recebedor, que é
-sempre o cinema. Fora do Eureka e do ROUTER; a plataforma não fala com ele. Cadeia real: o cliente paga no banco dele
+sempre o cinema. Também é o **emissor do cartão de débito** (spec 043): cartão virtual da conta (número e CVV
+mostrados uma vez, só os hashes guardados), autorização e estorno pedidos pelos cinemas credenciados como lojistas
+(`/bank-simulator/card`, assinados com HMAC; cinema acha o banco pelo BIN `506799`); a recusa do débito não encerra a
+cobrança. Fora do Eureka e do ROUTER; a plataforma não fala com ele. Cadeia real: o cliente paga no banco dele
 → o banco avisa o cinema → o cinema avisa a plataforma (`CHARGE_PAID`) → a plataforma avisa o cliente.
 
 Frontends (fora do reactor Maven) em `frontend/`, cada um com `README.md` próprio: `cinegate-app` (app do cliente
 final, **Flutter** web na porta **4200**, spec 014) e `cine-demo` (site do parceiro **simulado** "Cine Demo", **Angular**,
 porta **4300**, spec 034: checkout do cartão e back-office; fala só com o PARTNER-SIMULATOR, com
 CORS em `partner.cors.allowed-origins`) e `bank-demo` (app do banco **simulado do cliente** "Banco Demo", **Angular**,
-porta **4400**, spec 042: entrar, saldo, pagar PIX, extrato; fala só com o BANK-SIMULATOR, CORS em
+porta **4400**, spec 042: entrar, saldo, pagar PIX, extrato, cartão de débito virtual da 043; fala só com o BANK-SIMULATOR, CORS em
 `bank.cors.allowed-origins`). Angular só nos simuladores de terceiros, Cine Demo e Banco Demo (decisões do usuário,
 2026-12-07 e 2026-12-09); os frontends da plataforma são Flutter. Os frontends da plataforma falam só com o ROUTER; o CORS é do ROUTER (`router.cors.allowed-origins`, filtro
 `config/cors/CorsFilter`, que também descarta os headers CORS dos serviços). Frontend novo: origem nessa propriedade;
@@ -195,7 +198,8 @@ Logs dos processos: `resources/support/.run/logs/<servico>.out`. Reset do banco:
   Time` (disputa de assento, expiração em segundos), `21 Partner Checkout` (checkout público do Cine Demo, spec 034) e
   `22 Storefront` (vitrine do app: cinemas e cidades, mídia da sessão, 2º cinema isolado, pedidos paginados, spec 036),
   e `27 Bank Simulator` (banco do cliente: sessão, saldo, extrato, PIX de uma cobrança do cinema, spec 042; o
-  `21 Partner Checkout/04` paga o PIX por ele). Os cenários usam os **controles de demonstração do simulador**
+  `21 Partner Checkout/04` paga o PIX por ele) e `28 Debit Card` (cartão de débito do banco no checkout do cinema:
+  aprovação, recusas que mantêm a cobrança pendente, bloqueio, estorno, rotas de lojista assinadas, spec 043). Os cenários usam os **controles de demonstração do simulador**
   (`/partner-simulator/api/demo/*`: criar sessão, injetar falha, tempo de reserva, expirar agora, enviar/reenviar
   evento) e criam a própria sessão, então a collection completa roda de novo **sem** `down -v`. Uma subpasta por
   cenário (`00 Setup`, `01 ...`, limpeza no fim); cenário novo = subpasta nova. Variáveis de runtime ausentes

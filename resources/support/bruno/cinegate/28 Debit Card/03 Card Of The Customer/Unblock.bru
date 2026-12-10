@@ -1,0 +1,30 @@
+meta {
+  name: Unblock
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{bankSimulatorUrl}}/cards/me/unblock
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "password": "{{bankPassword}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("active again", function () {
+    expect(res.body.status).to.equal("ACTIVE");
+  });
+}

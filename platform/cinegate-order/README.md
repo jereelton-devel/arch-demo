@@ -14,9 +14,9 @@ ORDER pede a cobrança e acompanha o status; não toca em cartão nem emite nota
 - `PUT /orders/{id}/tickets`: um tipo de ingresso por assento (preços do parceiro); `POST /orders/{id}/confirm`: trava
   tipos e total (`CONFIRMED`). O antigo `documentOnInvoice` (spec 016) é ignorado: o CPF da nota é informado pelo
   cliente no checkout do parceiro.
-- `POST /orders/{id}/pay` com `{method: PIX | CREDIT_CARD}`: pede a cobrança ao parceiro via PARTNER-INTEGRATION
+- `POST /orders/{id}/pay` com `{method: PIX | CREDIT_CARD | DEBIT_CARD}` (débito pelo banco do cliente no checkout do parceiro, spec 043): pede a cobrança ao parceiro via PARTNER-INTEGRATION
   (código da reserva, valor, meio e prazo = fim da reserva; nenhum dado pessoal) e deixa o pedido `PAYMENT_PENDING` com
-  `charge{method, checkoutUrl | pixQrCode, expiresAt}`. Uma cobrança por reserva: repetir o `pay` devolve a mesma.
+  `charge{method, checkoutUrl | pixQrCode, expiresAt}` (`checkoutUrl` no crédito e no débito). Uma cobrança por reserva: repetir o `pay` devolve a mesma.
   Parceiro que não aceita mais cobrar → 409 `5013` e o pedido expira; parceiro fora do ar → 502 `5009`, o pedido
   continua `CONFIRMED`.
 - Eventos do parceiro (`/internal/partner-events`, repassados pelo PARTNER-INTEGRATION):

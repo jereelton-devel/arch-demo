@@ -126,7 +126,7 @@ public class OrderEntity {
     @Column(length = 12)
     private ChargeMethod chargeMethod;
 
-    /*CREDIT_CARD: partner checkout; PIX: partner payload (copia e cola)*/
+    /*CREDIT_CARD and DEBIT_CARD (spec 043): partner checkout; PIX: partner payload (copia e cola)*/
     @Column(length = 512)
     private String checkoutUrl;
 

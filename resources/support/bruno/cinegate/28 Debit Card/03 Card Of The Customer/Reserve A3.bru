@@ -1,0 +1,41 @@
+meta {
+  name: Reserve A3
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+  Idempotency-Key: {{debitBlockedCodeKey}}
+}
+
+body:json {
+  {
+    "showtimeId": "{{debitShowtimeId}}",
+    "seats": [
+      "A3"
+    ]
+  }
+}
+
+script:pre-request {
+bru.setVar("debitBlockedCodeKey", "debit-" + Date.now());
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitBlockedCode", res.body.code);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

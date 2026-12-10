@@ -20,4 +20,9 @@ export class CheckoutApi {
   payWithCard(chargeId: string, card: CardPayment): Observable<CheckoutCharge> {
     return this.http.post<CheckoutCharge>(`${this.base}/charges/${encodeURIComponent(chargeId)}/card-payments`, card);
   }
+
+  /** Debit card (spec 043): the cinema asks the bank of the card, which debits at once or declines with a reason. */
+  payWithDebit(chargeId: string, card: CardPayment): Observable<CheckoutCharge> {
+    return this.http.post<CheckoutCharge>(`${this.base}/charges/${encodeURIComponent(chargeId)}/debit-payments`, card);
+  }
 }

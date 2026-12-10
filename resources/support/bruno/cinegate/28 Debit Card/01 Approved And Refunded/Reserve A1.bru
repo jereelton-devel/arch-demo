@@ -1,0 +1,41 @@
+meta {
+  name: Reserve A1
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+  Idempotency-Key: {{debitCodeKey}}
+}
+
+body:json {
+  {
+    "showtimeId": "{{debitShowtimeId}}",
+    "seats": [
+      "A1"
+    ]
+  }
+}
+
+script:pre-request {
+bru.setVar("debitCodeKey", "debit-" + Date.now());
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitCode", res.body.code);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

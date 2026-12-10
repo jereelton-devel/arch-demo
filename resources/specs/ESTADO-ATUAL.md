@@ -1,6 +1,7 @@
 # Estado atual da plataforma
 
-- **Atualizado em:** 2026-12-09 (spec 042, prioridade 0: banco simulado do usuário, BANK-SIMULATOR e app Banco Demo,
+- **Atualizado em:** 2026-12-09 (spec 043, prioridade 0: cartão de débito autorizado pelo banco do usuário, com o
+  cartão virtual no Banco Demo, o checkout do débito no Cine Demo e o meio `DEBIT_CARD` na plataforma; antes, a spec 042, prioridade 0: banco simulado do usuário, BANK-SIMULATOR e app Banco Demo,
   apartados da plataforma e do cinema: o usuário paga o PIX no banco dele, o banco avisa o cinema, o cinema avisa a
   plataforma; antes, a spec 017, etapa 1, prioridade 0: recuperação e troca de senha e troca de e-mail
   do cliente, com links curtos e telas no app, sem mudar o dono da conta; antes, a spec 041, prioridade 0: encurtador de links CINEGATE-SHORTENER, com o e-mail de
@@ -28,6 +29,10 @@
   demonstração (Maria Silva e João Souza, senha 123456), sessão com bloqueio por senha, saldo, extrato, saldo de
   demonstração, consulta e pagamento do PIX copia e cola com `Idempotency-Key`, aviso assinado (HMAC) ao cinema em
   `/partner-simulator/pix/settlements`, devolução quando o cinema recusa e reenvio do aviso por job (`JobLock`).
+  Emissor do **cartão de débito** (spec 043): cartão virtual por conta (BIN `506799`, Luhn, número e CVV mostrados uma
+  vez, só HMACs guardados; bloquear, desbloquear, gerar outro) e as rotas de lojista `/bank-simulator/card/authorizations`
+  (autoriza e debita, idempotente pela cobrança; recusas `14021`–`14024`, `14013`, `14002`) e `/refunds`, assinadas
+  pelos cinemas credenciados (`bank.card.merchants`, `14027`). Extrato com `CARD_DEBIT` e `CARD_REFUND`.
 - Fluxos funcionais: OAuth2 (token, refresh, check_token), consulta de CEP (síncrona, spec 023), cadastro de usuários e
   endereços, envio de e-mail, consulta de sessões/assentos no parceiro e acesso do parceiro via ROUTER
   (`PTN-CINE-DEMO`).
@@ -93,16 +98,20 @@
 - Cine Demo, parceiro simulado (spec 034): `frontend/cine-demo`, **Angular** 22 (Node 26.14.0 em `~/.node`) na porta
   4300 (`start-app.sh`, container nginx), tema claro próprio. Área do cliente pública: checkout do cartão (a
   `checkoutUrl` da cobrança abre `/checkout/<chargeId>`; cartões de teste). O PIX não é mais pago aqui (spec 042).
+  Cobrança `DEBIT_CARD` (spec 043): o mesmo checkout em modo débito, sem cartões de teste, com o motivo da recusa do
+  banco e nova tentativa.
   Back-office com a `X-Api-Key`: sessões e mapa da sala, bilheteria, reservas, cobranças (aprovar, recusar, atrasar,
   emitir nota), eventos (reenvio e envio perturbado) e controles de demonstração. Fala direto com o simulador (CORS
   `partner.cors.allowed-origins`), nunca com o ROUTER. Hospeda a mídia de demonstração dos filmes (`/media`, com CORS;
   ilustrações próprias, spec 036) e o back-office edita o cartaz, o banner e a ficha do filme da sessão e mostra o cinema da chave com a cidade. 41
-  testes (`ng test`, Vitest + jsdom).
+  testes (`ng test`, Vitest + jsdom; 43 com a spec 043).
 - Banco Demo, banco simulado do usuário (spec 042): `frontend/bank-demo`, **Angular** 22 na porta 4400
   (`start-app.sh bank-demo`, container nginx), identidade própria de banco e aviso "sem dinheiro real". Entrar,
   início com saldo e últimas movimentações, saldo de demonstração, "Pagar com Pix" (colar o código → conferir o cinema
   e o valor → senha → comprovante com o E2E; enviado, em processamento ou devolvido com o motivo) e extrato paginado.
-  Fala só com o BANK-SIMULATOR (CORS `bank.cors.allowed-origins`). 15 testes (Vitest + jsdom).
+  Tela **Cartão** (spec 043): gerar o cartão de débito virtual com a senha (dados mostrados uma vez, copiar número),
+  cartão mascarado, bloquear e desbloquear; extrato com "Compra no débito" e "Estorno no débito".
+  Fala só com o BANK-SIMULATOR (CORS `bank.cors.allowed-origins`). 18 testes (Vitest + jsdom).
 - Dois cinemas de demonstração (spec 036): **Cine Demo** (São Paulo – SP, `PTN-CINE-DEMO`) e **Cine Demo Centro** (Rio de
   Janeiro – RJ, `PTN-CINE-CENTRO`, client `cinegate_partner_cine_centro`), servidos pelo mesmo simulador como
   inquilinos escolhidos pela `X-Api-Key` (sessões, reservas, cobranças, falhas e eventos isolados; eventos assinados com
@@ -132,7 +141,7 @@
 | Verificação | Comando | Resultado esperado |
 |---|---|---|
 | Consumo da plataforma | `resources/planning/requisitos-de-hardware.md` | 15 JVMs 6,1 GB + MySQL/Mailpit ~0,46 GB (2026-12-09, spec 042: BANK-SIMULATOR 333 MB); recomendado 16 GB |
-| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 042: 1140 testes, 15 módulos com o BANK-SIMULATOR) |
+| Build + testes (unitários/fluxo) | `./mvnw clean package` | BUILD SUCCESS, sem banco/rede (2026-12-09, spec 043: 1153 testes, 15 módulos com o BANK-SIMULATOR) |
 | App do cliente | `cd frontend/cinegate-app && flutter analyze && flutter test` | sem avisos; 74 testes (2026-12-09, spec 036: a vitrine mostra só as sessões à venda) |
 | Cine Demo | `cd frontend/cine-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 41 testes; build sem avisos (2026-12-09, spec 042: sem a página `/pix`) |
 | Banco Demo | `cd frontend/bank-demo && npm test && npx ng build` (Node em `~/.node/bin`) | 15 testes; build sem avisos (2026-12-09, spec 042) |

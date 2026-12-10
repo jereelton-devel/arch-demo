@@ -6,6 +6,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { BankApi } from '../api/bank-api';
 import { SessionStore } from '../api/session-store';
 import { PIX_CODE, account, entry, payment, preview } from '../testing/fixtures';
+import { CardPage, groupDigits } from './card';
 import { Home } from './home';
 import { Login } from './login';
 import { Pix } from './pix';
@@ -24,6 +25,7 @@ describe('Banco Demo screens', () => {
     api = {
       login: vi.fn(), logout: vi.fn(() => of(undefined)), account: vi.fn(() => of(account())),
       statement: vi.fn(() => of({ items: [entry()], total: 1 })), deposit: vi.fn(), preview: vi.fn(), pay: vi.fn(),
+      card: vi.fn(), issueCard: vi.fn(), blockCard: vi.fn(),
     } as unknown as Fake;
   });
 
@@ -171,5 +173,54 @@ describe('Banco Demo screens', () => {
     expect(api.statement).toHaveBeenLastCalledWith(1, 10);
     expect(el(fixture).textContent).toContain('Página 2 de 2');
     expect(el(fixture).textContent).toContain('Saldo de demonstração');
+  });
+  it('virtual debit card: shown once, then masked; blocked with the password (spec 043)', async () => {
+    const issued = { number: '5067991234567898', cvv: '321', expiry: '12/31', holderName: 'Maria Silva', last4: '7898',
+      status: 'ACTIVE' as const };
+    api.card.mockReturnValue(bankError(404, 14026));
+    api.issueCard.mockReturnValueOnce(bankError(401, 14014)).mockReturnValueOnce(of(issued));
+    api.blockCard.mockReturnValue(of({ last4: '7898', expiry: '12/31', holderName: 'Maria Silva', status: 'BLOCKED' }));
+    const fixture = await open(CardPage);
+    expect(el(fixture).querySelector('[data-testid=none]')).not.toBeNull();
+    expect(el(fixture).querySelector('.alert.error')).toBeNull();
+
+    el(fixture).querySelector<HTMLButtonElement>('[data-testid=issue]')!.click();
+    fixture.detectChanges();
+    await submit(fixture);
+    expect(el(fixture).textContent).toContain('Digite a senha para confirmar.');
+    expect(api.issueCard).not.toHaveBeenCalled();
+    type(fixture, '#password', '000000');
+    await submit(fixture);
+    expect(el(fixture).textContent).toContain('Senha incorreta.');
+    type(fixture, '#password', '123456');
+    await submit(fixture);
+    expect(api.issueCard).toHaveBeenLastCalledWith('123456');
+    expect(el(fixture).querySelector('[data-testid=number]')!.textContent).toContain('5067 9912 3456 7898');
+    expect(el(fixture).querySelector('[data-testid=cvv]')!.textContent).toBe('321');
+
+    el(fixture).querySelector<HTMLButtonElement>('[data-testid=done]')!.click();
+    fixture.detectChanges();
+    expect(el(fixture).textContent).not.toContain('5067 9912');
+    expect(el(fixture).querySelector('[data-testid=masked]')!.textContent).toContain('•••• 7898');
+
+    el(fixture).querySelector<HTMLButtonElement>('[data-testid=toggle]')!.click();
+    fixture.detectChanges();
+    type(fixture, '#password', '123456');
+    await submit(fixture);
+    expect(api.blockCard).toHaveBeenCalledWith('123456', true);
+    expect(el(fixture).querySelector('[data-testid=status]')!.textContent).toContain('Bloqueado');
+    expect(el(fixture).querySelector('[data-testid=toggle]')!.textContent).toContain('Desbloquear');
+    expect(groupDigits('1234567890')).toBe('1234 5678 90');
+  });
+
+  it('statement shows debit card purchases as money out and refunds as money in', async () => {
+    api.statement.mockReturnValue(of({ items: [entry({ id: 'e-1', kind: 'CARD_DEBIT', endToEndId: null }),
+      entry({ id: 'e-2', kind: 'CARD_REFUND', endToEndId: null })], total: 2 }));
+    const fixture = await open(Statement);
+    const text = el(fixture).textContent!;
+    expect(text).toContain('Compra no débito');
+    expect(text).toContain('Estorno no débito');
+    expect(el(fixture).querySelectorAll('.out').length).toBe(1);
+    expect(el(fixture).querySelectorAll('.in').length).toBe(1);
   });
 });

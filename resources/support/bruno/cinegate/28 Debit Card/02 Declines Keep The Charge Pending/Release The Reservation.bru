@@ -1,0 +1,25 @@
+meta {
+  name: Release The Reservation
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{debitDeclineCode}}/release
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+tests {
+  test("released (or already gone)", function () {
+    expect([200, 409].includes(res.status)).to.equal(true);
+  });
+}
+
+docs {
+  Cleanup: the seat goes back.
+}

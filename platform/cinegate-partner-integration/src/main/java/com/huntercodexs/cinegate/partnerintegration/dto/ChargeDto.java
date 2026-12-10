@@ -19,7 +19,7 @@ public class ChargeDto {
     private String chargeId;
     private String reservationCode;
 
-    @Schema(allowableValues = {"PIX", "CREDIT_CARD"})
+    @Schema(allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"})
     private String method;
 
     private BigDecimal amount;

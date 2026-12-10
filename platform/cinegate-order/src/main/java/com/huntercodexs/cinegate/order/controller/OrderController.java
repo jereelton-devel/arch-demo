@@ -131,7 +131,7 @@ public class OrderController {
     }
 
     @Operation(summary = "Pay a CONFIRMED order: the charge is asked to the partner (spec 026)",
-            description = "Status PAYMENT_PENDING with charge.checkoutUrl (CREDIT_CARD) or charge.pixQrCode (PIX), "
+            description = "Status PAYMENT_PENDING with charge.checkoutUrl (CREDIT_CARD, DEBIT_CARD) or charge.pixQrCode (PIX), "
                     + "valid until the reservation ends: the customer pays in the partner environment. The partner "
                     + "tells the result (PAID with tickets and e-mail, or CANCELED PAYMENT_REFUSED/EXPIRED). Asking "
                     + "again on a PAYMENT_PENDING order returns the same charge")

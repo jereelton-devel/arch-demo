@@ -19,7 +19,7 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
 - Sessões: `GET /showtimes`, `GET /showtimes/{id}` (tipos de ingresso `INTEIRA`, `MEIA_ESTUDANTE`, `MEIA_IDOSO`,
   `PCD`; mapa de assentos `AVAILABLE`/`RESERVED`/`SOLD`, incluindo `WHEELCHAIR`/`COMPANION`).
 - Reservas: `POST /reservations` (com `Idempotency-Key`), `.../{code}/confirm`, `.../{code}/release`.
-- Cobrança (spec 026): `POST /reservations/{code}/charge` (`{amount, method: PIX | CREDIT_CARD, expiresAt}`; uma por
+- Cobrança (spec 026): `POST /reservations/{code}/charge` (`{amount, method: PIX | CREDIT_CARD | DEBIT_CARD, expiresAt}`; uma por
   reserva, repetir devolve a mesma; prazo = menor entre o pedido e o fim da reserva), `GET .../charge` e
   `POST .../charge/refund`. O cartão é pago no checkout simulado (`checkoutUrl`) e o PIX pelo payload
   `PIX-PARTNER-SIM|chargeId|valor`. Pagar **vende os assentos** junto (atômico); recusar libera a reserva; a cobrança
@@ -43,6 +43,16 @@ token, o Access-Code e o segredo HMAC do cinema da sessão. Os jobs e o checkout
     registrados em log** (`toString` mascarado);
   - `GET /pix?code=`: a cobrança de um copia e cola (consultada pelo banco do cliente antes de pagar; código de outra
     cobrança `9021`). A antiga `POST /charges/{chargeId}/pix-payments` (banco dentro do cinema) saiu na spec 042.
+- Débito pelo banco do cliente (spec 043): cobrança `DEBIT_CARD` com a mesma `checkoutUrl` do crédito e a rota
+  `POST /partner-simulator/checkout/charges/{chargeId}/debit-payments` (`{holder, number, expiry, cvv}`; validação
+  local `9019`; cobrança de outro meio `9020`). O cinema acha o banco pelo BIN (`partner.card.issuers=506799=<url>`) e
+  pede a autorização assinada como lojista (`X-Merchant-Id` = código do inquilino, segredo em
+  `partner.card.merchants`). Aprovada → cobrança paga com o `authorizationCode` como `transactionId`, nota emitida e
+  `CHARGE_PAID`. **Recusada → `422` `9027` com `reason`** (`INVALID_CARD`, `CARD_BLOCKED`, `CARD_EXPIRED`,
+  `WRONG_CVV`, `INSUFFICIENT_BALANCE`, `ACCOUNT_LOCKED`, `CARD_NOT_ACCEPTED` para BIN sem banco, `DECLINED`) e a
+  cobrança **continua pendente**. Banco fora do ar → `502` `9026`. O `refund` de uma cobrança de débito paga pede o
+  estorno ao banco antes (falha → `9026`, e o ORDER reenvia pela reconciliação). Os dados do cartão não são gravados
+  nem logados; a coluna `cardIssuer` guarda só o BIN.
 - Liquidação do PIX pelo banco do cliente (spec 042): `POST /partner-simulator/pix/settlements` (prefixo
   `pix.prefix`, sem `X-Api-Key`), corpo `{endToEndId, pixCode, amount, paidAt, payerBank}`, assinado pelo banco
   (`X-Timestamp` + `X-Signature` = `sha256=` + HMAC-SHA256 de `timestamp.corpo bruto` com
@@ -109,7 +119,8 @@ todo filme de demonstração está sempre à venda na vitrine do app, que só li
 Faixa `9000`–`9099` (cobrança: `9013` não encontrada, `9014` reserva não cobrável, `9015` não estornável, `9016`
 cobrança expirada, `9017` não pendente, `9018` não paga; checkout: `9019` dados do cartão inválidos, `9020` meio de
 pagamento diferente, `9021` código PIX não corresponde a uma cobrança; spec 036: `9022` URL de mídia inválida, `9023` ficha do filme inválida;
-spec 042: `9024` valor do PIX diferente da cobrança, `9025` aviso do banco sem assinatura válida).
+spec 042: `9024` valor do PIX diferente da cobrança, `9025` aviso do banco sem assinatura válida; spec 043: `9026`
+banco do cartão indisponível (502), `9027` débito recusado (422, com `reason`)).
 
 ## Testes
 Testes unitários e de fluxo (inclui `DemoFlowTest`, `FaultTest`, `ChargeServiceTest`, `ChargeFlowTest`,

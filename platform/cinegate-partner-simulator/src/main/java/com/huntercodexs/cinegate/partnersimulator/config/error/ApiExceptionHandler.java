@@ -20,7 +20,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiErrorDto> handleApiException(ApiException ex) {
-        return ResponseEntity.status(ex.getHttpStatus()).body(new ApiErrorDto(ex.getErrorCode(), ex.getMessage()));
+        return ResponseEntity.status(ex.getHttpStatus()).body(new ApiErrorDto(ex.getErrorCode(), ex.getMessage(), ex.getReason()));
     }
 
     /*two concurrent changes of the same seat: the loser gets "seat unavailable", never a double sale*/

@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS `charges` (
   `status` varchar(10) NOT NULL,
   `expiresAt` datetime NOT NULL,
   `transactionId` varchar(64) DEFAULT NULL,
+  `cardIssuer` varchar(6) DEFAULT NULL,
   `paidAt` datetime DEFAULT NULL,
   `refundedAt` datetime DEFAULT NULL,
   `invoiceNumber` varchar(30) DEFAULT NULL,

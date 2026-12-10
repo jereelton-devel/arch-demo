@@ -1,0 +1,8 @@
+meta {
+  name: 28 Debit Card
+  seq: 28
+}
+
+docs {
+  Spec 043: debit card authorized by the bank of the customer. Maria issues a virtual card in the BANK-SIMULATOR; the cinema (PARTNER-SIMULATOR) finds the bank by the BIN and asks it, signed as a merchant, to authorize and debit; a decline keeps the charge pending. Every purchase here is refunded or never debited, so the balance of Maria stays the same.
+}

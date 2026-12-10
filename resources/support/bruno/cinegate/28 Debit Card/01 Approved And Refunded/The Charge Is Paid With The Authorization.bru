@@ -1,0 +1,31 @@
+meta {
+  name: The Charge Is Paid With The Authorization
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{partnerSimulatorUrl}}/reservations/{{debitCode}}/charge
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitAuthorizationCode", res.body.transactionId);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("transaction = authorization code of the bank", function () {
+    expect(res.body.status).to.equal("PAID");
+    expect(/^[A-Z0-9]{10}$/.test(res.body.transactionId)).to.equal(true);
+  });
+}

@@ -380,6 +380,7 @@ class _PaymentStepState extends State<PaymentStep> {
           Wrap(spacing: 12, runSpacing: 12, children: [
             option('PIX', l.payPix, Icons.qr_code_2_rounded),
             option('CREDIT_CARD', l.payCard, Icons.credit_card_rounded),
+            option('DEBIT_CARD', l.payDebit, Icons.account_balance_wallet_rounded),
           ]),
           const SizedBox(height: 20),
           Wrap(alignment: WrapAlignment.end, spacing: 12, runSpacing: 12, children: [
@@ -433,9 +434,10 @@ class ChargeStep extends StatelessWidget {
         ]),
       );
     }
+    final debit = charge.method == 'DEBIT_CARD';
     return _Section(
-      title: l.cardTitle,
-      subtitle: l.cardHint,
+      title: debit ? l.debitTitle : l.cardTitle,
+      subtitle: debit ? l.debitHint : l.cardHint,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         FilledButton.icon(
           key: const ValueKey('open-checkout'),

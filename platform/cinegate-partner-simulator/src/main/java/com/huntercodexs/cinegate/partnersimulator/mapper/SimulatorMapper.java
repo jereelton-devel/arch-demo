@@ -112,7 +112,7 @@ public final class SimulatorMapper {
         dto.setMethod(entity.getMethod().name());
         dto.setAmount(entity.getAmount().amount());
         dto.setStatus(entity.getStatus().name());
-        if (entity.getMethod() == ChargeMethod.CREDIT_CARD) {
+        if (entity.getMethod().isCard()) {
             dto.setCheckoutUrl(checkoutUrl(checkoutBaseUrl, entity.getChargeId()));
         } else {
             dto.setPixQrCode(pixPayload(entity));

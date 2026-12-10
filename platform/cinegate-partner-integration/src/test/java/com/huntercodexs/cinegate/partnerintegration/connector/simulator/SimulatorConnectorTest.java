@@ -231,6 +231,25 @@ public class SimulatorConnectorTest {
         server.verify();
     }
 
+    /*spec 043: the debit card is paid in the checkout of the partner, like the credit card*/
+    @Test
+    public void debitCardChargeCarriesTheCheckoutUrl() {
+        server.expect(requestTo(URL + "/reservations/abc-1/charge"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.method").value("DEBIT_CARD"))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"chargeId\":\"c-1\",\"reservationCode\":\"abc-1\",\"method\":\"DEBIT_CARD\",\"amount\":50.0,"
+                                + "\"status\":\"PENDING\",\"checkoutUrl\":\"http://localhost:4300/checkout/c-1\","
+                                + "\"expiresAt\":\"2026-12-06T12:10:00\"}"));
+
+        Charge charge = connector.requestCharge(partner, ReservationCode.of("abc-1"),
+                new ChargeRequest(Money.of("50"), ChargeMethod.DEBIT_CARD, null));
+
+        assertEquals(ChargeMethod.DEBIT_CARD, charge.getMethod());
+        assertEquals("http://localhost:4300/checkout/c-1", charge.getCheckoutUrl());
+        server.verify();
+    }
+
     /*spec 018, R4: a refunded charge tells when the partner canceled its invoice*/
     @Test
     public void refundedChargeCarriesTheCanceledInvoice() {

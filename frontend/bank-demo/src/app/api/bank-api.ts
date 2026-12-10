@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Account, Entry, PixPayment, PixPreview, Session, StatementPage } from '../models';
+import { Account, Card, Entry, IssuedCard, PixPayment, PixPreview, Session, StatementPage } from '../models';
 
 /** API of the simulated bank (BANK-SIMULATOR, spec 042). The token goes by the sessionInterceptor. */
 @Injectable({ providedIn: 'root' })
@@ -34,6 +34,20 @@ export class BankApi {
 
   preview(pixCode: string): Observable<PixPreview> {
     return this.http.post<PixPreview>(`${this.base}/pix/preview`, { pixCode: pixCode.trim() });
+  }
+
+  /** The debit card of the account (404 / 14026 when there is none, spec 043). */
+  card(): Observable<Card> {
+    return this.http.get<Card>(`${this.base}/cards/me`);
+  }
+
+  /** A new virtual card: number and CVV shown only now; the old card stops working. */
+  issueCard(password: string): Observable<IssuedCard> {
+    return this.http.post<IssuedCard>(`${this.base}/cards/me`, { password });
+  }
+
+  blockCard(password: string, blocked: boolean): Observable<Card> {
+    return this.http.post<Card>(`${this.base}/cards/me/${blocked ? 'block' : 'unblock'}`, { password });
   }
 
   /** The same idempotencyKey pays only once (a repeated confirmation gets the same receipt). */

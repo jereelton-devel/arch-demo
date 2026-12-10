@@ -1,0 +1,29 @@
+meta {
+  name: Credit Card Route On A Debit Charge
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/card-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}"
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("errorCode 9020", function () {
+    expect(res.body.errorCode).to.equal(9020);
+  });
+}

@@ -20,6 +20,7 @@ import { TPipe } from './i18n/i18n';
           <nav class="main-nav">
             <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
             <a routerLink="/pix" routerLinkActive="active">{{ 'nav.pix' | t }}</a>
+            <a routerLink="/card" routerLinkActive="active">{{ 'nav.card' | t }}</a>
             <a routerLink="/statement" routerLinkActive="active">{{ 'nav.statement' | t }}</a>
             <button type="button" class="link" (click)="logout()">{{ 'nav.logout' | t }}</button>
           </nav>

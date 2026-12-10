@@ -1,0 +1,35 @@
+meta {
+  name: Pay With The Debit Card
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitChargeId}}/debit-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("paid, with the invoice", function () {
+    expect(res.body.status).to.equal("PAID");
+    expect(res.body.method).to.equal("DEBIT_CARD");
+    expect(typeof res.body.invoiceNumber).to.equal("string");
+  });
+}
+
+docs {
+  The checkout of the cinema asks the bank of the card (BIN 506799). CHARGE_PAID goes to the platform as always.
+}

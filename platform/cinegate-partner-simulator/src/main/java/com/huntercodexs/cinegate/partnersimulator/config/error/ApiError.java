@@ -37,6 +37,8 @@ public enum ApiError {
     INVALID_MOVIE_DETAILS(HttpStatus.BAD_REQUEST, 9023, "Invalid movie details (see the limits of each field)"),
     PIX_AMOUNT_MISMATCH(HttpStatus.UNPROCESSABLE_ENTITY, 9024, "The amount paid is not the amount of the charge"),
     INVALID_BANK_SIGNATURE(HttpStatus.UNAUTHORIZED, 9025, "Invalid or expired signature of the bank notice"),
+    CARD_ISSUER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, 9026, "The bank of the card did not answer, try again later"),
+    DEBIT_DECLINED(HttpStatus.UNPROCESSABLE_ENTITY, 9027, "Debit card declined"),
     UNKNOWN(HttpStatus.INTERNAL_SERVER_ERROR, 9099, "Unknown error");
 
     private final HttpStatus httpStatus;

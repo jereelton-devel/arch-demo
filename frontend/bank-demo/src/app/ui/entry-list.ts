@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
-import { Entry } from '../models';
+import { Entry, isOut } from '../models';
 import { DateTimePipe, MoneyPipe } from './pipes';
 
 /** Lines of the statement: money out in red, money in in green. */
@@ -20,7 +20,7 @@ import { DateTimePipe, MoneyPipe } from './pipes';
             </div>
           </div>
           <div class="entry-amount">
-            <div [class]="entry.kind === 'PIX_OUT' ? 'out' : 'in'">{{ entry.kind === 'PIX_OUT' ? '−' : '+' }} {{ entry.amount | money }}</div>
+            <div [class]="out(entry) ? 'out' : 'in'">{{ out(entry) ? '−' : '+' }} {{ entry.amount | money }}</div>
             <span class="badge" [class]="'badge ' + entry.status">{{ ('status.' + entry.status) | t }}</span>
           </div>
         </li>
@@ -28,5 +28,9 @@ import { DateTimePipe, MoneyPipe } from './pipes';
     </ul>`,
 })
 export class EntryList {
+  protected out(entry: Entry): boolean {
+    return isOut(entry.kind);
+  }
+
   readonly entries = input.required<Entry[]>();
 }

@@ -17,9 +17,9 @@ import javax.validation.constraints.Pattern;
         + "pays in the partner environment (card checkout or PIX). No card data goes through the platform")
 public class OrderPaymentRequestDto {
 
-    @Schema(example = "PIX", allowableValues = {"PIX", "CREDIT_CARD"}, required = true)
+    @Schema(example = "PIX", allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"}, required = true)
     @NotBlank
-    @Pattern(regexp = "PIX|CREDIT_CARD")
+    @Pattern(regexp = "PIX|CREDIT_CARD|DEBIT_CARD")
     private String method;
 
     @Schema(description = "Spec 033: required (true) when the showtime has already started and the late entry was "

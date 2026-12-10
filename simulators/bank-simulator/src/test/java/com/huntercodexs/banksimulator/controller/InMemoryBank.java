@@ -1,11 +1,16 @@
 package com.huntercodexs.banksimulator.controller;
 
 import com.huntercodexs.banksimulator.database.model.AccountEntity;
+import com.huntercodexs.banksimulator.database.model.CardAuthorizationEntity;
+import com.huntercodexs.banksimulator.database.model.CardEntity;
 import com.huntercodexs.banksimulator.database.model.EntryEntity;
 import com.huntercodexs.banksimulator.database.model.SessionEntity;
 import com.huntercodexs.banksimulator.database.repository.AccountRepository;
+import com.huntercodexs.banksimulator.database.repository.CardAuthorizationRepository;
+import com.huntercodexs.banksimulator.database.repository.CardRepository;
 import com.huntercodexs.banksimulator.database.repository.EntryRepository;
 import com.huntercodexs.banksimulator.database.repository.SessionRepository;
+import com.huntercodexs.banksimulator.domain.CardStatus;
 import com.huntercodexs.banksimulator.domain.EntryStatus;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
@@ -32,6 +37,10 @@ class InMemoryBank {
     final AccountRepository accounts = mock(AccountRepository.class);
     final SessionRepository sessions = mock(SessionRepository.class);
     final EntryRepository entries = mock(EntryRepository.class);
+    final List<CardEntity> cardRows = new ArrayList<>();
+    final List<CardAuthorizationEntity> authorizationRows = new ArrayList<>();
+    final CardRepository cards = mock(CardRepository.class);
+    final CardAuthorizationRepository authorizations = mock(CardAuthorizationRepository.class);
     private long ids = 1;
 
     InMemoryBank() {
@@ -75,6 +84,25 @@ class InMemoryBank {
                 .filter(e -> e.getStatus() == call.<EntryStatus>getArgument(0) && e.getNextNoticeAt() != null
                         && !e.getNextNoticeAt().isAfter(call.<LocalDateTime>getArgument(1)))
                 .collect(Collectors.toList()));
+        cardsInMemory();
+    }
+
+    private void cardsInMemory() {
+        when(cards.save(any())).thenAnswer(call -> store(cardRows, call.getArgument(0)));
+        when(cards.findById(any())).thenAnswer(call -> byId(cardRows, call.getArgument(0)));
+        when(cards.findByNumberHash(any())).thenAnswer(call -> cardRows.stream()
+                .filter(c -> c.getNumberHash().equals(call.getArgument(0))).findFirst());
+        when(cards.findFirstByAccountAndStatusNot(any(), any())).thenAnswer(call -> cardRows.stream()
+                .filter(c -> c.getAccount().getId().equals(call.<AccountEntity>getArgument(0).getId())
+                        && c.getStatus() != call.<CardStatus>getArgument(1)).findFirst());
+        when(authorizations.save(any())).thenAnswer(call -> store(authorizationRows, call.getArgument(0)));
+        when(authorizations.findById(any())).thenAnswer(call -> byId(authorizationRows, call.getArgument(0)));
+        when(authorizations.findByMerchantIdAndMerchantReference(any(), any())).thenAnswer(call -> authorizationRows
+                .stream().filter(a -> a.getMerchantId().equals(call.getArgument(0))
+                        && a.getMerchantReference().equals(call.getArgument(1))).findFirst());
+        when(authorizations.findByAuthorizationCodeAndMerchantId(any(), any())).thenAnswer(call -> authorizationRows
+                .stream().filter(a -> a.getAuthorizationCode().equals(call.getArgument(0))
+                        && a.getMerchantId().equals(call.getArgument(1))).findFirst());
     }
 
     private <T> T store(List<T> rows, T row) {

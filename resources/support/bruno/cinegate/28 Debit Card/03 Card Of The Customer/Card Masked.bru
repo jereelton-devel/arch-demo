@@ -1,0 +1,27 @@
+meta {
+  name: Card Masked
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{bankSimulatorUrl}}/cards/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only the last 4 digits", function () {
+    expect(res.body.last4).to.equal(bru.getVar("debitCardNumber").substring(12));
+    expect(res.body.number).to.equal(undefined);
+    expect(res.body.cvv).to.equal(undefined);
+    expect(res.body.status).to.equal("ACTIVE");
+  });
+}

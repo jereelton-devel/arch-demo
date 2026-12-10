@@ -1,0 +1,39 @@
+meta {
+  name: Create Debit Showtime
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/demo/showtimes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "movieTitle": "Debit Scenario",
+    "room": "Debit Room",
+    "price": 25.0
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitShowtimeId", String(res.body.id));
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Own showtime (5 x 8 seats) for this folder.
+}

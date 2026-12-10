@@ -25863,6 +25863,1551 @@
      ]
     }
    ]
+  },
+  {
+   "name": "28 Debit Card",
+   "item": [
+    {
+     "name": "00 Setup",
+     "item": [
+      {
+       "name": "Create Debit Showtime",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitShowtimeId\", String(body.id));",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/demo/showtimes",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "demo",
+          "showtimes"
+         ]
+        },
+        "description": "Own showtime (5 x 8 seats) for this folder.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"movieTitle\": \"Debit Scenario\",\n  \"room\": \"Debit Room\",\n  \"price\": 25.0\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Login In The Bank (Maria)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"holder and token\", function () {",
+           "  pm.expect(pm.response.json().holderName).to.eql(\"Maria Silva\");",
+           "  pm.expect(pm.response.json().token.length).to.be.above(30);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"bankToken\", body.token);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/sessions",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "sessions"
+         ]
+        },
+        "description": "The folder 27 ends with a logout: this folder opens its own session of Maria.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"branch\": \"{{bankBranch}}\",\n  \"account\": \"{{bankAccount}}\",\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Issue The Virtual Card (Maria)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"number, expiry and CVV only in this answer\", function () {",
+           "  pm.expect(pm.response.json().number.indexOf(\"506799\")).to.eql(0);",
+           "  pm.expect(pm.response.json().number.length).to.eql(16);",
+           "  pm.expect(pm.response.json().cvv.length).to.eql(3);",
+           "  pm.expect(pm.response.json().last4).to.eql(pm.response.json().number.substring(12));",
+           "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitCardNumber\", body.number);",
+           "  pm.collectionVariables.set(\"debitCardExpiry\", body.expiry);",
+           "  pm.collectionVariables.set(\"debitCardCvv\", body.cvv);",
+           "  pm.collectionVariables.set(\"debitCardWrongCvv\", body.cvv === \"000\" ? \"001\" : \"000\");",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/cards/me",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "cards",
+          "me"
+         ]
+        },
+        "description": "Spec 043, R1: the bank keeps only the hashes of the number and of the CVV.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "01 Approved And Refunded",
+     "item": [
+      {
+       "name": "Reserve A1",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"debitCodeKey\", \"debit-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{debitCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{debitShowtimeId}}\",\n  \"seats\": [\n    \"A1\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (DEBIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"checkout page of the cinema, as the credit card\", function () {",
+           "  pm.expect(pm.response.json().method).to.eql(\"DEBIT_CARD\");",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "  pm.expect(pm.response.json().checkoutUrl.indexOf(\"/checkout/\" + res.body.chargeId) > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().pixQrCode === undefined || res.body.pixQrCode === null).to.eql(true);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks a DEBIT_CARD charge (ORDER and PARTNER-INTEGRATION pass it on, spec 043).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"DEBIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay With The Debit Card",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"paid, with the invoice\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "  pm.expect(pm.response.json().method).to.eql(\"DEBIT_CARD\");",
+           "  pm.expect(typeof pm.response.json().invoiceNumber).to.eql(\"string\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "description": "The checkout of the cinema asks the bank of the card (BIN 506799). CHARGE_PAID goes to the platform as always.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Pay Again",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 409\", function () {",
+           "  pm.response.to.have.status(409);",
+           "});",
+           "pm.test(\"errorCode 9017\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9017);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "description": "Paid once: nothing debited again.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "The Charge Is Paid With The Authorization",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"transaction = authorization code of the bank\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PAID\");",
+           "  pm.expect(/^[A-Z0-9]{10}$/.test(pm.response.json().transactionId)).to.eql(true);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitAuthorizationCode\", body.transactionId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitCode}}",
+          "charge"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Statement Shows The Purchase",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"purchase in the debit, at the cinema\", function () {",
+           "  pm.expect(pm.response.json()[0].kind).to.eql(\"CARD_DEBIT\");",
+           "  pm.expect(pm.response.json()[0].counterparty).to.eql(\"Cine Demo\");",
+           "  pm.expect(pm.response.json()[0].amount).to.eql(25);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/statement?size=1",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "statement"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Refund Asked By The Platform",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"refunded\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"REFUNDED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitCode}}/charge/refund",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitCode}}",
+          "charge",
+          "refund"
+         ]
+        },
+        "description": "Spec 043, R6: the cinema asks the bank to give the money back before marking the charge refunded."
+       },
+       "response": []
+      },
+      {
+       "name": "Statement Shows The Refund",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"refund in the debit\", function () {",
+           "  pm.expect(pm.response.json()[0].kind).to.eql(\"CARD_REFUND\");",
+           "  pm.expect(pm.response.json()[0].amount).to.eql(25);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/accounts/me/statement?size=1",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "accounts",
+          "me",
+          "statement"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "02 Declines Keep The Charge Pending",
+     "item": [
+      {
+       "name": "Reserve A2",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"debitDeclineCodeKey\", \"debit-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitDeclineCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{debitDeclineCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{debitShowtimeId}}\",\n  \"seats\": [\n    \"A2\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (DEBIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"checkout page of the cinema, as the credit card\", function () {",
+           "  pm.expect(pm.response.json().method).to.eql(\"DEBIT_CARD\");",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "  pm.expect(pm.response.json().checkoutUrl.indexOf(\"/checkout/\" + res.body.chargeId) > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().pixQrCode === undefined || res.body.pixQrCode === null).to.eql(true);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitDeclineChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitDeclineCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitDeclineCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks a DEBIT_CARD charge (ORDER and PARTNER-INTEGRATION pass it on, spec 043).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 99999.0,\n  \"method\": \"DEBIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Insufficient Balance",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"9027, reason of the bank\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9027);",
+           "  pm.expect(pm.response.json().reason).to.eql(\"INSUFFICIENT_BALANCE\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitDeclineChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Wrong CVV",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"reason WRONG_CVV\", function () {",
+           "  pm.expect(pm.response.json().reason).to.eql(\"WRONG_CVV\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitDeclineChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardWrongCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Card Of Another Bank",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"not accepted for debit\", function () {",
+           "  pm.expect(pm.response.json().reason).to.eql(\"CARD_NOT_ACCEPTED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitDeclineChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "description": "No bank known for the BIN: declined by the cinema itself.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"4111 1111 1111 1111\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Credit Card Route On A Debit Charge",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 409\", function () {",
+           "  pm.response.to.have.status(409);",
+           "});",
+           "pm.test(\"errorCode 9020\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(9020);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/card-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitDeclineChargeId}}",
+          "card-payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Still Pending",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"pending\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "  pm.expect(pm.response.json().method).to.eql(\"DEBIT_CARD\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitDeclineChargeId}}"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Release The Reservation",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"released (or already gone)\", function () {",
+           "  pm.expect([200, 409].includes(pm.response.code)).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitDeclineCode}}/release",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitDeclineCode}}",
+          "release"
+         ]
+        },
+        "description": "Cleanup: the seat goes back."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "03 Card Of The Customer",
+     "item": [
+      {
+       "name": "Card Masked",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"only the last 4 digits\", function () {",
+           "  pm.expect(pm.response.json().last4).to.eql(pm.collectionVariables.get(\"debitCardNumber\").substring(12));",
+           "  pm.expect(pm.response.json().number).to.eql(undefined);",
+           "  pm.expect(pm.response.json().cvv).to.eql(undefined);",
+           "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "GET",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/cards/me",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "cards",
+          "me"
+         ]
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Block With A Wrong Password",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14014\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14014);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/cards/me/block",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "cards",
+          "me",
+          "block"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"password\": \"000000\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Block",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"blocked\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"BLOCKED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/cards/me/block",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "cards",
+          "me",
+          "block"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Reserve A3",
+       "event": [
+        {
+         "listen": "prerequest",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.collectionVariables.set(\"debitBlockedCodeKey\", \"debit-\" + Date.now());"
+          ]
+         }
+        },
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitBlockedCode\", body.code);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Idempotency-Key",
+          "value": "{{debitBlockedCodeKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"showtimeId\": \"{{debitShowtimeId}}\",\n  \"seats\": [\n    \"A3\"\n  ]\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Request The Charge (DEBIT_CARD)",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 201\", function () {",
+           "  pm.response.to.have.status(201);",
+           "});",
+           "pm.test(\"checkout page of the cinema, as the credit card\", function () {",
+           "  pm.expect(pm.response.json().method).to.eql(\"DEBIT_CARD\");",
+           "  pm.expect(pm.response.json().status).to.eql(\"PENDING\");",
+           "  pm.expect(pm.response.json().checkoutUrl.indexOf(\"/checkout/\" + res.body.chargeId) > 0).to.eql(true);",
+           "  pm.expect(pm.response.json().pixQrCode === undefined || res.body.pixQrCode === null).to.eql(true);",
+           "});",
+           "if (pm.response.code >= 200 && pm.response.code < 300) {",
+           "  const body = pm.response.json();",
+           "  pm.collectionVariables.set(\"debitBlockedChargeId\", body.chargeId);",
+           "}"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitBlockedCode}}/charge",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitBlockedCode}}",
+          "charge"
+         ]
+        },
+        "description": "The platform asks a DEBIT_CARD charge (ORDER and PARTNER-INTEGRATION pass it on, spec 043).",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"amount\": 25.0,\n  \"method\": \"DEBIT_CARD\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Blocked Card Is Declined",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 422\", function () {",
+           "  pm.response.to.have.status(422);",
+           "});",
+           "pm.test(\"reason CARD_BLOCKED\", function () {",
+           "  pm.expect(pm.response.json().reason).to.eql(\"CARD_BLOCKED\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerCheckoutUrl}}/charges/{{debitBlockedChargeId}}/debit-payments",
+         "host": [
+          "{{partnerCheckoutUrl}}"
+         ],
+         "path": [
+          "charges",
+          "{{debitBlockedChargeId}}",
+          "debit-payments"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"holder\": \"MARIA SILVA\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Unblock",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 200\", function () {",
+           "  pm.response.to.have.status(200);",
+           "});",
+           "pm.test(\"active again\", function () {",
+           "  pm.expect(pm.response.json().status).to.eql(\"ACTIVE\");",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "Authorization",
+          "value": "Bearer {{bankToken}}",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankSimulatorUrl}}/cards/me/unblock",
+         "host": [
+          "{{bankSimulatorUrl}}"
+         ],
+         "path": [
+          "cards",
+          "me",
+          "unblock"
+         ]
+        },
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"password\": \"{{bankPassword}}\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Release The Reservation",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"released (or already gone)\", function () {",
+           "  pm.expect([200, 409].includes(pm.response.code)).to.eql(true);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Api-Key",
+          "value": "{{partnerApiKey}}",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{partnerSimulatorUrl}}/reservations/{{debitBlockedCode}}/release",
+         "host": [
+          "{{partnerSimulatorUrl}}"
+         ],
+         "path": [
+          "reservations",
+          "{{debitBlockedCode}}",
+          "release"
+         ]
+        },
+        "description": "Cleanup: the seat goes back."
+       },
+       "response": []
+      }
+     ]
+    },
+    {
+     "name": "04 Merchant Routes Of The Bank",
+     "item": [
+      {
+       "name": "Authorization Without Signature",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14027\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14027);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Merchant-Id",
+          "value": "CINE-DEMO",
+          "type": "text"
+         },
+         {
+          "key": "Content-Type",
+          "value": "application/json",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankCardUrl}}/authorizations",
+         "host": [
+          "{{bankCardUrl}}"
+         ],
+         "path": [
+          "authorizations"
+         ]
+        },
+        "description": "Nothing is debited: the card data alone is not enough.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"merchantReference\": \"bruno-unsigned\",\n  \"number\": \"{{debitCardNumber}}\",\n  \"expiry\": \"{{debitCardExpiry}}\",\n  \"cvv\": \"{{debitCardCvv}}\",\n  \"amount\": 1.0\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "response": []
+      },
+      {
+       "name": "Refund Without Signature",
+       "event": [
+        {
+         "listen": "test",
+         "script": {
+          "type": "text/javascript",
+          "exec": [
+           "pm.test(\"status 401\", function () {",
+           "  pm.response.to.have.status(401);",
+           "});",
+           "pm.test(\"errorCode 14027\", function () {",
+           "  pm.expect(pm.response.json().errorCode).to.eql(14027);",
+           "});"
+          ]
+         }
+        }
+       ],
+       "request": {
+        "method": "POST",
+        "header": [
+         {
+          "key": "X-Merchant-Id",
+          "value": "CINE-DEMO",
+          "type": "text"
+         }
+        ],
+        "url": {
+         "raw": "{{bankCardUrl}}/authorizations/AB23CD45EF/refunds",
+         "host": [
+          "{{bankCardUrl}}"
+         ],
+         "path": [
+          "authorizations",
+          "AB23CD45EF",
+          "refunds"
+         ]
+        }
+       },
+       "response": []
+      }
+     ]
+    }
+   ]
   }
  ],
  "variable": [
@@ -25937,6 +27482,10 @@
   {
    "key": "bankSimulatorUrl",
    "value": "http://localhost:33020/bank-simulator/api"
+  },
+  {
+   "key": "bankCardUrl",
+   "value": "http://localhost:33020/bank-simulator/card"
   },
   {
    "key": "bankAppOrigin",
@@ -26652,6 +28201,66 @@
   },
   {
    "key": "bankToken",
+   "value": ""
+  },
+  {
+   "key": "debitCardNumber",
+   "value": ""
+  },
+  {
+   "key": "debitCardExpiry",
+   "value": ""
+  },
+  {
+   "key": "debitCardCvv",
+   "value": ""
+  },
+  {
+   "key": "debitCardWrongCvv",
+   "value": ""
+  },
+  {
+   "key": "debitShowtimeId",
+   "value": ""
+  },
+  {
+   "key": "debitDeclineCodeKey",
+   "value": ""
+  },
+  {
+   "key": "debitDeclineCode",
+   "value": ""
+  },
+  {
+   "key": "debitDeclineChargeId",
+   "value": ""
+  },
+  {
+   "key": "debitAuthorizationCode",
+   "value": ""
+  },
+  {
+   "key": "debitChargeId",
+   "value": ""
+  },
+  {
+   "key": "debitCodeKey",
+   "value": ""
+  },
+  {
+   "key": "debitCode",
+   "value": ""
+  },
+  {
+   "key": "debitBlockedChargeId",
+   "value": ""
+  },
+  {
+   "key": "debitBlockedCodeKey",
+   "value": ""
+  },
+  {
+   "key": "debitBlockedCode",
    "value": ""
   }
  ]

@@ -1,0 +1,21 @@
+meta {
+  name: Still Pending
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("pending", function () {
+    expect(res.body.status).to.equal("PENDING");
+    expect(res.body.method).to.equal("DEBIT_CARD");
+  });
+}

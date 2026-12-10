@@ -296,10 +296,19 @@ conta de serviço, PIX, eventos do parceiro), além do detalhe do filtro do ROUT
 - [ ] **BK3 — Seta pontilhada do usuário:** app CineGate (copia o código PIX) → Banco Demo (paga). Sai a seta "PIX no
   banco simulado" do Cine Demo (S1).
 
+### Cartão de débito pelo banco do usuário (spec 043)
+
+- [ ] **DB1 — Seta PARTNER-SIMULATOR → BANK-SIMULATOR:** "autorização e estorno do débito
+  (`POST /bank-simulator/card/authorizations` e `.../{code}/refunds`, lojista assinado com HMAC `X-Merchant-Id`/
+  `X-Timestamp`/`X-Signature`; banco achado pelo BIN)". Continua sem seta entre o banco e a plataforma.
+- [ ] **DB2 — Seta pontilhada do usuário:** Banco Demo (gera o cartão virtual) → checkout do Cine Demo (digita o cartão
+  de débito). A legenda do checkout passa a "cartão de crédito ou débito".
+
 ## Histórico
 
 | Data | O que foi anotado / atualizado |
 |---|---|
+| 2026-12-09 | Spec 043: itens DB1–DB2 (autorização e estorno do débito do cinema no banco do usuário; cartão virtual no Banco Demo); diagrama não alterado |
 | 2026-12-09 | Spec 042: itens BK1–BK3 (banco do usuário BANK-SIMULATOR e app Banco Demo, fora da plataforma; aviso assinado ao cinema) e ajuste em S1; diagrama não alterado |
 | 2026-12-09 | Spec 017 (etapa 1): itens AC1–AC2 (rotas internas de senha e login no AUTHORIZATOR; destinatário do MAILER); diagrama não alterado |
 | 2026-12-09 | Spec 041: itens EL1–EL2 (serviço CINEGATE-SHORTENER e as setas do link curto); diagrama não alterado |

@@ -38,6 +38,15 @@ describe('CheckoutApi', () => {
     cardRequest.flush(checkoutCharge({ status: 'PAID' }));
   });
 
+  it('sends the debit payment to its own route (spec 043)', () => {
+    const card = { holder: 'MARIA', number: '5067 9912 3456 7898', expiry: '12/31', cvv: '123' };
+    api.payWithDebit('c-1', card).subscribe();
+    const request = http.expectOne(`${base}/charges/c-1/debit-payments`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(card);
+    request.flush(checkoutCharge({ method: 'DEBIT_CARD', status: 'PAID' }));
+  });
+
   it('turns the error code into the message of the screen', () => {
     const i18n = TestBed.inject(I18n);
     let message = '';

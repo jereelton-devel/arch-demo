@@ -1,0 +1,47 @@
+meta {
+  name: Issue The Virtual Card (Maria)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{bankSimulatorUrl}}/cards/me
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+body:json {
+  {
+    "password": "{{bankPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitCardNumber", res.body.number);
+    bru.setVar("debitCardExpiry", res.body.expiry);
+    bru.setVar("debitCardCvv", res.body.cvv);
+    bru.setVar("debitCardWrongCvv", res.body.cvv === "000" ? "001" : "000");
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("number, expiry and CVV only in this answer", function () {
+    expect(res.body.number.indexOf("506799")).to.equal(0);
+    expect(res.body.number.length).to.equal(16);
+    expect(res.body.cvv.length).to.equal(3);
+    expect(res.body.last4).to.equal(res.body.number.substring(12));
+    expect(res.body.status).to.equal("ACTIVE");
+  });
+}
+
+docs {
+  Spec 043, R1: the bank keeps only the hashes of the number and of the CVV.
+}

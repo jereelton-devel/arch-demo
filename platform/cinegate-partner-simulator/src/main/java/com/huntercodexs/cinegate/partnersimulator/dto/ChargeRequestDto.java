@@ -30,9 +30,9 @@ public class ChargeRequestDto {
     @Digits(integer = 8, fraction = 2)
     private BigDecimal amount;
 
-    @Schema(example = "PIX", allowableValues = {"PIX", "CREDIT_CARD"}, required = true)
+    @Schema(example = "PIX", allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"}, required = true)
     @NotBlank
-    @Pattern(regexp = "PIX|CREDIT_CARD")
+    @Pattern(regexp = "PIX|CREDIT_CARD|DEBIT_CARD")
     private String method;
 
     @Schema(description = "Deadline asked by the platform (UTC); the charge never outlives the reservation")

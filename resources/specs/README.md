@@ -43,6 +43,7 @@ só então implementada. Regras gerais em [`AGENTS.md`](../../AGENTS.md).
 | 040 | [Correlation-Id: rastreio de uma transação em todos os serviços](040-correlation-id.md) | concluida | RF013, IMPL017/031; prioridade 0 |
 | 041 | [Encurtador de links (CINEGATE-SHORTENER)](041-encurtador-de-links.md) | concluida | RF011; pedido do usuário |
 | 042 | [Banco simulado do usuário (BANK-SIMULATOR e app Banco Demo)](042-banco-simulado-do-usuario.md) | concluida | RF001/RF005; pedido do usuário |
+| 043 | [Cartão de débito autorizado pelo banco do usuário](043-cartao-de-debito-pelo-banco.md) | concluida | RF001/RF005; pedido do usuário |
 | 017 | [Autoatendimento da conta e direitos do titular](017-autoatendimento-da-conta.md) | em-andamento (etapa 1 concluída; etapa 2 depende da 024) | IMPL005/015, UC-0011–UC-0013 |
 
 As próximas specs (002 em diante) estão listadas como **planejadas** no [`ROADMAP.md`](ROADMAP.md) e entram neste

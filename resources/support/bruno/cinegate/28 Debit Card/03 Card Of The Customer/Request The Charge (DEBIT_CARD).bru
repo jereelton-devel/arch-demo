@@ -1,0 +1,44 @@
+meta {
+  name: Request The Charge (DEBIT_CARD)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerSimulatorUrl}}/reservations/{{debitBlockedCode}}/charge
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{partnerApiKey}}
+}
+
+body:json {
+  {
+    "amount": 25.0,
+    "method": "DEBIT_CARD"
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300) {
+    bru.setVar("debitBlockedChargeId", res.body.chargeId);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("checkout page of the cinema, as the credit card", function () {
+    expect(res.body.method).to.equal("DEBIT_CARD");
+    expect(res.body.status).to.equal("PENDING");
+    expect(res.body.checkoutUrl.indexOf("/checkout/" + res.body.chargeId) > 0).to.equal(true);
+    expect(res.body.pixQrCode === undefined || res.body.pixQrCode === null).to.equal(true);
+  });
+}
+
+docs {
+  The platform asks a DEBIT_CARD charge (ORDER and PARTNER-INTEGRATION pass it on, spec 043).
+}

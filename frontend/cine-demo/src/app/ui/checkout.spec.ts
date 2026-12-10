@@ -7,7 +7,7 @@ import { checkoutCharge } from '../testing/fixtures';
 import { Checkout } from './checkout';
 
 describe('Checkout (card)', () => {
-  let api: { charge: ReturnType<typeof vi.fn>; payWithCard: ReturnType<typeof vi.fn> };
+  let api: { charge: ReturnType<typeof vi.fn>; payWithCard: ReturnType<typeof vi.fn>; payWithDebit: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<Checkout>;
 
   async function open(chargeId = 'c-1') {
@@ -36,7 +36,7 @@ describe('Checkout (card)', () => {
   };
 
   beforeEach(() => {
-    api = { charge: vi.fn(() => of(checkoutCharge())), payWithCard: vi.fn() };
+    api = { charge: vi.fn(() => of(checkoutCharge())), payWithCard: vi.fn(), payWithDebit: vi.fn() };
   });
 
   it('shows the purchase, the time left and the test cards', async () => {
@@ -87,6 +87,31 @@ describe('Checkout (card)', () => {
     api.charge.mockReturnValue(of(checkoutCharge({ status: 'EXPIRED' })));
     await open();
     expect(page().querySelector('[data-testid=result-expired]')).not.toBeNull();
+  });
+
+  it('debit card: no test cards, the bank declines with a reason and the form stays to try again (spec 043)', async () => {
+    api.charge.mockReturnValue(of(checkoutCharge({ method: 'DEBIT_CARD' })));
+    api.payWithDebit.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 422,
+      error: { errorCode: 9027, message: 'Debit card declined', reason: 'INSUFFICIENT_BALANCE' } })))
+      .mockReturnValueOnce(of(checkoutCharge({ method: 'DEBIT_CARD', status: 'PAID', invoiceNumber: 'NFP-9' })));
+    await open();
+    expect(page().textContent).toContain('Pagamento no débito');
+    expect(page().querySelector('[data-testid=debit-hint]')).not.toBeNull();
+    expect(page().textContent).not.toContain('4000 0000 0000 0002');
+
+    type('holder', 'MARIA SILVA');
+    type('number', '5067991234567898');
+    type('expiry', '12/31');
+    type('cvv', '123');
+    await submit();
+    expect(api.payWithDebit).toHaveBeenCalledWith('c0ffee00-0000-4000-8000-000000000001',
+      { holder: 'MARIA SILVA', number: '5067 9912 3456 7898', expiry: '12/31', cvv: '123' });
+    expect(api.payWithCard).not.toHaveBeenCalled();
+    expect(page().textContent).toContain('O banco recusou: saldo insuficiente.');
+    expect(page().querySelector('form')).not.toBeNull();
+
+    await submit();
+    expect(page().querySelector('[data-testid=result-paid]')).not.toBeNull();
   });
 
   it('sends a PIX charge to the bank of the customer and explains an unknown charge', async () => {

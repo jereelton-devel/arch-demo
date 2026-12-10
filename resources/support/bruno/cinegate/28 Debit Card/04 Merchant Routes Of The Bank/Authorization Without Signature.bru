@@ -1,0 +1,38 @@
+meta {
+  name: Authorization Without Signature
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{bankCardUrl}}/authorizations
+  body: json
+  auth: none
+}
+
+headers {
+  X-Merchant-Id: CINE-DEMO
+}
+
+body:json {
+  {
+    "merchantReference": "bruno-unsigned",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}",
+    "amount": 1.0
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("errorCode 14027", function () {
+    expect(res.body.errorCode).to.equal(14027);
+  });
+}
+
+docs {
+  Nothing is debited: the card data alone is not enough.
+}

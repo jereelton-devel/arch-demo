@@ -55,6 +55,10 @@ public class ChargeEntity {
     @Column(length = 64)
     private String transactionId;
 
+    /*DEBIT_CARD (spec 043): BIN of the bank that authorized the debit, asked again for the refund*/
+    @Column(length = 6)
+    private String cardIssuer;
+
     private LocalDateTime paidAt;
 
     private LocalDateTime refundedAt;
@@ -129,6 +133,11 @@ public class ChargeEntity {
         changeTo(ChargeStatus.PAID, now);
         this.transactionId = transactionId;
         this.paidAt = now;
+    }
+
+    /** Debit authorized by the bank of the card (spec 043): kept to ask that bank for the refund. */
+    public void authorizedBy(String issuerBin) {
+        this.cardIssuer = issuerBin;
     }
 
     /** Payment refused in the partner checkout: the seats are released. */

@@ -1,0 +1,25 @@
+meta {
+  name: Statement Shows The Refund
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me/statement?size=1
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("refund in the debit", function () {
+    expect(res.body[0].kind).to.equal("CARD_REFUND");
+    expect(res.body[0].amount).to.equal(25);
+  });
+}

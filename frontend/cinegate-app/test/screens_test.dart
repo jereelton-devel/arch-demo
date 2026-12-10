@@ -168,6 +168,23 @@ void main() {
     expect(find.text('Aguardando a confirmação do cinema…'), findsOneWidget);
   });
 
+  testWidgets('debit card opens the checkout of the cinema (spec 043)', (tester) async {
+    api.current = orderOf(status: 'CONFIRMED');
+    await open(tester, '/orders/$orderId', loggedIn: true);
+
+    expect(find.text('Cartão de débito'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('method-DEBIT_CARD')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pay')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(api.lastPay, {'method': 'DEBIT_CARD', 'lateEntryAccepted': false});
+    expect(find.text('Pague no débito'), findsOneWidget);
+    expect(find.byKey(const ValueKey('open-checkout')), findsOneWidget);
+    expect(find.text('Pague com PIX'), findsNothing);
+  });
+
   testWidgets('paying after the start asks for the late entry (spec 033, D5)', (tester) async {
     api.current = orderOf(status: 'CONFIRMED');
     api.payErrors = [lateEntryRequired];

@@ -23,7 +23,7 @@ public class PartnerEventChargeDto {
     @Schema(description = "Charge id in the partner system", required = true)
     private String chargeId;
 
-    @Schema(allowableValues = {"PIX", "CREDIT_CARD"}, description = "Required by CHARGE_PAID")
+    @Schema(allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"}, description = "Required by CHARGE_PAID")
     private String method;
 
     @Schema(example = "50.00", description = "Required by CHARGE_PAID")

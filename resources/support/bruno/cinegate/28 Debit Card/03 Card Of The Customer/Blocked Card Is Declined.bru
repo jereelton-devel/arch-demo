@@ -1,0 +1,29 @@
+meta {
+  name: Blocked Card Is Declined
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitBlockedChargeId}}/debit-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("reason CARD_BLOCKED", function () {
+    expect(res.body.reason).to.equal("CARD_BLOCKED");
+  });
+}

@@ -21,7 +21,7 @@ só com este serviço, que traduz para o sistema de cada parceiro pelo `PartnerC
     a sessão nunca é recusada por causa da ficha; ficha sem nenhum campo válido → `movie: null`);
   - `POST /partners/{id}/reservations` (com `Idempotency-Key`), `.../{code}/confirm`, `.../{code}/release`: usados
     pelo ORDER (o `confirm` deixou de ser usado pelo ORDER na spec 026: o parceiro vende os assentos ao cobrar);
-  - cobrança (spec 026): `POST /partners/{id}/reservations/{code}/charge` (`{amount, method, expiresAt}`: só valor,
+  - cobrança (spec 026): `POST /partners/{id}/reservations/{code}/charge` (`{amount, method: PIX | CREDIT_CARD | DEBIT_CARD, expiresAt}`: só valor,
     meio e prazo, nenhum dado pessoal; uma cobrança por reserva), `GET .../charge` (consulta) e
     `POST .../charge/refund` (estorno, idempotente); resposta com `chargeId`, `status`, `checkoutUrl`/`pixQrCode`,
     `expiresAt`, `transactionId`, `paidAt`, `invoiceNumber`.

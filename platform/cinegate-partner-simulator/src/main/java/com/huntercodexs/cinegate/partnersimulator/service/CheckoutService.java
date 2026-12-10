@@ -1,5 +1,7 @@
 package com.huntercodexs.cinegate.partnersimulator.service;
 
+import com.huntercodexs.cinegate.partnersimulator.card.DebitResult;
+import com.huntercodexs.cinegate.partnersimulator.card.CardIssuerClient;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
 import com.huntercodexs.cinegate.partnersimulator.database.model.ChargeEntity;
@@ -43,6 +45,9 @@ public class CheckoutService {
     @Autowired
     Clock clock;
 
+    @Autowired
+    CardIssuerClient cardIssuers;
+
     @Value("${partner.name:Cine Demo}")
     String partnerName = "Cine Demo";
 
@@ -68,6 +73,46 @@ public class CheckoutService {
         log.info("Checkout: card payment of charge " + chargeId + " -> " + card.outcome());
         charges.pay(charge.getChargeId(), card.outcome().approved(), card.outcome().issueInvoice(), false);
         return toDto(charge);
+    }
+
+    /**
+     * Debit card (spec 043): the card is checked here (fields only), then the bank of the card, found by its BIN,
+     * authorizes and debits. Approved -> the charge is paid with the authorization code. Declined -> 9027 with the
+     * reason and the charge stays pending (the customer may try another card). The card data is not stored nor logged.
+     */
+    public CheckoutChargeDto payWithDebit(String chargeId, CardPaymentRequestDto request) {
+        ChargeEntity charge = payable(byChargeId(chargeId), ChargeMethod.DEBIT_CARD);
+        CardPayment.of(request.getHolder(), request.getNumber(), request.getExpiry(), request.getCvv(),
+                LocalDate.now(clock));
+        String digits = request.getNumber().replaceAll("[\\s-]", "");
+        String bin = cardIssuers.issuerOf(digits).orElse(null);
+        if (bin == null) {
+            log.info("Checkout: debit of charge " + chargeId + " declined (card not accepted)");
+            throw declined("CARD_NOT_ACCEPTED");
+        }
+        String tenant = charge.getReservation().getShowtime().getTenant();
+        DebitResult result = cardIssuers.authorize(bin, tenant, charge.getChargeId(), request.getHolder().trim(),
+                digits, request.getExpiry().trim(), request.getCvv().trim(), charge.getAmount().amount(),
+                charge.getReservation().getShowtime().getMovieTitle());
+        if (!result.isApproved()) {
+            log.info("Checkout: debit of charge " + chargeId + " declined by the bank (" + result.getDeclineReason() + ")");
+            throw declined(result.getDeclineReason());
+        }
+        try {
+            charges.settleDebit(charge.getChargeId(), bin, result.getAuthorizationCode());
+        } catch (RuntimeException e) {
+            /*debited but the charge could not be paid (expired meanwhile): the money goes back at once*/
+            log.warn("Checkout: debit " + result.getAuthorizationCode() + " of charge " + chargeId
+                    + " given back: " + e.getMessage());
+            cardIssuers.refund(bin, tenant, result.getAuthorizationCode());
+            throw e;
+        }
+        return toDto(charge);
+    }
+
+    private static ApiException declined(String reason) {
+        return new ApiException(ApiError.DEBIT_DECLINED, ApiError.DEBIT_DECLINED.getMessage() + " [" + reason + "]",
+                reason);
     }
 
     /**

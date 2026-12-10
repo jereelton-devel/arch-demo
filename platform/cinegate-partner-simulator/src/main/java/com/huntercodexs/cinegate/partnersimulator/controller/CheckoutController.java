@@ -54,4 +54,16 @@ public class CheckoutController {
     public CheckoutChargeDto payWithCard(@PathVariable String chargeId, @RequestBody CardPaymentRequestDto request) {
         return service.payWithCard(chargeId, request);
     }
+
+    @Operation(summary = "Pay a debit card charge: the bank of the card authorizes and debits (spec 043)")
+    @ApiResponse(responseCode = "400", description = "Invalid card data (9019)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "422", description = "Declined, with the reason; the charge stays pending (9027)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @ApiResponse(responseCode = "502", description = "The bank of the card did not answer (9026)",
+            content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    @PostMapping(path = CHARGE + "/debit-payments", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public CheckoutChargeDto payWithDebit(@PathVariable String chargeId, @RequestBody CardPaymentRequestDto request) {
+        return service.payWithDebit(chargeId, request);
+    }
 }

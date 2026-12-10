@@ -1,0 +1,33 @@
+meta {
+  name: Card Of Another Bank
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "4111 1111 1111 1111",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("not accepted for debit", function () {
+    expect(res.body.reason).to.equal("CARD_NOT_ACCEPTED");
+  });
+}
+
+docs {
+  No bank known for the BIN: declined by the cinema itself.
+}

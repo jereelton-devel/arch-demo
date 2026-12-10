@@ -1,0 +1,26 @@
+meta {
+  name: Statement Shows The Purchase
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{bankSimulatorUrl}}/accounts/me/statement?size=1
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{bankToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("purchase in the debit, at the cinema", function () {
+    expect(res.body[0].kind).to.equal("CARD_DEBIT");
+    expect(res.body[0].counterparty).to.equal("Cine Demo");
+    expect(res.body[0].amount).to.equal(25);
+  });
+}

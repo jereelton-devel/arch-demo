@@ -11,20 +11,21 @@ import { MoneyPipe } from './pipes';
 
 /**
  * Card checkout page of the partner (spec 034), opened by the checkoutUrl the CineGate app shows. The card goes only
- * to the partner (simulator), which decides the outcome by the test cards and keeps nothing of it.
+ * to the partner (simulator), which decides the outcome by the test cards and keeps nothing of it. A debit card
+ * (spec 043) is authorized by the bank of the card; a decline shows the reason and keeps the form to try again.
  */
 @Component({
   selector: 'app-checkout',
   imports: [ReactiveFormsModule, TPipe, MoneyPipe, ChargeSummary, Countdown],
   template: `
     <section class="page narrow">
-      <h1>{{ 'checkout.title' | t }}</h1>
+      <h1>{{ (charge()?.method === 'DEBIT_CARD' ? 'checkout.titleDebit' : 'checkout.title') | t }}</h1>
       @if (loading()) {
         <p class="muted">{{ 'common.loading' | t }}</p>
       } @else if (loadError()) {
         <div class="alert error" role="alert">{{ loadError() }}</div>
       } @else if (charge(); as c) {
-        @if (c.method !== 'CREDIT_CARD') {
+        @if (c.method === 'PIX') {
           <div class="alert info">{{ 'checkout.isPix' | t }}</div>
         } @else if (c.status === 'PAID') {
           <div class="card result" data-testid="result-paid">
@@ -89,6 +90,12 @@ import { MoneyPipe } from './pipes';
             </button>
             <p class="muted small">{{ 'checkout.privacy' | t: { partner: c.partnerName } }}</p>
           </form>
+          @if (c.method === 'DEBIT_CARD') {
+            <div class="card" data-testid="debit-hint">
+              <h3>{{ 'checkout.debitTitle' | t }}</h3>
+              <p class="muted small">{{ 'checkout.debitHint' | t }}</p>
+            </div>
+          } @else {
           <div class="card">
             <h3>{{ 'checkout.testCards' | t }}</h3>
             <ul>
@@ -99,6 +106,7 @@ import { MoneyPipe } from './pipes';
             </ul>
             <p class="muted small">{{ 'checkout.testCardsHint' | t }}</p>
           </div>
+          }
         }
       }
     </section>`,
@@ -152,7 +160,9 @@ export class Checkout implements OnInit {
     }
     this.paying.set(true);
     this.payError.set(null);
-    this.api.payWithCard(charge.chargeId, card).subscribe({
+    const payment = charge.method === 'DEBIT_CARD' ? this.api.payWithDebit(charge.chargeId, card)
+      : this.api.payWithCard(charge.chargeId, card);
+    payment.subscribe({
       next: result => {
         this.paying.set(false);
         this.form.reset();

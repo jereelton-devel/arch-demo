@@ -19,7 +19,7 @@ public class ChargeDto {
     private String chargeId;
     private String reservationCode;
 
-    @Schema(allowableValues = {"PIX", "CREDIT_CARD"})
+    @Schema(allowableValues = {"PIX", "CREDIT_CARD", "DEBIT_CARD"})
     private String method;
 
     private BigDecimal amount;
@@ -27,7 +27,7 @@ public class ChargeDto {
     @Schema(allowableValues = {"PENDING", "PAID", "REFUSED", "EXPIRED", "REFUNDED"})
     private String status;
 
-    @Schema(description = "Partner checkout where the customer pays by card (CREDIT_CARD)")
+    @Schema(description = "Partner checkout where the customer pays by card (CREDIT_CARD, DEBIT_CARD)")
     private String checkoutUrl;
 
     @Schema(description = "Partner PIX payload (copia e cola) (PIX)")

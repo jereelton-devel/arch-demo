@@ -1,0 +1,30 @@
+meta {
+  name: Insufficient Balance
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{partnerCheckoutUrl}}/charges/{{debitDeclineChargeId}}/debit-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "holder": "MARIA SILVA",
+    "number": "{{debitCardNumber}}",
+    "expiry": "{{debitCardExpiry}}",
+    "cvv": "{{debitCardCvv}}"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("9027, reason of the bank", function () {
+    expect(res.body.errorCode).to.equal(9027);
+    expect(res.body.reason).to.equal("INSUFFICIENT_BALANCE");
+  });
+}

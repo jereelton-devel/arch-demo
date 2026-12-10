@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @Schema(name = "Statement Entry")
 public class EntryDto {
     private String id;
-    @Schema(allowableValues = {"PIX_OUT", "PIX_RETURN", "DEPOSIT"})
+    @Schema(allowableValues = {"PIX_OUT", "PIX_RETURN", "DEPOSIT", "CARD_DEBIT", "CARD_REFUND"})
     private String kind;
     private BigDecimal amount;
     @Schema(description = "Receiver of the PIX (null for a deposit)")

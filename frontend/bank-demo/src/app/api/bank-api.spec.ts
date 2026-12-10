@@ -83,6 +83,19 @@ describe('BankApi and the session', () => {
     expect(http.expectOne(`${base}/sessions`).request.method).toBe('DELETE');
   });
 
+  it('card routes: read, issue and block with the password (spec 043)', () => {
+    api.card().subscribe();
+    expect(http.expectOne(`${base}/cards/me`).request.method).toBe('GET');
+    api.issueCard('123456').subscribe();
+    const issue = http.expectOne(`${base}/cards/me`);
+    expect(issue.request.method).toBe('POST');
+    expect(issue.request.body).toEqual({ password: '123456' });
+    api.blockCard('123456', true).subscribe();
+    expect(http.expectOne(`${base}/cards/me/block`).request.body).toEqual({ password: '123456' });
+    api.blockCard('123456', false).subscribe();
+    expect(http.expectOne(`${base}/cards/me/unblock`).request.method).toBe('POST');
+  });
+
   it('the pages of the account need a session', () => {
     const run = () => TestBed.runInInjectionContext(() => sessionGuard({} as never, {} as never));
     expect(String(run())).toBe('/login');

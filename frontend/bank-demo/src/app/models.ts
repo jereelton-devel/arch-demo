@@ -13,7 +13,12 @@ export interface Account {
   balance: number;
 }
 
-export type EntryKind = 'PIX_OUT' | 'PIX_RETURN' | 'DEPOSIT';
+export type EntryKind = 'PIX_OUT' | 'PIX_RETURN' | 'DEPOSIT' | 'CARD_DEBIT' | 'CARD_REFUND';
+
+/** Money that left the account. */
+export function isOut(kind: EntryKind): boolean {
+  return kind === 'PIX_OUT' || kind === 'CARD_DEBIT';
+}
 export type EntryStatus = 'PENDING_NOTICE' | 'SETTLED' | 'RETURNED';
 export type ReturnReason =
   | 'CHARGE_EXPIRED'
@@ -55,4 +60,18 @@ export interface PixPayment {
   description?: string | null;
   createdAt: string;
   returnReason?: ReturnReason | null;
+}
+
+/** Debit card of the account, masked (spec 043). */
+export interface Card {
+  last4: string;
+  expiry: string;
+  status: 'ACTIVE' | 'BLOCKED';
+  holderName: string;
+}
+
+/** The new virtual card: number and CVV come only in this answer. */
+export interface IssuedCard extends Card {
+  number: string;
+  cvv: string;
 }

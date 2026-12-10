@@ -1,5 +1,6 @@
 package com.huntercodexs.cinegate.partnersimulator.service;
 
+import com.huntercodexs.cinegate.partnersimulator.card.CardIssuerClient;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiError;
 import com.huntercodexs.cinegate.partnersimulator.config.error.ApiException;
 import com.huntercodexs.cinegate.partnersimulator.config.tenant.TenantContext;
@@ -8,6 +9,7 @@ import com.huntercodexs.cinegate.partnersimulator.database.model.ReservationEnti
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ChargeRepository;
 import com.huntercodexs.cinegate.partnersimulator.database.repository.ReservationRepository;
 import com.huntercodexs.cinegate.partnersimulator.domain.ChargeMethod;
+import com.huntercodexs.cinegate.partnersimulator.domain.ChargeStatus;
 import com.huntercodexs.cinegate.partnersimulator.domain.Money;
 import com.huntercodexs.cinegate.partnersimulator.domain.PartnerEventType;
 import com.huntercodexs.cinegate.partnersimulator.domain.ReservationCode;
@@ -49,6 +51,9 @@ public class ChargeService {
     @Autowired
     Clock clock;
 
+    @Autowired
+    CardIssuerClient cardIssuers;
+
     /*the card checkout page of the partner (Cine Demo app, spec 034): <base>/<chargeId>*/
     @Value("${partner.checkout-base-url:http://localhost:4300/checkout}")
     String checkoutBaseUrl = "http://localhost:4300/checkout";
@@ -75,6 +80,12 @@ public class ChargeService {
     /** Refund asked by the platform. Idempotent: an already refunded charge is returned as it is. */
     public ChargeDto refund(String reservationCode) {
         ChargeEntity charge = byReservation(reservationCode);
+        if (charge.getMethod() == ChargeMethod.DEBIT_CARD && charge.getStatus() == ChargeStatus.PAID
+                && charge.getCardIssuer() != null) {
+            /*spec 043: the money goes back to the account first; the bank not answering -> 9026, asked again later*/
+            cardIssuers.refund(charge.getCardIssuer(), charge.getReservation().getShowtime().getTenant(),
+                    charge.getTransactionId());
+        }
         if (charge.refund(now())) {
             log.info("Charge " + charge.getChargeId() + " refunded");
             publish(PartnerEventType.CHARGE_REFUNDED, charge);
@@ -114,6 +125,21 @@ public class ChargeService {
         charge.pay(endToEndId, now, false);
         charge.issueInvoice(invoiceNumber(), now);
         log.info("Charge " + charge.getChargeId() + " paid by PIX " + endToEndId);
+        publish(PartnerEventType.CHARGE_PAID, charge);
+        return toDto(charge);
+    }
+
+    /**
+     * Debit authorized by the bank of the card (spec 043): the authorization code is the transaction id; seats sold and
+     * invoice issued at once, as in the checkout.
+     */
+    public ChargeDto settleDebit(String chargeId, String issuerBin, String authorizationCode) {
+        ChargeEntity charge = byChargeId(chargeId);
+        LocalDateTime now = now();
+        charge.pay(authorizationCode, now, false);
+        charge.authorizedBy(issuerBin);
+        charge.issueInvoice(invoiceNumber(), now);
+        log.info("Charge " + charge.getChargeId() + " paid by debit card (" + authorizationCode + ")");
         publish(PartnerEventType.CHARGE_PAID, charge);
         return toDto(charge);
     }

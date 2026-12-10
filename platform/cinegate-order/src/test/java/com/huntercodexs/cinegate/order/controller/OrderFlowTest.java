@@ -159,7 +159,7 @@ public class OrderFlowTest {
 
     private static PartnerCharge pendingCharge(ChargeMethod method) {
         return new PartnerCharge(ChargeId.of("c-1"), PartnerCharge.Status.PENDING, method,
-                method == ChargeMethod.CREDIT_CARD ? "http://partner/checkout/c-1/pay" : null,
+                method != ChargeMethod.PIX ? "http://partner/checkout/c-1/pay" : null,
                 method == ChargeMethod.PIX ? "PIX-PARTNER-SIM|c-1|48.00" : null, EXPIRES, null, null, null);
     }
 
@@ -174,6 +174,33 @@ public class OrderFlowTest {
 
     private static final String PAID_DATA = ",\"method\":\"CREDIT_CARD\",\"amount\":48.00,\"transactionId\":\"TX-1\","
             + "\"paidAt\":\"2026-12-03T12:01:00\"";
+
+    /*spec 043: the debit card goes to the same checkout of the partner; the bank of the card authorizes it there*/
+    @Test
+    public void debitCardCheckoutInThePartner() throws Exception {
+        chooseAndConfirm();
+        when(partnerClient.requestCharge(PARTNER, ReservationCode.of("abc"), Money.of("48"), ChargeMethod.DEBIT_CARD,
+                EXPIRES)).thenReturn(pendingCharge(ChargeMethod.DEBIT_CARD));
+        when(mailerClient.send(any(), any(), any())).thenReturn(true);
+
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"DEBIT_CARD\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAYMENT_PENDING"))
+                .andExpect(jsonPath("$.charge.method").value("DEBIT_CARD"))
+                .andExpect(jsonPath("$.charge.checkoutUrl").value("http://partner/checkout/c-1/pay"))
+                .andExpect(jsonPath("$.charge.pixQrCode").doesNotExist());
+
+        chargeEvent("e1", "CHARGE_PAID", PAID_DATA.replace("CREDIT_CARD", "DEBIT_CARD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders").value(1));
+        mvc.perform(get(API + "/orders/00000000-0000-4000-8000-000000000003"))
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.payment.method").value("DEBIT_CARD"));
+        mvc.perform(post(API + "/orders/00000000-0000-4000-8000-000000000003/pay").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"BOLETO\"}"))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     public void cardCheckoutInThePartner() throws Exception {
