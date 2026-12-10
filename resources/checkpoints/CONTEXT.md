@@ -1,28 +1,33 @@
-# CONTEXT — checkpoint do trabalho (2026-12-09, fim da sessão das specs 041, 017 etapa 1, 042, 043 e 044)
+# CONTEXT — checkpoint do trabalho (2026-12-10, pausa curta durante a revisão do frontend pelo usuário)
 
 Documento para retomar o trabalho em outra sessão sem o histórico da conversa. As regras gerais do repositório estão
 no `AGENTS.md` (canônico) e no `CLAUDE.md`. O estado do projeto está em `resources/specs/ESTADO-ATUAL.md`, `ROADMAP.md`
-e `BACKLOG.md`. As versões anteriores deste arquivo ficam no histórico do git (a anterior: `9a184e5`, 2026-12-08).
+e `BACKLOG.md`. Versão anterior deste arquivo: commit `14ad895` (fim do dia 2026-12-09).
 
-**Branch:** `refactor/cinegate` (principal: `main`), **8 commits à frente** de `origin/refactor/cinegate` (push não
-feito; só com pedido do usuário). Working tree limpo, salvo este `CONTEXT.md` (commitar só se o usuário pedir).
+**Branch:** `refactor/cinegate` (principal: `main`), **2 commits à frente** de `origin/refactor/cinegate` (o push dos
+commits até `14ad895` já tinha sido feito pelo usuário; push novo só com pedido). Working tree limpo, salvo este
+`CONTEXT.md` (commitar só se o usuário pedir).
 
-**Commits desde o checkpoint anterior** (todos pedidos pelo usuário):
+**Sessão de 2026-12-10 (esta):**
 
 | Commit | Conteúdo |
 |---|---|
-| `52ec305` | Spec 041: serviço de links curtos CINEGATE-SHORTENER; e-mail de verificação com link curto aberto pelo ROUTER |
-| `4e182a5` | Spec 017, etapa 1: recuperação de senha, troca de senha e troca de e-mail mantendo o dono da conta |
-| `0c6e989` | Correção (036): a vitrine lista só o que ainda pode ser comprado; catálogo de demonstração renovado filme a filme |
-| `de00e1d` | Correção (026): texto amigável no passo de pagamento do app |
-| `46b68c4` | Spec 042: banco simulado do usuário (BANK-SIMULATOR + Banco Demo); o PIX é pago no banco, que avisa o cinema |
-| `98c5054` | BACKLOG: avaliação do boleto (reserva antecipada com prazo primeiro, depois PIX com vencimento, boleto só sob demanda do parceiro) |
-| `f8ff780` | Spec 043: cartão de débito autorizado pelo banco do usuário |
-| `a12c2f0` | Spec 044: simuladores de terceiros apartados da plataforma (reorganização, sem mudança de comportamento) |
+| `1b664c7` | Correção (042): OpenAPI do BANK-SIMULATOR em `/api-docs/bank-simulator` (era `/bank-simulator/api-docs`), no padrão dos demais; Swagger UI continua em `/bank-simulator/swagger-ui`; registro na spec 042 |
+| `ceb1d4a` | `.gitignore` com `resources/PASSWORDS-BASE.md` |
 
-**Ao encerrar:** os serviços Java e os 3 containers de frontend foram **parados** (`stop-all.sh` e
-`start-app.sh --stop`). Continuam no ar só `cinegate-mysql` e `cinegate-mailpit` (o `stop-all.sh` não derruba a
-infraestrutura; para isso: `docker compose -f resources/support/docker/docker-compose.yml down`, **sem** `-v`).
+- **Arquivo de senhas (novo, fora do git):** `resources/PASSWORDS-BASE.md`, pedido do usuário, com todas as senhas e
+  segredos de demonstração em tabelas (acessos de pessoas, MySQL, clients OAuth2 + Access-Codes, parceiros, banco do
+  cliente), cada valor com a variável de ambiente que o troca. **Regra do usuário: mantê-lo sempre atualizado** quando
+  uma tarefa criar/remover/trocar credencial (memória `passwords-base-file`). Não commitar.
+- **Validação do usuário:** o backend da plataforma foi validado por ele ("está tudo certo"). Ele está **terminando a
+  revisão do frontend com os casos de uso** e pediu para **aguardar o comando dele** antes de seguir.
+- **Ambiente no ar** (pausa curta, nada foi parado): `cinegate-mysql`, `cinegate-mailpit`, 15 processos Java
+  (`start-all.sh`) e os containers `cinegate-app` (:4200), `cine-demo` (:4300), `bank-demo` (:4400) (`start-app.sh
+  --no-build`). O bank-simulator foi reiniciado com o jar novo da correção acima.
+
+**Commits do checkpoint anterior (2026-12-09), todos já no `origin`:** `52ec305` (041), `4e182a5` (017 etapa 1),
+`0c6e989`, `de00e1d`, `46b68c4` (042), `98c5054` (BACKLOG boleto), `f8ff780` (043), `a12c2f0` (044), `14ad895`
+(checkpoint).
 
 ---
 
@@ -115,6 +120,8 @@ erros 9000–9099, código PIX `PIX-PARTNER-SIM`).
 | Agrupar por terceiro (`simulators/cinema`, `simulators/bank`), sistema + site | Spec 044, D2; terceiro novo = pasta nova |
 | Migrar o banco do simulador com `RENAME TABLE` | Spec 044, D3: pedidos da plataforma referenciam reservas/cobranças do cinema |
 | Specs concluídas mantêm nomes antigos | Registro histórico (como na spec 019) |
+| OpenAPI de todo serviço/simulador em `/api-docs/<nome>` | Correção pedida pelo usuário (2026-12-10) no BANK-SIMULATOR |
+| Senhas num único `resources/PASSWORDS-BASE.md` fora do git, sempre atualizado | Pedido do usuário (2026-12-10) |
 
 **Descartadas** (não repetir):
 - PIX pago dentro do Cine Demo (substituído pelo banco na 042).
@@ -170,6 +177,9 @@ showtimes 208, ticket_types 1040), banco e usuário `cinegate_partner_simulator`
 - `resources/specs/{042,043,044}-*.md`, `CASOS-DE-USO.md` (71 casos), `ESTADO-ATUAL.md`, `ROADMAP.md`, `BACKLOG.md`
 - `AGENTS.md`, `CLAUDE.md`, `README.md`, `.claude/skills/{run-local,new-service}/SKILL.md`
 
+- `simulators/bank/bank-simulator/src/main/resources/application.properties` (`springdoc.api-docs.path`), `.gitignore`,
+  `resources/PASSWORDS-BASE.md` (local), `resources/specs/042-banco-simulado-do-usuario.md` (registro de 2026-12-10)
+
 ## 7. Problemas encontrados e respectivas soluções
 
 | Problema | Solução |
@@ -188,19 +198,24 @@ resources/support/bruno/cinegate [pastas]`); scripts de navegador em `.../scratc
 
 ## 8. Pendências e atividades não concluídas
 
-- **Push** dos 8 commits (só com pedido do usuário).
+- **Retorno da revisão do frontend × casos de uso** (`resources/specs/CASOS-DE-USO.md`, 71 casos): o usuário está
+  terminando; aplicar os ajustes que ele trouxer antes de qualquer spec nova.
+- **Push** dos 2 commits de 2026-12-10 (só com pedido).
+- Oferecido e **sem resposta**: incluir no `AGENTS.md` a regra de manter o `PASSWORDS-BASE.md` atualizado (hoje só na
+  memória do Claude).
 - **Diagramas** (o usuário desenha): `ATUALIZACOES-PENDENTES.md` com BK1–BK3 (042), DB1–DB2 (043) e SR1 (044), além
   dos itens anteriores.
-- **BACKLOG** novo nesta sessão: cartão de **crédito** pelo banco; reserva antecipada com prazo / PIX com vencimento /
-  boleto (avaliação registrada).
+- **BACKLOG**: cartão de **crédito** pelo banco; reserva antecipada com prazo / PIX com vencimento / boleto (avaliação
+  registrada).
 - Spec 017, etapa 2 (depende da 024).
-- Pendências anteriores continuam: revisão do usuário dos casos de uso; remover Sleuth/Zipkin; correlation-id nas telas
-  de erro; corrida intermitente `5020` na pasta 20 da Bruno.
+- Pendências anteriores: remover Sleuth/Zipkin; correlation-id nas telas de erro; corrida intermitente `5020` na pasta
+  20 da Bruno.
 
 ## 9. Próximos passos
 
-**Primeira atividade ao retomar:** subir o ambiente (`resources/support/scripts/start-all.sh` e
-`start-app.sh`) e perguntar ao usuário se quer o push dos commits e se há retorno da revisão dos casos de uso.
+**Primeira atividade ao retomar:** conferir se o ambiente continua no ar (`resources/support/scripts/status.sh`;
+se não, `start-all.sh` e `start-app.sh --no-build`) e **aguardar o comando do usuário** com o resultado da revisão do
+frontend pelos casos de uso. Não iniciar spec nova antes disso.
 
 Depois, ROADMAP, bloco 1:
 1. **Spec 035:** console de operação (Flutter; UC-0043 a UC-0046).
@@ -223,6 +238,9 @@ Cada spec com a skill `spec`, implementada só depois da aprovação.
 - Não editar diagramas; não usar `trash/`, `resources/diagrams/old/`, `tasks.ods`.
 - Nenhuma versão de stack sobe e nenhuma ferramenta nova entra antes dos blocos 1 e 2 (exceções registradas no
   `AGENTS.md`).
+- Senhas e segredos de demonstração: `resources/PASSWORDS-BASE.md` (fora do git; atualizar a cada credencial nova).
+- OpenAPI dos simuladores: `/api-docs/partner-simulator` (:33010) e `/api-docs/bank-simulator` (:33020); Swagger UI em
+  `/<simulador>/swagger-ui`.
 - Acesso ao banco: http://localhost:4400 (agência `0001`, conta `12345-6` ou `65432-1`, senha `123456`); Swagger
   http://localhost:33020/bank-simulator/swagger-ui/index.html.
 - `./mvnw clean` com os serviços no ar apaga os jars: parar antes.
