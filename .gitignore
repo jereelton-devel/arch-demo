@@ -72,3 +72,6 @@ tasks.ods
 .claude/settings.local.json
 CLAUDE.local.md
 resources/support/.run/
+
+### Local credentials (do not commit) ###
+resources/PASSWORDS-BASE.md
